@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OIKOS mockup — Hearth</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bone:#EDE6D8; --card:#F6F1E7; --ink:#3B3226; --olive:#5F6647; --olive-deep:#474D33;
+    --walnut:#6B4F3A; --kiln:#C4693A; --line:#D9CFBC; --muted:#8A7E6A; --ok:#5F6647;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#22201C;font-family:'Source Sans 3',sans-serif;color:var(--ink);display:flex;justify-content:center;padding:32px 12px}
+  .phone{width:390px;background:var(--bone);border-radius:36px;padding:22px 18px 28px;box-shadow:0 24px 60px rgba(0,0,0,.5);min-height:780px}
+  .datebar{display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 14px}
+  .datebar .dow{font-family:Fraunces,serif;font-weight:650;font-size:26px;letter-spacing:-.02em}
+  .datebar .streak{font-size:13px;color:var(--olive-deep);font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .capture{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14.5px;margin-bottom:18px}
+  .capture .icons{display:flex;gap:10px;color:var(--walnut)}
+  .section-h{font-family:Fraunces,serif;font-weight:500;font-size:15px;color:var(--walnut);padding:0 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+  .section-h em{font-style:normal;font-family:'Source Sans 3';font-size:12px;color:var(--muted)}
+  .task{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:10px;display:flex;gap:12px}
+  .tick{width:22px;height:22px;border-radius:50%;border:2px solid var(--olive);flex:none;margin-top:2px}
+  .tick.done{background:var(--olive)}
+  .t-body{flex:1;min-width:0}
+  .t-title{font-size:15.5px;font-weight:600;letter-spacing:-.01em}
+  .t-title.dim{color:var(--muted);font-weight:400}
+  .t-meta{font-size:12.5px;color:var(--muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11.5px}
+  .chip.recur{color:var(--olive-deep);border-color:var(--olive)}
+  .chip.timer{color:var(--kiln);border-color:var(--kiln);font-variant-numeric:tabular-nums;font-weight:600}
+  .chip.carry{color:var(--walnut)}
+  .chip.queued{color:var(--muted);border-style:dashed}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:5px}
+  .sub .dot{color:var(--olive)}
+  .agent{font-size:12px;color:var(--walnut);margin-top:5px}
+  .agent b{font-weight:600}
+  .food{background:var(--olive-deep);color:#EFEAD9;border-radius:14px;padding:13px 15px;margin:6px 0 18px}
+  .food .big{font-family:Fraunces,serif;font-size:24px;font-weight:650;letter-spacing:-.01em}
+  .food .row{display:flex;gap:14px;align-items:baseline;font-size:12.5px;color:#CBC7AE;margin-top:2px}
+  .food .pending{margin-left:auto;font-size:11.5px;border:1px dashed #CBC7AE;border-radius:999px;padding:2px 8px;color:#E4DFC8}
+  .habit{display:flex;gap:10px;margin-bottom:10px}
+  .h-card{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+  .h-name{font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .h-tick{width:26px;height:26px;border-radius:50%;background:var(--olive);color:#F6F1E7;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .cells{display:flex;gap:3px;margin-top:9px}
+  .c{width:14px;height:14px;border-radius:4px;background:var(--line);opacity:.55}
+  .c.l1{background:var(--olive);opacity:.35}.c.l2{background:var(--olive);opacity:.6}.c.l3{background:var(--olive);opacity:.9}
+  .c.today{outline:1.5px solid var(--kiln);outline-offset:1px}
+  .tabbar{position:sticky;bottom:-28px;margin:14px -18px -28px;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:12px 8px 26px;font-size:11px;color:var(--muted)}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .tab.on{color:var(--olive-deep);font-weight:600}
+  .tab .g{width:20px;height:20px;border-radius:7px;background:var(--line)}
+  .tab.on .g{background:var(--olive)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="datebar"><div class="dow">Tuesday</div><div class="streak">🔥 6-day streak</div></div>
+
+  <div class="capture"><span>Capture a thought…</span><span class="icons">📷 🎙️</span></div>
+
+  <div class="section-h">Today <em>3 of 5 done</em></div>
+
+  <div class="task">
+    <div class="tick done"></div>
+    <div class="t-body">
+      <div class="t-title">Deep Learning — backprop ch. 5</div>
+      <div class="t-meta"><span class="chip recur">recurring</span><span class="chip timer">⏱ 42:17</span><span class="chip">session running</span></div>
+      <div class="sub"><span class="dot">●</span> 1 of 2 subtasks · notes: 2</div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="tick done"></div>
+    <div class="t-body">
+      <div class="t-title">dMAT — problem set 3</div>
+      <div class="t-meta"><span class="chip">one-time</span><span class="sub" style="margin:0">2 sessions · 55 min today</span></div>
+      <div class="agent">✍︎ <b>Noesis</b> added “redo Q7, Q11” to subtasks</div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="tick"></div>
+    <div class="t-body">
+      <div class="t-title">Read 30 pages</div>
+      <div class="t-meta"><span class="chip recur">recurring</span><span class="chip">streak 6</span></div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="tick"></div>
+    <div class="t-body">
+      <div class="t-title dim">Email Prof. Rao about LoRA audit</div>
+      <div class="t-meta"><span class="chip carry">carried from yesterday</span><span class="chip queued">tick queued · offline</span></div>
+    </div>
+  </div>
+
+  <div class="section-h">Food <em>Hygeia is estimating 1</em></div>
+  <div class="food">
+    <div class="big">1,650 kcal</div>
+    <div class="row"><span>96 g protein</span><span>•</span><span>3 entries</span><span class="pending">⏳ pending: “chicken rice bowl”</span></div>
+  </div>
+
+  <div class="section-h">Habits</div>
+  <div class="habit">
+    <div class="h-card"><div class="h-name">Gym <span class="h-tick">✓</span></div>
+      <div class="cells"><i class="c l3"></i><i class="c l3"></i><i class="c"></i><i class="c l2"></i><i class="c l3"></i><i class="c l1"></i><i class="c today"></i></div></div>
+    <div class="h-card"><div class="h-name">Reading <span class="h-tick">✓</span></div>
+      <div class="cells"><i class="c l2"></i><i class="c l3"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l3"></i><i class="c today"></i></div></div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab on"><span class="g"></span>Today</div>
+    <div class="tab"><span class="g"></span>Tasks</div>
+    <div class="tab"><span class="g"></span>Notes</div>
+    <div class="tab"><span class="g"></span>Food</div>
+    <div class="tab"><span class="g"></span>Habits</div>
+  </div>
+</div>
+</body>
+</html>

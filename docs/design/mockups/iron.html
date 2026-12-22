@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OIKOS mockup — Iron</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#101314; --panel:#181C1E; --panel2:#1E2326; --edge:#2A3033; --txt:#E8EBE4; --mut:#8B948E;
+    --lime:#C4E538; --lime-dim:#5B6E22; --red:#E5533C; --num:#F2F5EC;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#060807;font-family:'Archivo',sans-serif;color:var(--txt);display:flex;justify-content:center;padding:32px 12px}
+  .phone{width:390px;background:var(--bg);border-radius:36px;padding:20px 16px 24px;box-shadow:0 24px 60px rgba(0,0,0,.6);min-height:780px;border:1px solid #23292B}
+  .datebar{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 14px;border-bottom:1px solid var(--edge);margin-bottom:14px}
+  .datebar .dow{font-weight:800;font-size:24px;letter-spacing:-.02em;text-transform:none}
+  .datebar .streak{font-family:'IBM Plex Mono';font-size:12px;color:var(--lime);border:1px solid var(--lime-dim);padding:3px 8px;border-radius:4px}
+  .totals{display:flex;gap:8px;margin-bottom:14px}
+  .tot{flex:1;background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:10px 12px}
+  .tot .v{font-family:'IBM Plex Mono';font-weight:600;font-size:21px;color:var(--num);letter-spacing:-.02em}
+  .tot .k{font-size:10.5px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .tot.pending .v{color:var(--mut)}
+  .capture{background:var(--panel);border:1px dashed var(--edge);border-radius:6px;padding:11px 13px;color:var(--mut);font-size:13.5px;display:flex;justify-content:space-between;margin-bottom:16px}
+  .section-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .section-h b{color:var(--txt);font-size:11px}
+  .task{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--edge);border-radius:4px;padding:11px 12px;margin-bottom:8px;display:flex;gap:11px}
+  .task.live{border-left-color:var(--lime)}
+  .task.done-t{opacity:.45}
+  .tick{width:18px;height:18px;border-radius:3px;border:1.5px solid var(--mut);flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--bg)}
+  .tick.done{background:var(--lime);border-color:var(--lime)}
+  .t-title{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+  .t-meta{font-family:'IBM Plex Mono';font-size:11.5px;color:var(--mut);margin-top:4px;display:flex;gap:10px}
+  .t-meta .live-t{color:var(--lime);font-weight:600}
+  .t-meta .q{color:#C0A23A}
+  .sub{font-family:'IBM Plex Mono';font-size:11px;color:var(--mut);margin-top:4px}
+  .agent{font-size:11px;color:var(--mut);margin-top:5px;border-top:1px solid var(--edge);padding-top:4px}
+  .agent b{color:var(--txt);font-weight:700}
+  .heatmap{background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:12px;margin-bottom:8px}
+  .h-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+  .h-name{font-weight:700;font-size:13.5px}
+  .h-streak{font-family:'IBM Plex Mono';font-size:11px;color:var(--lime)}
+  .btn-tick{font-family:'IBM Plex Mono';font-size:11px;font-weight:600;color:var(--bg);background:var(--lime);border-radius:4px;padding:5px 12px}
+  .btn-tick.off{background:transparent;color:var(--lime);border:1px solid var(--lime-dim)}
+  .grid{display:grid;grid-template-columns:repeat(26,1fr);gap:2.5px}
+  .cell{aspect-ratio:1;border-radius:1.5px;background:var(--panel2)}
+  .cell.l1{background:#33401B}.cell.l2{background:#5B6E22}.cell.l3{background:#8FB32F}.cell.l4{background:var(--lime)}
+  .cell.today{outline:1px solid var(--txt)}
+  .tabbar{position:sticky;bottom:-24px;margin:14px -16px -24px;background:var(--panel);border-top:1px solid var(--edge);display:flex;justify-content:space-around;padding:11px 8px 24px;font-family:'IBM Plex Mono';font-size:10px;color:var(--mut)}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:.06em}
+  .tab.on{color:var(--lime)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="datebar"><div class="dow">Tuesday</div><div class="streak">STREAK 6d</div></div>
+
+  <div class="totals">
+    <div class="tot"><div class="v">1,650</div><div class="k">kcal</div></div>
+    <div class="tot"><div class="v">96g</div><div class="k">protein</div></div>
+    <div class="tot pending"><div class="v">+1 ⏳</div><div class="k">estimating</div></div>
+  </div>
+
+  <div class="capture"><span>+ capture thought / meal / idea</span><span>⌁ queued 1</span></div>
+
+  <div class="section-h"><b>Today</b><span>3/5 done · 1 carried</span></div>
+
+  <div class="task live">
+    <div class="tick done">✓</div>
+    <div style="flex:1">
+      <div class="t-title">Deep Learning — backprop ch.5</div>
+      <div class="t-meta"><span class="live-t">▶ 00:42:17</span><span>recurring</span><span>1/2 subtasks</span><span>2 notes</span></div>
+    </div>
+  </div>
+
+  <div class="task done-t">
+    <div class="tick done">✓</div>
+    <div style="flex:1">
+      <div class="t-title">dMAT — problem set 3</div>
+      <div class="t-meta"><span>one-time</span><span>2 sessions</span><span>55m</span></div>
+      <div class="agent">agent <b>noesis</b> · +subtasks Q7, Q11</div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="tick"></div>
+    <div style="flex:1">
+      <div class="t-title">Read 30 pages</div>
+      <div class="t-meta"><span>recurring</span><span>streak 6</span></div>
+    </div>
+  </div>
+
+  <div class="task">
+    <div class="tick"></div>
+    <div style="flex:1">
+      <div class="t-title" style="color:var(--mut)">Email Prof. Rao — LoRA audit</div>
+      <div class="t-meta"><span>carried</span><span class="q">⟳ tick queued offline</span></div>
+    </div>
+  </div>
+
+  <div class="section-h"><b>Habits</b><span>last 26 wks</span></div>
+  <div class="heatmap">
+    <div class="h-head"><div class="h-name">Gym</div><div style="display:flex;gap:8px;align-items:center"><span class="h-streak">6d</span><span class="btn-tick">TICK</span></div></div>
+    <div class="grid">
+      <i class="cell l4"></i><i class="cell l4"></i><i class="cell"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><i class="cell l1"></i><i class="cell l4"></i><i class="cell l4"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell"></i><i class="cell l4"></i><i class="cell l3"></i><i class="cell l2"></i><i class="cell l4"></i><i class="cell"></i><i class="cell l3"></i><i class="cell l4"></i><i class="cell l4"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><i class="cell l1"></i><i class="cell l3"></i><i class="cell today"></i>
+    </div>
+  </div>
+  <div class="heatmap">
+    <div class="h-head"><div class="h-name">Reading</div><div style="display:flex;gap:8px;align-items:center"><span class="h-streak">6d</span><span class="btn-tick off">TICK</span></div></div>
+    <div class="grid">
+      <i class="cell l2"></i><i class="cell l3"></i><i class="cell l1"></i><i class="cell l3"></i><i class="cell l4"></i><i class="cell l4"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l1"></i><i class="cell l2"></i><i class="cell l4"></i><i class="cell l3"></i><i class="cell l2"></i><i class="cell l4"></i><i class="cell"></i><i class="cell l3"></i><i class="cell l4"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><i class="cell l4"></i><i class="cell l3"></i><i class="cell l2"></i><i class="cell l4"></i><i class="cell l3"></i><i class="cell today"></i>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab">TODAY</div>
+    <div class="tab on">TASKS</div>
+    <div class="tab">NOTES</div>
+    <div class="tab">FOOD</div>
+    <div class="tab">HABITS</div>
+  </div>
+</div>
+</body>
+</html>

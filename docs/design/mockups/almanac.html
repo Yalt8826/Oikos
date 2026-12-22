@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OIKOS mockup — Almanac (Hearth × Ledger)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* verified tokens — see docs/design/01-FOUNDATIONS.md */
+    --paper:#F4EEDF; --sheet:#FCF9F0; --ink:#1F2A40; --ink-soft:#57607A; --mut:#6B644D;
+    --walnut:#6A4E39; --olive:#5E6547; --olive-deep:#454B31; --stamp:#A6362B;
+    --rule:#D9D2BE; --rule-soft:#E8E2D0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#26231E;font-family:'Source Sans 3',sans-serif;color:var(--ink);display:flex;justify-content:center;padding:32px 12px}
+  .phone{width:390px;background:var(--paper);border-radius:30px;padding:22px 18px 26px;box-shadow:0 24px 60px rgba(0,0,0,.45);min-height:780px;border:1px solid #C9C2AE}
+  .masthead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+  .masthead .dow{font-family:Fraunces,serif;font-weight:650;font-size:27px;letter-spacing:-.02em;color:var(--ink)}
+  .masthead .streak{font-family:'IBM Plex Mono';font-size:11px;color:var(--olive-deep);border:1px solid var(--olive);border-radius:999px;padding:3px 9px}
+  .totals{display:flex;border:1px solid var(--rule);background:var(--sheet);border-radius:10px;margin-bottom:14px;overflow:hidden}
+  .totals .cell{flex:1;text-align:center;padding:10px 4px;border-right:1px solid var(--rule-soft)}
+  .totals .cell:last-child{border-right:none}
+  .totals .n{font-family:'IBM Plex Mono';font-weight:600;font-size:17px}
+  .totals .l{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--mut);margin-top:1px}
+  .capture{display:flex;justify-content:space-between;align-items:center;background:var(--sheet);border:1px dashed var(--walnut);border-radius:10px;padding:10px 13px;font-size:14px;font-style:italic;color:var(--ink-soft);margin-bottom:16px}
+  .capture .ic{font-style:normal;color:var(--walnut)}
+  .sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 3px 7px}
+  .sec-h .t{font-family:Fraunces,serif;font-weight:500;font-size:16px;color:var(--walnut)}
+  .sec-h .m{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut);letter-spacing:.06em}
+  .sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;margin-bottom:14px;overflow:hidden}
+  .col-heads{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--mut);background:var(--paper);border-bottom:1px solid var(--rule);padding:5px 12px}
+  .entry{display:flex;gap:11px;padding:11px 12px;border-bottom:1px solid var(--rule-soft);align-items:flex-start}
+  .entry:last-child{border-bottom:none}
+  .tick{width:20px;height:20px;flex:none;border-radius:6px;border:1.5px solid var(--olive);margin-top:1px;display:flex;align-items:center;justify-content:center;color:var(--sheet);font-size:12px}
+  .tick.done{background:var(--olive)}
+  .t-title{font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+  .t-title.dim{color:var(--ink-soft);font-weight:400}
+  .t-meta{font-family:'IBM Plex Mono';font-size:11px;color:var(--mut);margin-top:4px;display:flex;gap:9px;flex-wrap:wrap}
+  .t-meta .live{color:var(--stamp);font-weight:600}
+  .t-meta .q{font-style:italic}
+  .e-note{font-size:12.5px;color:var(--ink-soft);margin-top:4px}
+  .e-note b{font-family:'IBM Plex Mono';font-size:10px;color:var(--stamp);letter-spacing:.05em;font-weight:600}
+  .foodrow{display:flex;justify-content:space-between;align-items:baseline;padding:11px 13px;border-top:2px solid var(--ink)}
+  .foodrow .sum{font-family:'IBM Plex Mono';font-weight:600;font-size:16px}
+  .foodrow .sub{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut)}
+  .foodrow .pend{font-family:'IBM Plex Mono';font-size:10px;color:var(--stamp);border:1px dashed var(--stamp);border-radius:999px;padding:1px 7px}
+  .habit{padding:11px 12px;border-bottom:1px solid var(--rule-soft)}
+  .habit:last-child{border-bottom:none}
+  .h-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .h-name{font-family:Fraunces,serif;font-weight:650;font-size:15px}
+  .stamp{display:inline-block;font-family:'IBM Plex Mono';font-size:9.5px;font-weight:600;color:var(--stamp);border:1.5px solid var(--stamp);border-radius:2px;padding:1px 6px;transform:rotate(-2deg);letter-spacing:.05em}
+  .weeks{display:flex;gap:8px}
+  .wk{flex:1}
+  .wk .lbl{font-family:'IBM Plex Mono';font-size:8.5px;color:var(--mut);text-align:center;margin-bottom:3px}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:2.5px}
+  .d{aspect-ratio:1;border-radius:3px;border:1px solid var(--rule-soft);background:var(--sheet)}
+  .d.f1{background:#B9C4A4;border-color:#B9C4A4}.d.f2{background:#88935F;border-color:#88935F}.d.f3{background:var(--olive);border-color:var(--olive)}
+  .d.tdy{outline:1.5px solid var(--stamp);outline-offset:.5px}
+  .tabbar{position:sticky;bottom:-26px;margin:10px -18px -26px;background:var(--sheet);border-top:2px solid var(--ink);display:flex;justify-content:space-around;padding:11px 8px 24px;font-family:'IBM Plex Mono';font-size:9.5px;color:var(--mut);letter-spacing:.06em}
+  .tab.on{color:var(--olive-deep);font-weight:600;border-top:3px solid var(--stamp);margin-top:-14px;padding-top:11px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="masthead"><div class="dow">Tuesday</div><div class="streak">STREAK · 6 DAYS</div></div>
+
+  <div class="totals">
+    <div class="cell"><div class="n">3/5</div><div class="l">TASKS</div></div>
+    <div class="cell"><div class="n">1,650</div><div class="l">KCAL</div></div>
+    <div class="cell"><div class="n">96 g</div><div class="l">PROTEIN</div></div>
+    <div class="cell"><div class="n">55 m</div><div class="l">FOCUSED</div></div>
+  </div>
+
+  <div class="capture"><span>Capture a thought…</span><span class="ic">📷 🎙️</span></div>
+
+  <div class="sec-h"><span class="t">Today</span><span class="m">3 OF 5 · 1 CARRIED</span></div>
+  <div class="sheet">
+    <div class="col-heads"><span>DONE</span><span>ENTRY</span><span>SESSION · MIN</span></div>
+
+    <div class="entry">
+      <div class="tick done">✓</div>
+      <div style="flex:1">
+        <div class="t-title">Deep Learning — backprop ch. 5</div>
+        <div class="t-meta"><span>recurring</span><span>1/2 subtasks</span><span>2 notes</span></div>
+      </div>
+      <span class="t-meta"><span class="live">42:17 ▸</span></span>
+    </div>
+
+    <div class="entry">
+      <div class="tick done">✓</div>
+      <div style="flex:1">
+        <div class="t-title">dMAT — problem set 3</div>
+        <div class="t-meta"><span>one-time</span><span>2 sessions · 55 min</span></div>
+        <div class="e-note"><b>NOESIS ·</b> added “redo Q7, Q11” to subtasks</div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="tick"></div>
+      <div style="flex:1">
+        <div class="t-title">Read 30 pages</div>
+        <div class="t-meta"><span>recurring</span><span>streak 6</span></div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="tick"></div>
+      <div style="flex:1">
+        <div class="t-title dim">Email Prof. Rao about LoRA audit</div>
+        <div class="t-meta"><span>carried from yesterday</span><span class="q">tick queued — offline</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-h"><span class="t">Food</span><span class="m">HYGEIA ESTIMATING 1</span></div>
+  <div class="sheet">
+    <div class="entry" style="border-bottom:1px solid var(--rule-soft)">
+      <div style="flex:1">
+        <div class="t-title">Chicken rice bowl</div>
+        <div class="t-meta"><span>photo · 13:04</span></div>
+      </div>
+      <span class="t-meta"><span class="pend">PENDING</span></span>
+    </div>
+    <div class="foodrow"><span class="sum">1,650 kcal</span><span class="sub">96 g protein · 3 entries</span></div>
+  </div>
+
+  <div class="sec-h"><span class="t">Habits</span><span class="m">WK 25–27</span></div>
+  <div class="sheet">
+    <div class="habit">
+      <div class="h-head"><span class="h-name">Gym</span><span class="stamp">TICKED TODAY</span></div>
+      <div class="weeks">
+        <div class="wk"><div class="lbl">W25</div><div class="days"><i class="d f3"></i><i class="d f2"></i><i class="d"></i><i class="d f1"></i><i class="d f3"></i><i class="d"></i><i class="d f2"></i></div></div>
+        <div class="wk"><div class="lbl">W26</div><div class="days"><i class="d f3"></i><i class="d f3"></i><i class="d f1"></i><i class="d f2"></i><i class="d f3"></i><i class="d"></i><i class="d f3"></i></div></div>
+        <div class="wk"><div class="lbl">W27</div><div class="days"><i class="d f3"></i><i class="d f2"></i><i class="d f3"></i><i class="d"></i><i class="d f1"></i><i class="d f3"></i><i class="d tdy"></i></div></div>
+      </div>
+    </div>
+    <div class="habit">
+      <div class="h-head"><span class="h-name">Reading</span><span class="stamp">TICKED TODAY</span></div>
+      <div class="weeks">
+        <div class="wk"><div class="lbl">W25</div><div class="days"><i class="d f2"></i><i class="d f3"></i><i class="d f1"></i><i class="d f2"></i><i class="d f3"></i><i class="d f3"></i><i class="d f2"></i></div></div>
+        <div class="wk"><div class="lbl">W26</div><div class="days"><i class="d f3"></i><i class="d f2"></i><i class="d f1"></i><i class="d f3"></i><i class="d f3"></i><i class="d f2"></i><i class="d f3"></i></div></div>
+        <div class="wk"><div class="lbl">W27</div><div class="days"><i class="d f2"></i><i class="d f3"></i><i class="d f2"></i><i class="d f3"></i><i class="d f3"></i><i class="d f3"></i><i class="d tdy"></i></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab on">TODAY</div>
+    <div class="tab">TASKS</div>
+    <div class="tab">NOTES</div>
+    <div class="tab">FOOD</div>
+    <div class="tab">HABITS</div>
+  </div>
+</div>
+</body>
+</html>

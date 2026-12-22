@@ -1,0 +1,31 @@
+# OIKOS Design — doc set (direction: ALMANAC)
+
+Chosen 2026-12-23 by Yashas: **Hearth × Ledger fusion** ("Almanac" — the household register).
+
+## Hard constraints (Phase 0 — nothing below overrides these)
+1. PWA inside an Android TWA — no browser chrome, system back gesture, status-bar theming, webview camera input
+2. Exactly 6 screens in v1 (Login, Today, Task detail, Notes, Food, Habits)
+3. Offline is a first-class state — queued/pending visually distinct everywhere
+4. Two authors — human + agents; agent-written items always attributed
+5. Live timers on Task detail
+6. Data-dense visuals are load-bearing (habit heatmaps, food totals), not decoration
+7. Single user, first-party login
+8. Old Eudaimonia aesthetic is archived, not inherited
+9. Theme: **light-only in v1** (token ramp leaves room for a dark variant later) `[assumption — Yashas never answered the theme question; both chosen parents are light]`
+
+## Resolved tension
+"Small-and-ships vs distinctive design" → distinctiveness is spent in **one signature element**
+(the rubber stamp) with a disciplined token file; structure borrows the ledger's rules, warmth
+borrows the hearth's materiality. No other decoration.
+
+## Doc map
+| Doc | Contents |
+|---|---|
+| `00-PHILOSOPHY.md` | central claim, references, principles, non-adoption list |
+| `01-FOUNDATIONS.md` | verified tokens (contrast-checked), type ramp, spacing, radii |
+| `02-MOTION.md` | durations, easings, 4 signature moments, perf budget + gate |
+| `03-COMPONENTS.md` | state matrices incl. domain states (queued, pending, carried) |
+| `04-SCREENS.md` | all 6 screens, each with Worst moment + Not on this screen |
+| `../adr/001-stack.md` | stack decision (FastAPI + SQLite + React PWA + TWA) |
+
+Mockups (historical exploration): `mockups/` — hearth, iron, ledger, and `almanac.html` (the fused, chosen direction).
