@@ -3,62 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OIKOS mockup — Almanac (Hearth × Ledger)</title>
+<title>OIKOS mockup — Almanac, dark (lamplight ledger)</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    /* verified tokens — see docs/design/01-FOUNDATIONS.md */
-    --paper:#F4EEDF; --sheet:#FCF9F0; --ink:#1F2A40; --ink-soft:#57607A; --mut:#6B644D;
-    --walnut:#6A4E39; --olive:#5E6547; --olive-deep:#454B31; --stamp:#A6362B;
-    --rule:#D9D2BE; --rule-soft:#E8E2D0;
+    /* dark tokens — contrast-verified 2026-12-23, docs/design/01-FOUNDATIONS.md */
+    --ground:#221C15; --sheet:#2B241C; --bone:#EFE6D4; --ink-soft:#B3A78F; --mut:#978D79;
+    --tan:#C6A472; --olive:#5E6547; --olive-text:#A9BD80; --stamp:#E2705B;
+    --rule:#3B332A; --rule-soft:#322B23; --frame:#14110D;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:#26231E;font-family:'Source Sans 3',sans-serif;color:var(--ink);display:flex;justify-content:center;padding:32px 12px}
-  .phone{width:390px;background:var(--paper);border-radius:30px;padding:22px 18px 26px;box-shadow:0 24px 60px rgba(0,0,0,.45);min-height:780px;border:1px solid #C9C2AE}
-  .masthead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
-  .masthead .dow{font-family:Fraunces,serif;font-weight:650;font-size:27px;letter-spacing:-.02em;color:var(--ink)}
-  .masthead .streak{font-family:'IBM Plex Mono';font-size:11px;color:var(--olive-deep);border:1px solid var(--olive);border-radius:999px;padding:3px 9px}
+  body{background:var(--frame);font-family:'Source Sans 3',sans-serif;color:var(--bone);display:flex;flex-direction:column;align-items:center;padding:32px 12px 20px;gap:14px}
+  .phone{width:390px;background:var(--ground);border-radius:30px;padding:22px 18px 0;box-shadow:0 24px 60px rgba(0,0,0,.6);min-height:780px;border:1px solid #3A3226;position:relative;overflow:hidden}
+  .masthead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--bone);padding-bottom:10px;margin-bottom:14px}
+  .masthead .dow{font-family:Fraunces,serif;font-weight:650;font-size:27px;letter-spacing:-.02em;color:var(--bone)}
+  .masthead .streak{font-family:'IBM Plex Mono';font-size:11px;color:var(--olive-text);border:1px solid var(--olive);border-radius:999px;padding:3px 9px}
   .totals{display:flex;border:1px solid var(--rule);background:var(--sheet);border-radius:10px;margin-bottom:14px;overflow:hidden}
   .totals .cell{flex:1;text-align:center;padding:10px 4px;border-right:1px solid var(--rule-soft)}
   .totals .cell:last-child{border-right:none}
-  .totals .n{font-family:'IBM Plex Mono';font-weight:600;font-size:17px}
+  .totals .n{font-family:'IBM Plex Mono';font-weight:600;font-size:17px;color:var(--bone)}
   .totals .l{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--mut);margin-top:1px}
-  .capture{display:flex;justify-content:space-between;align-items:center;background:var(--sheet);border:1px dashed var(--walnut);border-radius:10px;padding:10px 13px;font-size:14px;font-style:italic;color:var(--ink-soft);margin-bottom:16px}
-  .capture .ic{font-style:normal;color:var(--walnut)}
+  .capture{display:flex;justify-content:space-between;align-items:center;background:var(--sheet);border:1px dashed var(--tan);border-radius:10px;padding:11px 13px;font-size:14px;font-style:italic;color:var(--ink-soft);margin-bottom:16px}
+  .capture svg{color:var(--tan)}
+  .capture .ics{display:flex;gap:12px}
   .sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 3px 7px}
-  .sec-h .t{font-family:Fraunces,serif;font-weight:500;font-size:16px;color:var(--walnut)}
+  .sec-h .t{font-family:Fraunces,serif;font-weight:500;font-size:16px;color:var(--tan)}
   .sec-h .m{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut);letter-spacing:.06em}
   .sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;margin-bottom:14px;overflow:hidden}
-  .col-heads{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--mut);background:var(--paper);border-bottom:1px solid var(--rule);padding:5px 12px}
+  .col-heads{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--mut);background:var(--ground);border-bottom:1px solid var(--rule);padding:5px 12px}
   .entry{display:flex;gap:11px;padding:11px 12px;border-bottom:1px solid var(--rule-soft);align-items:flex-start}
   .entry:last-child{border-bottom:none}
-  .tick{width:20px;height:20px;flex:none;border-radius:6px;border:1.5px solid var(--olive);margin-top:1px;display:flex;align-items:center;justify-content:center;color:var(--sheet);font-size:12px}
+  .tick{width:20px;height:20px;flex:none;border-radius:6px;border:1.5px solid var(--olive);margin-top:1px;display:flex;align-items:center;justify-content:center}
   .tick.done{background:var(--olive)}
-  .t-title{font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+  .t-title{font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--bone)}
   .t-title.dim{color:var(--ink-soft);font-weight:400}
   .t-meta{font-family:'IBM Plex Mono';font-size:11px;color:var(--mut);margin-top:4px;display:flex;gap:9px;flex-wrap:wrap}
   .t-meta .live{color:var(--stamp);font-weight:600}
   .t-meta .q{font-style:italic}
   .e-note{font-size:12.5px;color:var(--ink-soft);margin-top:4px}
   .e-note b{font-family:'IBM Plex Mono';font-size:10px;color:var(--stamp);letter-spacing:.05em;font-weight:600}
-  .foodrow{display:flex;justify-content:space-between;align-items:baseline;padding:11px 13px;border-top:2px solid var(--ink)}
-  .foodrow .sum{font-family:'IBM Plex Mono';font-weight:600;font-size:16px}
+  .foodrow{display:flex;justify-content:space-between;align-items:baseline;padding:11px 13px;border-top:2px solid var(--bone)}
+  .foodrow .sum{font-family:'IBM Plex Mono';font-weight:600;font-size:16px;color:var(--bone)}
   .foodrow .sub{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut)}
   .foodrow .pend{font-family:'IBM Plex Mono';font-size:10px;color:var(--stamp);border:1px dashed var(--stamp);border-radius:999px;padding:1px 7px}
   .habit{padding:11px 12px;border-bottom:1px solid var(--rule-soft)}
   .habit:last-child{border-bottom:none}
   .h-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-  .h-name{font-family:Fraunces,serif;font-weight:650;font-size:15px}
+  .h-name{font-family:Fraunces,serif;font-weight:650;font-size:15px;color:var(--bone)}
   .stamp{display:inline-block;font-family:'IBM Plex Mono';font-size:9.5px;font-weight:600;color:var(--stamp);border:1.5px solid var(--stamp);border-radius:2px;padding:1px 6px;transform:rotate(-2deg);letter-spacing:.05em}
   .weeks{display:flex;gap:8px}
   .wk{flex:1}
   .wk .lbl{font-family:'IBM Plex Mono';font-size:8.5px;color:var(--mut);text-align:center;margin-bottom:3px}
   .days{display:grid;grid-template-columns:repeat(7,1fr);gap:2.5px}
-  .d{aspect-ratio:1;border-radius:3px;border:1px solid var(--rule-soft);background:var(--sheet)}
-  .d.f1{background:#B9C4A4;border-color:#B9C4A4}.d.f2{background:#88935F;border-color:#88935F}.d.f3{background:var(--olive);border-color:var(--olive)}
+  .d{aspect-ratio:1;border-radius:3px;border:1px solid var(--rule);background:var(--ground)}
+  .d.f1{background:#3A4527;border-color:#3A4527}.d.f2{background:#5C6D36;border-color:#5C6D36}.d.f3{background:#93AA62;border-color:#93AA62}
   .d.tdy{outline:1.5px solid var(--stamp);outline-offset:.5px}
-  .tabbar{position:sticky;bottom:-26px;margin:10px -18px -26px;background:var(--sheet);border-top:2px solid var(--ink);display:flex;justify-content:space-around;padding:11px 8px 24px;font-family:'IBM Plex Mono';font-size:9.5px;color:var(--mut);letter-spacing:.06em}
-  .tab.on{color:var(--olive-deep);font-weight:600;border-top:3px solid var(--stamp);margin-top:-14px;padding-top:11px}
+  /* THE SEAL — single bottom control */
+  .seal-wrap{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;display:flex;flex-direction:column;align-items:center;gap:5px;z-index:5}
+  .seal{width:62px;height:62px;border-radius:50%;background:#3D4430;border:1.5px solid var(--olive-text);box-shadow:0 0 0 5px var(--ground), 0 6px 18px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+  .seal .m{font-family:Fraunces,serif;font-weight:650;font-size:26px;color:var(--bone)}
+  .seal-label{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.14em;color:var(--mut);background:var(--ground);padding:1px 8px;border-radius:999px}
+  .caption{font-family:'IBM Plex Mono';font-size:11px;color:#8A8375;text-align:center;max-width:390px;line-height:1.6}
+  .caption b{color:var(--tan);font-weight:600}
 </style>
 </head>
 <body>
@@ -72,14 +78,20 @@
     <div class="cell"><div class="n">55 m</div><div class="l">FOCUSED</div></div>
   </div>
 
-  <div class="capture"><span>Capture a thought…</span><span class="ic">📷 🎙️</span></div>
+  <div class="capture">
+    <span>Capture a thought…</span>
+    <span class="ics">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-2h8l2 2h3v11H3z"/><circle cx="12" cy="13" r="3.2"/></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+    </span>
+  </div>
 
   <div class="sec-h"><span class="t">Today</span><span class="m">3 OF 5 · 1 CARRIED</span></div>
   <div class="sheet">
     <div class="col-heads"><span>DONE</span><span>ENTRY</span><span>SESSION · MIN</span></div>
 
     <div class="entry">
-      <div class="tick done">✓</div>
+      <div class="tick done"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#221C15" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 7"/></svg></div>
       <div style="flex:1">
         <div class="t-title">Deep Learning — backprop ch. 5</div>
         <div class="t-meta"><span>recurring</span><span>1/2 subtasks</span><span>2 notes</span></div>
@@ -88,7 +100,7 @@
     </div>
 
     <div class="entry">
-      <div class="tick done">✓</div>
+      <div class="tick done"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#221C15" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5 5L20 7"/></svg></div>
       <div style="flex:1">
         <div class="t-title">dMAT — problem set 3</div>
         <div class="t-meta"><span>one-time</span><span>2 sessions · 55 min</span></div>
@@ -145,13 +157,15 @@
     </div>
   </div>
 
-  <div class="tabbar">
-    <div class="tab on">TODAY</div>
-    <div class="tab">TASKS</div>
-    <div class="tab">NOTES</div>
-    <div class="tab">FOOD</div>
-    <div class="tab">HABITS</div>
+  <div class="seal-wrap">
+    <div class="seal"><span class="m">O</span></div>
+    <div class="seal-label">TODAY</div>
   </div>
+</div>
+
+<div class="caption">
+  <b>THE SEAL</b> — one control, bottom center. Tap: this screen’s action (Today = capture).<br>
+  Hold ~350ms: progress arc draws, then the screen switcher rises. Label under the seal = where you are.
 </div>
 </body>
 </html>

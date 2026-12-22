@@ -10,7 +10,7 @@ data attribute, rendered as a mono meta tag, not a state.
 |---|---|---|
 | default | tick hollow (olive border), title ink 600 | — |
 | live | session chip text `stamp`, `▸` suffix | signature #2 (one pulse, then static count) |
-| done | tick filled olive ✓, title stays ink (no strikethrough — a kept book doesn't redact) | instant fill |
+| done | tick filled olive with bone SVG check, title stays ink (no strikethrough — a kept book doesn't redact) | instant fill |
 | carried | title `ink-soft`, meta `carried from yesterday` | — |
 | queued | tick hollow with dashed border, meta `tick queued — offline` italic, sheet edge dashed | signature #3 on sync |
 | agent-updated | byline row `NOESIS ·` mono 10px stamp-red text, ink-soft body | settle 160ms on insert |
@@ -28,7 +28,7 @@ Heatmap cells: 3 olive levels + empty `sheet`; today cell gets 1.5px stamp ring.
 3 week-columns on phone (scrollable left for more, mono W-numbers).
 
 ## CaptureBar
-idle (dashed walnut border, italic placeholder, 📷🎙️ glyphs) · composing (border solidifies
+idle (dashed `tan` border, italic placeholder, camera + mic line icons) · composing (border solidifies
 ink-soft) · queued (dashed `mut`, stub chip `QUEUED` count if >0 lives beside the totals strip).
 
 ## Totals strip
@@ -39,6 +39,18 @@ ink-soft) · queued (dashed `mut`, stub chip `QUEUED` count if >0 lives beside t
 loading: none (<300ms) · empty: one italic ink-soft line, no illustration · error: inline
 mono line in `stamp`, retry text-link — never a modal.
 
+## Seal (replaces any tab bar — the only nav control)
+| State | Deltas |
+|---|---|
+| idle | 62px circle, `wax` body, bone Fraunces `O` monogram, 1.5px `olive-text` ring; under it a mono 9px chip = current screen (`TODAY`) |
+| pressed | scale .96, instant |
+| holding | 1.5px `stamp` arc draws around the rim 0→360° over 350ms linear (see 02) |
+| switcher-open | seal dims 60%; switcher sheet rises (mono screen labels, current marked); close = pick, outside-tap, or system back |
+| hidden | Login only |
+
+Tap action per screen (proposals — **DQ-1, Yashas to confirm**): Today = capture sheet ·
+Tasks = new task · Task detail = start/stop session · Notes = new note · Food = camera ·
+Habits = tick next unticked habit.
+
 ## TabBar
-5 tabs (Today/Tasks/Notes/Food/Habits), mono 9.5px + 20px glyph block; active: `olive-deep`
-text + **3px stamp-red top rule** (the active tab is "where life is"); no badges in v1.
+**Removed** (2026-12-23, Yashas) — superseded by the Seal.

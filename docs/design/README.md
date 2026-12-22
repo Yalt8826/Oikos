@@ -11,7 +11,9 @@ Chosen 2026-12-23 by Yashas: **Hearth × Ledger fusion** ("Almanac" — the hous
 6. Data-dense visuals are load-bearing (habit heatmaps, food totals), not decoration
 7. Single user, first-party login
 8. Old Eudaimonia aesthetic is archived, not inherited
-9. Theme: **light-only in v1** (token ramp leaves room for a dark variant later) `[assumption — Yashas never answered the theme question; both chosen parents are light]`
+9. Theme: **dark-only** — the lamplight ledger: warm dark ground, bone ink (2026-12-23, Yashas)
+10. **No emojis anywhere** — icons are drawn 1.6px-stroke SVG line-work (see 01 §Icons)
+11. **No tab bar** — navigation is the Seal: one bottom-center control; tap = per-screen action, hold = screen switcher (see 03 §Seal)
 
 ## Resolved tension
 "Small-and-ships vs distinctive design" → distinctiveness is spent in **one signature element**

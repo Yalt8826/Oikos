@@ -2,8 +2,11 @@
 
 Conditions driving every rule below: used **at a desk in daylight** (college work), **on a gym
 floor at 6am** (one thumb, smudged screen, between sets), and **in bed 23:00–01:30** (night owl,
-low battery, planning tomorrow). Light theme is chosen *because* both are paper-native; gym
-readability is solved with 44px+ targets and 5:1+ ink, not a dark mode.
+low battery, planning tomorrow). Theme is **dark-only** — the lamplight ledger: warm dark
+`ground` with bone ink, chosen for the night-owl primary use; readability carries by 13.6:1
+bone-on-ground contrast and 44px+ targets, not by a second theme.
+**The Seal** (bottom center, every screen except Login): tap = that screen's action (per 03 §Seal,
+proposals pending DQ-1), hold = screen switcher.
 
 ---
 
@@ -50,7 +53,7 @@ long-press), search (v1.1).
 **Worst moment:** dining-hall light, tray in one hand, photographing a plate one-thumbed →
 camera button is the bottom-right 52px thumb-zone action; text capture secondary; pending
 stubs unmistakable (dashed red chip), totals never count pending entries.
-**Structure:** totals strip (same component) → capture row (⊕ text · 📷 camera) → ruled
+**Structure:** totals strip (same component) → capture row (plus-glyph text capture · camera icon) → ruled
 entries (kind glyph, time, estimate values or PENDING stub).
 **Not on this screen:** recipe features, history beyond today (v1.1 scroll-back), manual
 macro editing (correction = tell an agent, or long-press v1.1), weight logging.
@@ -64,3 +67,12 @@ confirm dialogs, offline ticks queue.
 add-habit is a kraft-dashed last row (44px).
 **Not on this screen:** reminders/scheduling UI (agents handle nudges later), stats beyond
 streak count, habit editing inline (add row → minimal sheet: name + done).
+
+---
+
+## Open questions (DQ)
+| # | Question | Proposal |
+|---|---|---|
+| DQ-1 | Seal tap action per screen (03 §Seal lists proposals) | confirm or reassign: Today=capture · Tasks=new task · Task detail=start/stop · Notes=new note · Food=camera · Habits=tick next |
+| DQ-2 | Switcher form when the Seal is held | vertical ruled list rising from the seal (proposed); alternatives: arc fan, grid |
+| DQ-3 | Sign-out placement (Login has no Seal) | footer item inside the switcher sheet |

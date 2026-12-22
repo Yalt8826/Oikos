@@ -3,25 +3,31 @@
 All values verified for WCAG contrast (computed 2026-12-23; ratios inline).
 No raw hex outside this file — enforced by grep in CI.
 
-## Colour
+## Colour (dark / lamplight — verified on dark, 2026-12-23)
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `paper` | `#F4EEDF` | app ground | — |
-| `sheet` | `#FCF9F0` | content sheets | ink on it 13.63 |
-| `ink` | `#1F2A40` | body text, strong rules | 12.40 on paper |
-| `ink-soft` | `#57607A` | secondary text, notes | 5.40 on paper |
-| `mut` | `#6B644D` | mono labels, meta | 5.10 on paper |
-| `walnut` | `#6A4E39` | serif section heads, capture border | 6.57 on paper |
-| `olive` | `#5E6547` | done ticks, habit fills (mid) | 5.29 on paper |
-| `olive-deep` | `#454B31` | active tab, streak text, filled chips | 7.87 on paper |
-| `stamp` | `#A6362B` | LIVE timer, PENDING stubs, today-stamp | 5.70 on paper |
-| `rule` | `#D9D2BE` | sheet borders, column rules | decorative (3:1 not required; never sole signal) |
-| `rule-soft` | `#E8E2D0` | entry separators | decorative |
-| habit ramp | `#B9C4A4` / `#88935F` / `olive` | heatmap levels 1–3 | level 3 = olive |
+| `ground` | `#221C15` | app ground (warm dark, lamplight) | — |
+| `sheet` | `#2B241C` | content sheets (raised warm panel) | bone on it 12.35 |
+| `bone` | `#EFE6D4` | body text, strong rules, numerals | 13.61 on ground |
+| `ink-soft` | `#B3A78F` | secondary text, notes, dim titles | 7.10 on ground |
+| `mut` | `#978D79` | mono labels, meta, col heads | 5.14 on ground |
+| `tan` | `#C6A472` | serif section heads, capture dashes, icons | 7.19 on ground |
+| `olive` | `#5E6547` | done-tick fill (bone checkmark on it 4.94) | — |
+| `olive-text` | `#A9BD80` | streak text, seal ring, "settled" labels | 8.26 on ground |
+| `stamp` | `#E2705B` | LIVE timer, PENDING stubs, today-ring, hold-arc | 5.38 on ground |
+| `rule` | `#3B332A` | sheet borders, column rules | decorative |
+| `rule-soft` | `#322B23` | entry separators | decorative |
+| habit ramp | `#3A4527` / `#5C6D36` / `#93AA62` | heatmap levels 1–3 | decorative; today ring = stamp |
+| `wax` | `#3D4430` | Seal body | bone monogram on it 8.19 |
 
-**Floors:** body/secondary text ≥4.5 (met); any text <18px must use `ink`, `ink-soft`,
-`mut`, `olive-deep`, or `walnut` — never `olive` or `rule` tones. Red and olive are never
-adjacent accents in one component.
+**Floors:** body/secondary/meta text ≥4.5 on ground (all met — see ratios); strong structural
+rules (masthead under, totals overline, double rule) render in `bone`, not `rule` — the book's
+skeleton must read in the dark. Red and olive are never adjacent accents in one component.
+
+## Icons
+Drawn 1.6px-stroke SVG line-work, `stroke-linecap="round"`, 18px grid, colored `tan`
+(capture icons), bone (checkmarks inside filled ticks). Repertoire v1: camera, mic, check,
+plus. **No emoji anywhere** — grep-enforced in CI alongside raw-hex lint.
 
 ## Type
 | Role | Face | Weight/size | Notes |
