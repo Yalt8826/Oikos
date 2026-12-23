@@ -18,6 +18,7 @@ KEYS: dict[str, tuple[str, ...]] = {
     "task_done": ("task_id", "day"),
     "habit": ("id",),
     "habit_tick": ("habit_id", "day"),
+    "subtask": ("id",),
     "session": ("id",),
     "task_note": ("id",),
     "quote": ("id",),
@@ -137,7 +138,10 @@ class Writer:
             if later is None:
                 continue
             left = json.loads(later["before"]) if later["before"] else None
-            if left != self.get(change["tbl"], *json.loads(change["key"])):
+            now = self.get(change["tbl"], *json.loads(change["key"]))
+            if left and now:  # a column added since was empty then
+                left = dict.fromkeys(now) | left
+            if left != now:
                 raise UndoRefused("It has been changed again since, so it was left as it is.")
         for change in changes:
             table, key = change["tbl"], tuple(json.loads(change["key"]))

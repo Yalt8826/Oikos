@@ -18,6 +18,7 @@ from pathlib import Path
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 KINDS = {  # what /api/state calls them, their name in words, and where they are changed
     "tasks": ("task", "/tasks"),
+    "subtasks": ("subtask", "/subtasks"),
     "habits": ("habit", "/habits"),
     "sessions": ("session", "/sessions"),
     "notes": ("note on a task", "/task-notes"),
@@ -137,6 +138,23 @@ class Data:
         row_id = (exact or wanted)[0]
         return next(row for row in self.state[self.kind[row_id]] if row["id"] == row_id)
 
+    def subtask(self, given: str | None, task: dict) -> dict:
+        """What to send for --subtask: nothing if it was left out."""
+        if given is None:
+            return {}
+        if given == "nothing":
+            return {"subtask_id": None}
+        found = self.find(given, "subtasks")
+        if found["task_id"] != task["id"]:
+            raise Problem("That subtask belongs to another task.")
+        return {"subtask_id": found["id"]}
+
+    def step(self, row: dict) -> str:
+        """The subtask a session or note was for, in words."""
+        names = {each["id"]: each["name"] for each in self.state["subtasks"]}
+        name = names.get(row["subtask_id"])
+        return f"for {name}" if name else ""
+
     def day(self, given: str | None, *, coming: bool = False) -> date:
         """A day by name or date. Days run 04:00 to 04:00 and the server knows which it is."""
         text = (given or "today").lower()
@@ -226,11 +244,8 @@ def show_day(given: argparse.Namespace) -> None:
     for task in found["tasks"]:
         when = _repeats(task["repeat_days"]) if task["repeat_days"] else ""
         late = f"since {task['due']}" if task["carried_over"] else ""
-        print(
-            _line(
-                _box(task["done"]), task["subject"], when, late, _by(task), data.short(task["id"])
-            )
-        )
+        about = (task["subject"], when, late, _steps(task["subtasks"]), _by(task))
+        print(_line(_box(task["done"]), *about, data.short(task["id"])))
     print("\nHabits")
     for habit in found["habits"]:
         week = f"{habit['this_week']} of {habit['per_week']} this week"
@@ -238,7 +253,8 @@ def show_day(given: argparse.Namespace) -> None:
     if found["sessions"]:
         print(f"\nSessions, {_spell(sum(s['minutes'] for s in found['sessions']))}")
         for row in found["sessions"]:
-            print(_session_line(data, row, row["subject"], _spell(row["minutes"])))
+            step = f"for {row['subtask']}" if row["subtask"] else ""
+            print(_session_line(data, row, row["subject"], step, _spell(row["minutes"])))
     if found["meals"]:
         print(f"\nMeals, {_eaten(found['meals'])}")
         for meal in found["meals"]:
@@ -246,7 +262,9 @@ def show_day(given: argparse.Namespace) -> None:
     if found["notes"] or found["notebook"]:
         print("\nNotes")
         for note in found["notes"]:
-            print(_line("-", note["subject"], note["text"], _by(note), data.short(note["id"])))
+            step = f"for {note['subtask']}" if note["subtask"] else ""
+            about = (note["subject"], step, note["text"], _by(note))
+            print(_line("-", *about, data.short(note["id"])))
         for page in found["notebook"]:
             print(_line("-", page["text"], _by(page), data.short(page["id"])))
 
@@ -280,6 +298,11 @@ def show_waiting(_: argparse.Namespace) -> None:
         print(_meal_line(data, meal))
     if not waiting:
         print("No meal waits for an estimate.")
+
+
+def _steps(subtasks: list[dict]) -> str:
+    done = sum(bool(each["done"]) for each in subtasks)
+    return f"{done} of {len(subtasks)} subtasks done" if subtasks else ""
 
 
 def show_tasks(_: argparse.Namespace) -> None:
@@ -321,13 +344,20 @@ def show_task(given: argparse.Namespace) -> None:
     print(_line("-", task["subject"], when, _by(task), data.short(task["id"])))
     days = [row["day"] for row in data.state["done"] if row["task_id"] == task["id"]]
     print(f"Done in the last two weeks: {', '.join(days) or 'not once'}")
+    subtasks = [each for each in data.state["subtasks"] if each["task_id"] == task["id"]]
+    if subtasks:
+        print("\nSubtasks")
+        for each in subtasks:
+            day = f"done {each['done_on']}" if each["done_on"] else ""
+            about = (each["name"], day, _by(each))
+            print(_line(_box(bool(each["done_on"])), *about, data.short(each["id"])))
     print("\nSessions, the last first")
     for row in reversed([s for s in data.state["sessions"] if s["task_id"] == task["id"]]):
-        print(_session_line(data, row, row["day"]))
+        print(_session_line(data, row, row["day"], data.step(row)))
     print("\nNotes, the last first")
     for note in reversed([n for n in data.state["notes"] if n["task_id"] == task["id"]]):
         day = f"{datetime.fromisoformat(note['written_at']).astimezone():%Y-%m-%d}"
-        print(_line("-", day, note["text"], _by(note), data.short(note["id"])))
+        print(_line("-", day, data.step(note), note["text"], _by(note), data.short(note["id"])))
 
 
 def show_notebook(given: argparse.Namespace) -> None:
@@ -409,11 +439,36 @@ def edit_habit(given: argparse.Namespace) -> None:
     change("PATCH", f"/habits/{habit['id']}", body)
 
 
+def add_subtask(given: argparse.Namespace) -> None:
+    task = Data().find(given.task, "tasks")
+    body = {"id": str(uuid.uuid4()), "task_id": task["id"], "name": words(given.name)}
+    change("POST", "/subtasks", body)
+
+
+def edit_subtask(given: argparse.Namespace) -> None:
+    subtask = Data().find(given.subtask, "subtasks")
+    change("PATCH", f"/subtasks/{subtask['id']}", {"name": words(given.name)})
+
+
+def tick_subtask(given: argparse.Namespace) -> None:
+    subtask = (data := Data()).find(given.subtask, "subtasks")
+    day = data.day(given.day).isoformat() if given.done else None
+    change("PATCH", f"/subtasks/{subtask['id']}", {"done_on": day})
+
+
+def link(given: argparse.Namespace) -> None:
+    """Says which subtask a session or a note on a task was for."""
+    row = (data := Data()).find(given.id, "sessions", "notes")
+    body = data.subtask(given.subtask, {"id": row["task_id"]})
+    change("PATCH", f"{KINDS[data.kind[row['id']]][1]}/{row['id']}", body)
+
+
 def start(given: argparse.Namespace) -> None:
     data = Data()
     task = data.find(given.task, "tasks")
     body = {
         "task_id": task["id"],
+        **data.subtask(given.subtask, task),
         "day": data.today.isoformat(),
         "started_at": _utc(datetime.now(UTC)),
     }
@@ -441,6 +496,7 @@ def log_session(given: argparse.Namespace) -> None:
     body = {
         "id": str(uuid.uuid4()),
         "task_id": task["id"],
+        **data.subtask(given.subtask, task),
         "day": day.isoformat(),
         "started_at": _utc(began),
         "ended_at": _utc(began + long),
@@ -502,8 +558,9 @@ def _utc(when: datetime) -> str:
 
 
 def note(given: argparse.Namespace) -> None:
-    task = Data().find(given.task, "tasks")
+    task = (data := Data()).find(given.task, "tasks")
     body = {"task_id": task["id"], "text": words(given.text), "written_at": _utc(datetime.now(UTC))}
+    body |= data.subtask(given.subtask, task)
     change("POST", "/task-notes", {"id": str(uuid.uuid4()), **body})
 
 
@@ -554,7 +611,7 @@ def _parser() -> argparse.ArgumentParser:
     command("today", show_day, "today: tasks, habits, sessions, meals and notes")
     command("summary", show_day, "the same for one day").add_argument("day", nargs="?")
     command("tasks", show_tasks, "every task: to do, repeating, finished lately")
-    command("task", show_task, "one task with all its sessions and notes", "task")
+    command("task", show_task, "one task with its subtasks, sessions and notes", "task")
 
     adding = command("add-task", add_task, "write a task")
     adding.add_argument("subject", nargs="+")
@@ -572,6 +629,19 @@ def _parser() -> argparse.ArgumentParser:
         ticking = command(name, tick, about, "id", of=of, method=method)
         ticking.add_argument("--day", help="yesterday or a date; today if left out")
 
+    command("add-subtask", add_subtask, "add a step to a task", "task").add_argument(
+        "name", nargs="+"
+    )
+    command("edit-subtask", edit_subtask, "rename a subtask", "subtask").add_argument(
+        "name", nargs="+"
+    )
+    ticking = command("tick-subtask", tick_subtask, "tick a subtask", "subtask", done=True)
+    ticking.add_argument("--day", help="yesterday or a date; today if left out")
+    command("untick-subtask", tick_subtask, "take its tick away", "subtask", done=False)
+    command("link", link, "say which subtask a session or note was for", "id").add_argument(
+        "subtask", help="a subtask of the same task, or nothing"
+    )
+
     adding = command("add-habit", add_habit, "add a habit")
     adding.add_argument("name", nargs="+")
     editing = command("edit-habit", edit_habit, "change a habit", "habit")
@@ -581,7 +651,7 @@ def _parser() -> argparse.ArgumentParser:
     adding.add_argument("--follows", metavar="TASK", help="the repeating task that ticks it")
     editing.add_argument("--follows", metavar="TASK", help="the same, or nothing")
 
-    command("start", start, "start the timer on a task", "task")
+    starting = command("start", start, "start the timer on a task", "task")
     command("stop", stop, "stop the running timer").add_argument("--note")
     logging = command("log-session", log_session, "add work that was not timed", "task")
     logging.add_argument("--minutes", type=int, required=True)
@@ -589,7 +659,10 @@ def _parser() -> argparse.ArgumentParser:
     logging.add_argument("--at", metavar="TIME", help="when it started, like 16:40")
     logging.add_argument("--note")
 
-    command("note", note, "write a note on a task", "task").add_argument("text", nargs="+")
+    noting = command("note", note, "write a note on a task", "task")
+    noting.add_argument("text", nargs="+")
+    for each in (starting, logging, noting):
+        each.add_argument("--subtask", metavar="SUBTASK", help="the subtask it is for")
     listing = command("notebook", show_notebook, "the notes that belong to no task")
     listing.add_argument("--find", metavar="WORD")
     listing.add_argument("--most", type=int, default=20)
@@ -613,7 +686,7 @@ def _parser() -> argparse.ArgumentParser:
     quoting = command("add-quote", add_quote, "add a quote")
     quoting.add_argument("text", nargs="+")
     quoting.add_argument("--author", default="")
-    command("delete", delete, "delete a task, habit, session, note, meal or quote", "id")
+    command("delete", delete, "delete a task, subtask, habit, session, note, meal or quote", "id")
 
     listing = command("changes", show_changes, "what was changed lately, and by whom")
     listing.add_argument("--most", type=int, default=20)

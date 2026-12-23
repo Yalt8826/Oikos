@@ -153,6 +153,29 @@ def _habit(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
     return f"{verb} the habit {name}"
 
 
+def _subtask(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    verb, name = _verb(op, before, after), _quoted(row["name"])
+    of = f"of {_task_name(db, row['task_id'])}"
+    if verb == "Changed" and before["name"] != row["name"]:
+        return f"Renamed the subtask {_quoted(before['name'])} to {name}"
+    if verb == "Changed":
+        return f"{'Ticked' if row['done_on'] else 'Unticked'} the subtask {name} {of}"
+    return f"{verb} the subtask {name} {of}"
+
+
+def _linked(db: sqlite3.Connection, before: Row, after: Row) -> str:
+    """'for the subtask “Question 3”' when that is all that changed. Rows from before there were
+    subtasks do not have the column."""
+    was, now = before.get("subtask_id"), after.get("subtask_id")
+    if was == now or {**before, "subtask_id": now} != after:
+        return ""
+    if now is None:
+        return "for the whole task"
+    name = db.execute("select name from subtask where id = ?", (now,)).fetchone()[0]
+    return f"for the subtask {_quoted(name)}"
+
+
 def _session(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
     row = after or before
     on = _task_name(db, row["task_id"])
@@ -161,12 +184,17 @@ def _session(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: s
         return f"Started a session on {on}"
     if verb == "Changed" and before["ended_at"] is None and row["ended_at"]:
         return f"Ended the session on {on}"
+    if verb == "Changed" and (linked := _linked(db, before, row)):
+        return f"Marked a session on {on} as {linked}"
     return f"{verb} a session on {on}"
 
 
 def _note(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
     row = after or before
-    return f"{_verb(op, before, after)} a note on {_task_name(db, row['task_id'])}"
+    verb, on = _verb(op, before, after), _task_name(db, row["task_id"])
+    if verb == "Changed" and (linked := _linked(db, before, row)):
+        return f"Marked a note on {on} as {linked}"
+    return f"{verb} a note on {on}"
 
 
 def _quote(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
@@ -194,6 +222,7 @@ _WORDS: dict[str, Any] = {
     "task_done": _tick,
     "habit": _habit,
     "habit_tick": _tick,
+    "subtask": _subtask,
     "session": _session,
     "task_note": _note,
     "quote": _quote,

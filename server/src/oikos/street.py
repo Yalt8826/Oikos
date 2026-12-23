@@ -19,7 +19,7 @@ class NotAllowed(Exception):
 
 
 def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
-    """What the app keeps a copy of: tasks that still matter with every session and note, every
+    """What the app keeps a copy of: tasks that still matter with all that belongs to them, every
     habit with all its days, the notebook, and the quotes."""
     since = (today - RECENT).isoformat()
     tasks = rows(
@@ -50,18 +50,24 @@ def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
     listed = {task["id"] for task in tasks}
     sessions = rows(
         db,
-        """select id, task_id, day, started_at, ended_at, note, actor from session
+        """select id, task_id, subtask_id, day, started_at, ended_at, note, actor from session
            where deleted_at is null order by started_at, id""",
     )
     notes = rows(
         db,
-        """select id, task_id, text, written_at, actor from task_note
+        """select id, task_id, subtask_id, text, written_at, actor from task_note
            where deleted_at is null order by written_at, id""",
+    )
+    subtasks = rows(
+        db,
+        """select id, task_id, name, done_on, actor from subtask
+           where deleted_at is null order by position, id""",
     )
     return {
         "day": today.isoformat(),
         "tasks": tasks,
         "done": done,
+        "subtasks": [row for row in subtasks if row["task_id"] in listed],
         "sessions": [row for row in sessions if row["task_id"] in listed],
         "notes": [row for row in notes if row["task_id"] in listed],
         "notebook": rows(

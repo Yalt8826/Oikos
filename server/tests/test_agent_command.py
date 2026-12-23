@@ -278,6 +278,32 @@ done
     assert counted == [{"kcal": 100, "counted_by": "agent:hygeia"}] * 2
 
 
+def test_subtasks(run: Run) -> None:
+    run("add-task", "Problem", "set", "3")
+    task = id_of(run("tasks"), "Problem set 3")
+    said = run("add-subtask", task, "Question", "1")
+    assert said.startswith("Added the subtask “Question 1” of “Problem set 3”.")
+    run("add-subtask", task, "Question 2")
+    first = id_of(run("task", task), "Question 1")
+    run("log-session", task, "--minutes", "40", "--subtask", first)
+    run("note", task, "Sign error")
+    shown = run("task", task)
+    assert "for Question 1" in shown
+    assert run("link", id_of(shown, "Sign error"), first).startswith("Marked a note")
+    ticked = run("tick-subtask", first)
+    assert ticked.startswith("Ticked the subtask “Question 1” of “Problem set 3”.")
+    today = run("today")
+    assert "Problem set 3 | 1 of 2 subtasks done" in today
+    assert "Problem set 3 | for Question 1 | Sign error" in today
+    assert "[x] Question 1 | done 2026-12-23" in run("task", task)
+    run("untick-subtask", first)
+    run("link", id_of(shown, "Sign error"), "nothing")
+    assert "0 of 2 subtasks done" in run("today")
+    run("add-task", "Another")
+    other = id_of(run("tasks"), "Another")
+    assert "belongs to another task" in run("start", other, "--subtask", first, fails=True)
+
+
 def test_ids_are_never_guessed(run: Run, data: sqlite3.Connection) -> None:
     with write(data, "human", NOW) as w:
         for row_id in ("thesis-one", "thesis-two"):

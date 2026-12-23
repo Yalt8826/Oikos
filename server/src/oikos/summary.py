@@ -17,8 +17,10 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         {**session, "minutes": _minutes(session, now)}
         for session in rows(
             db,
-            """select session.id, task_id, subject, started_at, ended_at, note, session.actor
-               from session join task on task.id = task_id
+            """select session.id, session.task_id, subject, subtask.name as subtask, started_at,
+                      ended_at, note, session.actor
+               from session join task on task.id = session.task_id
+               left join subtask on subtask.id = subtask_id and subtask.deleted_at is null
                where session.deleted_at is null and task.deleted_at is null and session.day = ?
                order by started_at, session.id""",
             (iso,),
@@ -26,8 +28,10 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
     ]
     notes = rows(
         db,
-        """select task_note.id, task_id, subject, text, written_at, task_note.actor
-           from task_note join task on task.id = task_id
+        """select task_note.id, task_note.task_id, subject, subtask.name as subtask, text,
+                  written_at, task_note.actor
+           from task_note join task on task.id = task_note.task_id
+           left join subtask on subtask.id = subtask_id and subtask.deleted_at is null
            where task_note.deleted_at is null and task.deleted_at is null
            order by written_at, task_note.id""",
     )
@@ -75,7 +79,15 @@ def _tasks(db: sqlite3.Connection, day: date, today: date) -> list[Row]:
         if done or falls:
             late = task["repeat_days"] is None and task["due"] < iso
             (carried if late else fresh).append({**task, "done": done, "carried_over": late})
-    return fresh + carried
+    listed = fresh + carried
+    for task in listed:
+        task["subtasks"] = rows(
+            db,
+            """select id, name, done_on is not null as done from subtask
+               where task_id = ? and deleted_at is null order by position, id""",
+            (task["id"],),
+        )
+    return listed
 
 
 def _habits(db: sqlite3.Connection, day: date) -> list[Row]:

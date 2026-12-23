@@ -1,4 +1,4 @@
-"""/api/sessions, /api/task-notes and /api/quotes."""
+"""/api/subtasks, /api/sessions, /api/task-notes and /api/quotes."""
 
 from datetime import date, datetime
 from typing import Annotated, Any
@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from pydantic import AwareDatetime, PlainSerializer, StringConstraints
 
 from . import sessions, street
-from .api_street import Body, Id, Today, Write, not_ahead
+from .api_street import Body, Id, Subject, Today, Write, not_ahead
 from .db import timestamp
 
 router = APIRouter()
@@ -20,9 +20,21 @@ Saying = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 Author = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 
 
+class NewSubtask(Body):
+    id: Id
+    task_id: Id
+    name: Subject
+
+
+class SubtaskEdit(Body):
+    name: Subject = ""
+    done_on: date | None = None  # null takes the tick away
+
+
 class NewSession(Body):
     id: Id
     task_id: Id
+    subtask_id: Id | None = None
     day: date
     started_at: Moment
     ended_at: Moment | None = None
@@ -30,6 +42,7 @@ class NewSession(Body):
 
 
 class SessionEdit(Body):
+    subtask_id: Id | None = None
     ended_at: Moment = datetime.max
     note: MaybeNote = ""
 
@@ -37,12 +50,14 @@ class SessionEdit(Body):
 class NewNote(Body):
     id: Id
     task_id: Id
+    subtask_id: Id | None = None
     text: Note
     written_at: Moment
 
 
 class NoteEdit(Body):
-    text: Note
+    text: Note = ""
+    subtask_id: Id | None = None
 
 
 class NewQuote(Body):
@@ -55,6 +70,26 @@ class NewQuote(Body):
 class QuoteEdit(Body):
     text: Saying = ""
     author: Author = ""
+
+
+@router.post("/subtasks")
+def add_subtask(body: NewSubtask, w: Write) -> dict[str, Any]:
+    return sessions.add_subtask(w, body.model_dump())
+
+
+@router.patch("/subtasks/{subtask_id}")
+def edit_subtask(subtask_id: str, body: SubtaskEdit, today: Today, w: Write) -> dict[str, Any]:
+    values = body.model_dump(exclude_unset=True)
+    if body.done_on:
+        values["done_on"] = not_ahead(body.done_on, today)
+    return sessions.edit_subtask(w, subtask_id, values)
+
+
+@router.delete("/subtasks/{subtask_id}")
+def delete_subtask(subtask_id: str, w: Write) -> dict[str, Any]:
+    """Its sessions and notes stay with the task."""
+    w.remove("subtask", subtask_id)
+    return {}
 
 
 @router.post("/sessions")
@@ -80,7 +115,7 @@ def add_note(body: NewNote, w: Write) -> dict[str, Any]:
 
 @router.patch("/task-notes/{note_id}")
 def edit_note(note_id: str, body: NoteEdit, w: Write) -> dict[str, Any]:
-    return sessions.edit_note(w, note_id, body.model_dump())
+    return sessions.edit_note(w, note_id, body.model_dump(exclude_unset=True))
 
 
 @router.delete("/task-notes/{note_id}")

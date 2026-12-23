@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's tasks, habits, notes, meals: read and change."
-version: 1.2.0
+version: 1.3.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -21,14 +21,15 @@ required_environment_variables:
 
 # OIKOS
 
-OIKOS is the app Yashas plans the day in: tasks, habits, work sessions, a notebook, meals, and
-quotes. You see and change the same data as the phone. Every change you make is shown in the app under your name.
+OIKOS is the app Yashas plans the day in: tasks and their subtasks, habits, work sessions, a
+notebook, meals, and quotes. You see and change the same data as the phone. Every change you make is shown in the app under your name.
 
 ## When to use
 
 - "What's on today?", "what did I get done yesterday?", "how long did I work on X?"
 - "Add X for tomorrow", "remind me to X on Friday", "X every Sunday". There are no reminders yet: a
   task appears on its day, nothing rings. Say so if a reminder at a time was asked for.
+- "Split X into steps", "I am done with question 3 of X".
 - "I finished X", "I went to the gym", "I worked on X for 40 minutes", "note on X that …",
   "write down that …", "what did I note about X?"
 - "I had two rotis and dal", "how much protein today?", "that was three rotis, not two".
@@ -43,11 +44,16 @@ quotes. You see and change the same data as the phone. Every change you make is 
 | see today | `today` |
 | see another day | `summary yesterday`, `summary 2026-12-20` |
 | see every task | `tasks` |
-| see one task with its sessions and notes | `task ID` |
+| see one task with its subtasks, sessions and notes | `task ID` |
 | write a task | `add-task Buy eggs --for tomorrow` (`--for friday`, `--for 2027-01-04`; today if left out) |
 | write a repeating task | `add-task Water the plants --every sunday` (`day`, `weekdays`, `mon,wed,fri`) |
 | change a task | `edit-task ID --subject "…" --for DAY --every DAYS` |
 | tick a task, or take the tick away | `done ID`, `not-done ID` (`--day yesterday`) |
+| split a task into steps | `add-subtask TASK Question 3`, once for each step |
+| tick a subtask, or take the tick away | `tick-subtask ID`, `untick-subtask ID` (`--day yesterday`) |
+| rename a subtask | `edit-subtask ID Questions 3 and 4` |
+| start, log or note something for one subtask | add `--subtask ID` to `start`, `log-session` or `note` |
+| say afterwards which subtask a session or note was for | `link ID SUBTASK`, `link ID nothing` |
 | tick a habit, or take the tick away | `tick ID`, `untick ID` (`--day yesterday`) |
 | add or change a habit | `add-habit Gym --per-week 4`, `edit-habit ID --per-week 3` |
 | time work | `start ID`, `stop --note "Got to question 4"` |
@@ -108,6 +114,8 @@ the app. If you log or change one yourself, estimate it straight away: nobody el
 ## Good to know
 
 - A day runs from 04:00 to 04:00: at 01:30 it is still the day before, in the app and for this command.
+- Subtasks are the steps of one task. Ticking them all does not tick the task, and the ticks stay when
+  the task repeats: they track the work, not the day.
 - A one-time task that is not done moves on to the next day by itself. Do not make it again.
 - A habit that follows a repeating task is ticked with it, both ways.
 - One timer runs at a time. Starting another ends the first.
