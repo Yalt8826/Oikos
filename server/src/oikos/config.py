@@ -10,9 +10,20 @@ REPO = Path(__file__).resolve().parents[3]
 @dataclass(frozen=True)
 class Settings:
     client_dir: Path
-    version: str
+    data_dir: Path
+    version: str = "dev"
 
     @classmethod
     def from_env(cls) -> "Settings":
-        client_dir = Path(os.environ.get("OIKOS_CLIENT_DIR", REPO / "client" / "dist"))
-        return cls(client_dir=client_dir, version=os.environ.get("OIKOS_VERSION", "dev"))
+        return cls(
+            client_dir=Path(os.environ.get("OIKOS_CLIENT_DIR", REPO / "client" / "dist")),
+            data_dir=Path(os.environ.get("OIKOS_DATA_DIR", REPO / "server" / "data")),
+            version=os.environ.get("OIKOS_VERSION", "dev"),
+        )
+
+    @property
+    def database(self) -> Path:
+        return self.data_dir / "oikos.db"
+
+    def prepare(self) -> None:
+        self.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)

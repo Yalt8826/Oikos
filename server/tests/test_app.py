@@ -74,6 +74,7 @@ def test_https_and_local_requests_are_not_redirected(http: TestClient) -> None:
 
 
 def test_the_api_works_before_the_client_is_built(tmp_path: Path) -> None:
-    http = TestClient(create_app(Settings(client_dir=tmp_path / "none", version="x")))
-    assert http.get("/api/health").status_code == 200
-    assert http.get("/").status_code == 404
+    settings = Settings(client_dir=tmp_path / "none", data_dir=tmp_path / "data")
+    with TestClient(create_app(settings)) as http:
+        assert http.get("/api/health").status_code == 200
+        assert http.get("/").status_code == 404

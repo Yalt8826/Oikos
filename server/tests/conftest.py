@@ -1,3 +1,5 @@
+import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -5,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from oikos.app import create_app
 from oikos.config import Settings
+from oikos.db import connect
 
 
 @pytest.fixture
@@ -20,5 +23,20 @@ def client_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def http(client_dir: Path) -> TestClient:
-    return TestClient(create_app(Settings(client_dir=client_dir, version="v0.0-test")))
+def settings(client_dir: Path, tmp_path: Path) -> Settings:
+    return Settings(client_dir=client_dir, data_dir=tmp_path / "data", version="v0.0-test")
+
+
+@pytest.fixture
+def http(settings: Settings) -> Iterator[TestClient]:
+    """Nobody signed in, no user made yet."""
+    with TestClient(create_app(settings), base_url="https://testserver") as client:
+        yield client
+
+
+@pytest.fixture
+def db(settings: Settings, http: TestClient) -> Iterator[sqlite3.Connection]:
+    """The database of the server that http talks to."""
+    connection = connect(settings.database)
+    yield connection
+    connection.close()

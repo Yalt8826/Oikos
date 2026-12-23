@@ -1,0 +1,5 @@
+#!/bin/sh
+# Server commands, on olympus:   ~/oikos/current/deploy/admin set-password
+# From athena:                   ssh -t olympus oikos/current/deploy/admin set-password
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+OIKOS_DATA_DIR=${OIKOS_DATA_DIR:-$HOME/oikos/data} exec "$here/server/.venv/bin/python" -m oikos "$@"
