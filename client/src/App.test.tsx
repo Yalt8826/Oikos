@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { apply, EMPTY, type Op, type SessionChange, type Street } from './street/ops'
+import { apply, EMPTY, type Meal, type Op, type SessionChange, type Street } from './street/ops'
 
 const WEDNESDAY = '2026-12-23'
 const READ = { id: 'task-read', subject: 'Read 30 pages', due: '2026-12-01', repeat_days: '0123456', actor: 'human' }
@@ -16,6 +16,7 @@ const LIVED_IN: Street = {
   sessions: [],
   notes: [],
   notebook: [],
+  meals: [],
   quotes: [],
   changes: [],
 }
@@ -41,7 +42,11 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
   }
   if (path.includes('/done/')) street = apply(street, { do: 'tick-task', id, day, on: method === 'PUT' })
   else if (path.includes('/ticks/')) street = apply(street, { do: 'tick-habit', id, day, on: method === 'PUT' })
-  else if (method === 'POST') {
+  else if (path.endsWith('/ask')) street = apply(street, { do: 'ask-meal', id, at: new Date().toISOString() })
+  else if (path.endsWith('/count')) {
+    const count = JSON.parse(String(body)) as Pick<Meal, 'kcal' | 'protein' | 'carbs' | 'fat'>
+    street = apply(street, { do: 'count-meal', id, count })
+  } else if (method === 'POST') {
     const made: unknown = JSON.parse(String(body))
     const ops: Record<string, unknown> = {
       tasks: { do: 'add-task', task: made },
@@ -50,10 +55,13 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
       'task-notes': { do: 'add-note', note: made },
       quotes: { do: 'add-quote', quote: made },
       notes: { do: 'add-page', page: made },
+      meals: { do: 'add-meal', meal: made },
     }
     street = apply(street, ops[kind ?? ''] as Op)
-  } else if (kind === 'notes' && method === 'PATCH') {
-    street = apply(street, { do: 'edit-page', id, text: (JSON.parse(String(body)) as { text: string }).text })
+  } else if ((kind === 'notes' || kind === 'meals') && method === 'PATCH') {
+    const { text } = JSON.parse(String(body)) as { text: string }
+    const at = new Date().toISOString()
+    street = apply(street, kind === 'notes' ? { do: 'edit-page', id, text } : { do: 'edit-meal', id, text, at })
   } else if (path.startsWith('/sessions/') && method === 'PATCH') {
     street = apply(street, { do: 'edit-session', id, change: JSON.parse(String(body)) as SessionChange })
   }
@@ -164,6 +172,82 @@ test('a note is opened, changed, and deleted with a way back', async () => {
   fireEvent.click(await button('Undo'))
   expect(await button(/^Ask about the room/)).toBeTruthy()
   expect(wrote).toHaveLength(1)
+})
+
+const MEAL = {
+  id: 'meal-dal',
+  day: WEDNESDAY,
+  eaten_at: '2026-12-23T06:40:00Z',
+  text: 'Dal, rice and salad',
+  photo: false,
+  kcal: 930,
+  protein: 36,
+  carbs: 140,
+  fat: 22,
+  basis: '1 cup of dal',
+  counted_by: 'agent:hygeia',
+  asked_at: '2026-12-23T06:40:00Z',
+  actor: 'human',
+}
+const UNCOUNTED = { kcal: null, protein: null, carbs: null, fat: null, basis: '', counted_by: null }
+
+test('a meal is logged at once and never guessed at', async () => {
+  street = { ...LIVED_IN, meals: [MEAL] }
+  history.replaceState(null, '', '/food')
+  await start()
+  fireEvent.click(await button(/^Log a meal\. Hold/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Log a meal' }))
+  type(sheet.getByLabelText('What did you eat?'), ' Curd and peanuts ')
+  fireEvent.click(sheet.getByRole('button', { name: 'Log meal' }))
+  const rows = (await screen.findAllByRole('listitem')).map((row) => row.textContent)
+  expect(rows.slice(0, 2)).toEqual([
+    'Curd and peanuts18:10Estimating',
+    'Dal, rice and salad12:10930 kcal36 g protein',
+  ])
+  expect(screen.getByText('930')).toBeTruthy() // the total leaves out the one that waits
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'POST', path: '/meals', body: { text: 'Curd and peanuts', day: WEDNESDAY } }]))
+})
+
+test('a photo is of a meal: Capture goes on to the meal, with the words', async () => {
+  await start()
+  fireEvent.click(await button(/^Capture\. Hold/))
+  const capture = within(screen.getByRole('dialog', { name: 'Capture' }))
+  type(capture.getByLabelText('What is it?'), 'Rajma rice')
+  fireEvent.click(capture.getByRole('button', { name: 'Add a photo' }))
+  const sheet = within(screen.getByRole('dialog', { name: 'Log a meal' }))
+  expect(sheet.getByLabelText<HTMLTextAreaElement>('What did you eat?').value).toBe('Rajma rice')
+  expect(sheet.getByLabelText('Take a photo').getAttribute('capture')).toBe('environment')
+})
+
+test('nobody answered for two hours: ask again, or type it in', async () => {
+  street = { ...LIVED_IN, meals: [{ ...MEAL, ...UNCOUNTED }] }
+  history.replaceState(null, '', '/food')
+  await start()
+  expect(await screen.findByText('No estimate for over 2 hours.')).toBeTruthy()
+  fireEvent.click(await button('Ask again'))
+  expect(await screen.findByText('Estimating')).toBeTruthy()
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'POST', path: '/meals/meal-dal/ask' }]))
+  fireEvent.click(await button('Open Dal, rice and salad'))
+  const sheet = within(screen.getByRole('dialog', { name: 'Meal' }))
+  type(sheet.getByLabelText('kcal'), '9a00')
+  type(sheet.getByLabelText('Protein, g'), '35')
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('900 kcal')).toBeTruthy()
+  await waitFor(() => expect(wrote[1]).toMatchObject({ path: '/meals/meal-dal/count', body: { kcal: 900, protein: 35 } }))
+})
+
+test('other words are estimated anew, and the sheet says so', async () => {
+  street = { ...LIVED_IN, meals: [MEAL] }
+  history.replaceState(null, '', '/food')
+  await start()
+  fireEvent.click(await button('Open Dal, rice and salad'))
+  const sheet = within(screen.getByRole('dialog', { name: 'Meal' }))
+  expect(sheet.getByText(/^Estimated by Hygeia, with 140 g carbs and 22 g fat\. 1 cup of dal/)).toBeTruthy()
+  type(sheet.getByLabelText('What you ate'), 'Dal and rice')
+  expect(sheet.getByText('With other words it is estimated anew.')).toBeTruthy()
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('Estimating')).toBeTruthy()
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'PATCH', path: '/meals/meal-dal', body: { text: 'Dal and rice' } }]))
 })
 
 test('some days: the chosen weekdays are sent', async () => {
@@ -402,8 +486,8 @@ const BY_NOESIS: Street = {
     { id: 'c-stamps', subject: 'Buy stamps', due: WEDNESDAY, repeat_days: null, actor: 'agent:noesis' },
   ],
   changes: [
-    { id: 'c-stamps', at: '2026-12-23T12:00:00Z', actor: 'agent:noesis', what: 'Added the task “Buy stamps”', undone_by: null },
-    { id: 'c-gym', at: '2026-12-22T12:00:00Z', actor: 'agent:hygeia', what: 'Ticked “Gym”', undone_by: 'agent:hygeia' },
+    { id: 'c-stamps', at: '2026-12-23T12:00:00Z', actor: 'agent:noesis', what: 'Added the task “Buy stamps”', undone_by: null, routine: false },
+    { id: 'c-gym', at: '2026-12-22T12:00:00Z', actor: 'agent:hygeia', what: 'Ticked “Gym”', undone_by: 'agent:hygeia', routine: false },
   ],
 }
 

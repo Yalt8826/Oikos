@@ -24,7 +24,7 @@ a 2.5px ivory line, the Greek key. Scrolled away, a 52px bar keeps title and not
 On home: icon and heading in the page's colour, a quiet note at the right ("2 to go"), then a card.
 
 ## Tally (home)
-One tile for each page: `1/4 tasks`, `1/3 habits`, later `1,650 kcal` and `4 notes`. The number wears
+One tile for each page: `1/4 tasks`, `1/3 habits`, `1,650 kcal` and `4 notes`. The number wears
 the page's colour, so the tally is also the key to the colours. A tap opens that page.
 
 ## TaskRow
@@ -84,7 +84,7 @@ says what the icon cannot: the next habit, "New session", "New note", or the dig
 | hidden | Login; the session page (the Stop bar takes its place) |
 
 Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
-page = New session or New note, by tab. Until notes and meals exist (Phase 4), Today opens New task directly. Settings = Add a quote.
+page = New session or New note, by tab. Settings = Add a quote.
 Food changes to Photo only if the photo test passes (PLAN §Phase 4).
 
 ## Sheets
@@ -92,9 +92,11 @@ Black, an ivory line on top, the band in the colour of what is being changed, a 
 colour, one filled main button and a plain Close. Close by picking, tapping outside, or system back.
 | Sheet | Opens from | Contents |
 |---|---|---|
-| Capture | the action button on Today; `N` on PC | text, then Note, Meal or Task files it; "Add a photo" makes it a meal. Task goes on to New task |
-| Switch screens | holding the action button | "Capture anything" field (Phase 4), the places with icon, colour and one line of status |
-| Log a meal | the action button on Food | what you ate, optional photo, Log meal |
+| Capture | the action button on Today; `N` on PC | text, then Task, Meal or Note files it. Task goes on to New task and "Add a photo" to Log a meal, both with the text filled in |
+| Switch screens | holding the action button | "Capture anything", which opens Capture; the places with icon, colour and one line of status |
+| Log a meal | the action button on Food | what you ate, optional photo (taken or chosen), Log meal |
+| Edit meal | a meal on Food | the words, the photo, kcal and protein, what the estimate assumed. Other words are estimated anew; typed numbers stay |
+| Note | the action button on Notes; a note there | the text |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | Edit session | a session on the task page | minutes, note; for a timer that was left running |

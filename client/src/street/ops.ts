@@ -35,6 +35,24 @@ export type Session = {
 export type Note = { id: string; task_id: string; text: string; written_at: string; actor: string }
 /** In the notebook: it belongs to no task. */
 export type Page = { id: string; text: string; written_at: string; actor: string }
+export type Meal = {
+  id: string
+  day: Day
+  eaten_at: string
+  text: string
+  photo: boolean
+  /** Null while it waits for an estimate. The other numbers may stay unknown. */
+  kcal: number | null
+  protein: number | null
+  carbs: number | null
+  fat: number | null
+  /** What the estimate assumed. */
+  basis: string
+  /** An agent, or 'human' when typed in. */
+  counted_by: string | null
+  asked_at: string
+  actor: string
+}
 export type Quote = {
   id: string
   text: string
@@ -52,6 +70,8 @@ export type Change = {
   what: string
   /** Who took it back, if anyone did. */
   undone_by: string | null
+  /** An estimate that was waited for: listed, not announced. */
+  routine: boolean
 }
 
 /** The data as /api/state gives it. */
@@ -66,6 +86,7 @@ export type Street = {
   notes: readonly Note[]
   /** Those that belong to no task, the oldest first. */
   notebook: readonly Page[]
+  meals: readonly Meal[]
   quotes: readonly Quote[]
   /** What agents did, the newest first. */
   changes: readonly Change[]
@@ -94,6 +115,13 @@ export type Op =
   | { do: 'add-page'; page: Omit<Page, 'actor'> }
   | { do: 'edit-page'; id: string; text: string }
   | { do: 'delete-page'; id: string }
+  /** The photo is a JPEG as base64, and goes to the server only. */
+  | { do: 'add-meal'; meal: Pick<Meal, 'id' | 'day' | 'eaten_at' | 'text'>; photo?: string }
+  /** At: other words ask for another estimate, which then has its own two hours. */
+  | { do: 'edit-meal'; id: string; text: string; at: string }
+  | { do: 'count-meal'; id: string; count: Pick<Meal, 'kcal' | 'protein' | 'carbs' | 'fat'> }
+  | { do: 'ask-meal'; id: string; at: string }
+  | { do: 'delete-meal'; id: string }
   | { do: 'add-quote'; quote: Quote }
   | { do: 'edit-quote'; id: string; change: Partial<Pick<Quote, 'text' | 'author'>> }
   | { do: 'delete-quote'; id: string }
@@ -106,6 +134,7 @@ export const EMPTY: Street = {
   sessions: [],
   notes: [],
   notebook: [],
+  meals: [],
   quotes: [],
   changes: [],
 }
@@ -146,6 +175,16 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'PATCH', path: `/notes/${op.id}`, body: { text: op.text } }
     case 'delete-page':
       return { method: 'DELETE', path: `/notes/${op.id}` }
+    case 'add-meal':
+      return { method: 'POST', path: '/meals', body: { ...op.meal, ...(op.photo ? { photo: op.photo } : {}) } }
+    case 'edit-meal':
+      return { method: 'PATCH', path: `/meals/${op.id}`, body: { text: op.text } }
+    case 'count-meal':
+      return { method: 'PUT', path: `/meals/${op.id}/count`, body: op.count }
+    case 'ask-meal':
+      return { method: 'POST', path: `/meals/${op.id}/ask` }
+    case 'delete-meal':
+      return { method: 'DELETE', path: `/meals/${op.id}` }
     case 'add-quote':
       return { method: 'POST', path: '/quotes', body: op.quote }
     case 'edit-quote':
@@ -157,7 +196,7 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
 
 /**
  * What the street looks like after a change, worked out here so it shows at once and without a
- * connection. Mirrors street.py and sessions.py on the server, whose own answer replaces it later.
+ * connection. Mirrors street.py, sessions.py and meals.py on the server, whose own answer replaces it later.
  */
 export function apply(street: Street, op: Op): Street {
   switch (op.do) {
@@ -221,6 +260,25 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, notebook: changed(street.notebook, op.id, { text: op.text }) }
     case 'delete-page':
       return { ...street, notebook: without(street.notebook, op.id) }
+    case 'add-meal': {
+      if (street.meals.some(({ id }) => id === op.meal.id)) return street
+      const asked = { photo: op.photo !== undefined, asked_at: op.meal.eaten_at, actor: 'human' }
+      return { ...street, meals: [...street.meals, { ...op.meal, ...UNCOUNTED, ...asked }] }
+    }
+    case 'edit-meal':
+      return {
+        ...street,
+        meals: street.meals.map((meal) => {
+          if (meal.id !== op.id || meal.text === op.text) return meal
+          return { ...meal, ...(meal.counted_by === 'human' ? {} : { ...UNCOUNTED, asked_at: op.at }), text: op.text }
+        }),
+      }
+    case 'count-meal':
+      return { ...street, meals: changed(street.meals, op.id, { ...op.count, basis: '', counted_by: 'human' }) }
+    case 'ask-meal':
+      return { ...street, meals: changed(street.meals, op.id, { ...UNCOUNTED, asked_at: op.at }) }
+    case 'delete-meal':
+      return { ...street, meals: without(street.meals, op.id) }
     case 'add-quote':
       if (street.quotes.some(({ id }) => id === op.quote.id)) return street
       return { ...street, quotes: [...street.quotes, op.quote] }
@@ -230,6 +288,8 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, quotes: without(street.quotes, op.id) }
   }
 }
+
+const UNCOUNTED = { kcal: null, protein: null, carbs: null, fat: null, basis: '', counted_by: null }
 
 const changed = <T extends { id: string }>(rows: readonly T[], id: string, change: Partial<NoInfer<T>>) =>
   rows.map((row) => (row.id === id ? { ...row, ...change } : row))

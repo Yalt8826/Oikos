@@ -24,8 +24,7 @@ agent task), theme toggle, the action button.
 readable without scroll, action button within thumb reach, nothing moving except the timer digits.
 **Structure:** header with the date and the band in all four colours → the quote of the day → tally → Tasks, carried ones
 last → Habits, three weeks each, ticked right here → Food (totals and any pending meal) → Notes (the
-newest) → tomorrow (its weekday as the heading, "Add for tomorrow") → "2 more later. See all tasks". Food and Notes come
-with their phases; until then they are absent, not empty.
+newest) → tomorrow (its weekday as the heading, "Add for tomorrow") → "2 more later. See all tasks".
 **Tomorrow** can be added to but not ticked, so its boxes are faint outlines.
 **What comes later** is on Tasks; the line at the end leads there, and is absent when nothing does.
 **A new version** of the app is offered in a card above the tally: "A new version is ready: v0.2"
@@ -51,8 +50,8 @@ row then shows the digits and opens it again.
 
 ### 4. Notes
 **Purpose:** shared human+agent notebook; quick capture lands here.
-**Worst moment:** walking to class, one hand, an idea arriving → input pinned under the title,
-newest first; no navigation needed to capture.
+**Worst moment:** walking to class, one hand, an idea arriving → hold the action button on any
+screen, "Capture anything", type, Note; no navigation needed.
 **Structure:** header → "Write a note" → one card, newest first: text, then who and when.
 **Not on this screen:** folders/tags in v1, edit-history, note→task conversion UI (v1.1 via
 long-press), search (v1.1).
@@ -66,8 +65,12 @@ with the keyboard up; three words are enough; a photo is one more tap. Pending m
 it in" (kcal and protein). If the photo test in Phase 4 passes, the action button opens the camera.
 **Structure:** header → kcal, protein, how many are estimating → meals, newest first (time, kcal,
 protein, or "Estimating") → action button.
-**Not on this screen:** recipe features, history beyond today (v1.1 scroll-back), manual
-macro editing of an estimate that did arrive (correction = tell an agent, v1.1), weight logging.
+**Correcting:** a tap on a meal opens its words and numbers. Numbers typed in stay and no agent
+overwrites them; other words ask for another estimate.
+**An agent's estimate is not announced** on Today like its other changes: it was waited for. It is
+still listed on Agents, with Undo.
+**Not on this screen:** recipe features, history beyond today (v1.1 scroll-back), carbs and fat
+(the sheet of a meal says them), weight logging.
 
 ### 6. Habits
 **Purpose:** tick habits; watch the squares fill.

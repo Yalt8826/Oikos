@@ -1,5 +1,5 @@
 import { apply, EMPTY, request, type Op, type Street } from './ops'
-import { Refused, SignedOut, Unreachable, type Ask } from './server'
+import { Refused, SignedOut, Unreachable, type Ask, type AskFile } from './server'
 import type { Kept, Queued, Storage } from './storage'
 
 /** How long a delete waits before it is sent, so "Undo" only has to drop it. */
@@ -20,6 +20,7 @@ export type View = {
 type Options = {
   storage: Storage
   ask: Ask
+  askFile?: AskFile
   /** The phone app keeps a token. A browser has a cookie, so there is none to keep. */
   keep: 'token' | 'cookie'
   now?: () => number
@@ -94,6 +95,11 @@ export class Store {
     const { refused: _, ...waiting } = item
     this.replace(waiting)
     await this.sync()
+  }
+
+  file(path: string): Promise<Blob> {
+    const { askFile } = this.options
+    return askFile ? askFile(path, this.kept.token) : Promise.reject(new Unreachable('No connection'))
   }
 
   /** Takes back an agent's change. Not queued: only the server can say whether it still may be. */

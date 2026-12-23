@@ -4,7 +4,7 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { dayOf, type Day } from './street/days'
 import type { Change } from './street/ops'
-import { askServer } from './street/server'
+import { askServer, askServerFile } from './street/server'
 import { deviceStorage } from './street/storage'
 import { Store } from './street/store'
 
@@ -15,6 +15,7 @@ export const SERVER = onPhone ? (import.meta.env.VITE_SERVER ?? 'https://oikos.y
 export const store = new Store({
   storage: deviceStorage(),
   ask: askServer(SERVER),
+  askFile: askServerFile(SERVER),
   keep: onPhone ? 'token' : 'cookie',
 })
 
@@ -30,9 +31,13 @@ export function useKeepingUp() {
     const sync = () => {
       if (document.visibilityState === 'visible' && store.view.phase === 'ready') void store.sync()
     }
+    // An estimate should land while its meal is being looked at.
+    const waiting = () => store.view.street.meals.some(({ kcal }) => kcal === null)
+    const timer = window.setInterval(() => waiting() && sync(), 60_000)
     window.addEventListener('online', sync)
     document.addEventListener('visibilitychange', sync)
     return () => {
+      window.clearInterval(timer)
       window.removeEventListener('online', sync)
       document.removeEventListener('visibilitychange', sync)
     }
@@ -54,12 +59,13 @@ export function useToday(): Day {
   return today
 }
 
-export const PLACES = ['today', 'tasks', 'habits', 'notes', 'settings'] as const
+export const PLACES = ['today', 'tasks', 'habits', 'food', 'notes', 'settings'] as const
 export type Place = (typeof PLACES)[number]
 export const NAMES: Record<Place, string> = {
   today: 'Today',
   tasks: 'Tasks',
   habits: 'Habits',
+  food: 'Food',
   notes: 'Notes',
   settings: 'Settings',
 }
@@ -127,7 +133,7 @@ const SEEN = 'agents-seen'
 /** What agents did since the list of it was last open on this device. */
 export function newFromAgents(changes: readonly Change[]) {
   const seen = localStorage.getItem(SEEN) ?? ''
-  return changes.filter(({ at, undone_by }) => at > seen && !undone_by)
+  return changes.filter(({ at, undone_by, routine }) => at > seen && !undone_by && !routine)
 }
 export function seeAgents([newest]: readonly Change[]) {
   if (newest) localStorage.setItem(SEEN, newest.at)

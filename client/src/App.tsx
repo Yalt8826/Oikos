@@ -5,6 +5,7 @@ import { Elapsed } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
 import { Sheet } from './parts/Sheet'
 import { Agents } from './screens/Agents'
+import { Food } from './screens/Food'
 import { Habits } from './screens/Habits'
 import { Login } from './screens/Login'
 import { Notes } from './screens/Notes'
@@ -16,18 +17,20 @@ import { Today } from './screens/Today'
 import { doneLine, pagesLine } from './screens/words'
 import { CaptureSheet } from './sheets/CaptureSheet'
 import { HabitSheet } from './sheets/HabitSheet'
+import { MealSheet, NewMealSheet } from './sheets/MealSheet'
 import { NoteSheet } from './sheets/NoteSheet'
 import { QuoteSheet } from './sheets/QuoteSheet'
 import { SessionSheet } from './sheets/SessionSheet'
 import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { addDays, type Day } from './street/days'
-import type { Habit, Note, Op, Page, Quote, Session, Task } from './street/ops'
+import type { Habit, Meal, Note, Op, Page, Quote, Session, Task } from './street/ops'
+import { mealsLine, mealsOf } from './street/meals'
 import { runningSession } from './street/sessions'
 import { UNDO_MS } from './street/store'
 import { habitsLine, tasksLine, tasksToday } from './street/views'
 import { startTimer, tickHabit } from './timer'
-import { savePage, saveTaskNote } from './writing'
+import { logMeal, savePage, saveTaskNote } from './writing'
 import './App.css'
 
 type Shown =
@@ -38,6 +41,8 @@ type Shown =
   | { sheet: 'session'; session: Session; about: string }
   | { sheet: 'note'; note?: Note; task: Task }
   | { sheet: 'page'; page?: Page }
+  | { sheet: 'new-meal'; text?: string }
+  | { sheet: 'meal'; meal: Meal }
   | { sheet: 'quote'; quote?: Quote | undefined }
 
 const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
@@ -48,6 +53,8 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   session: { label: 'Session', of: 'tasks' },
   note: { label: 'Note', of: 'tasks' },
   page: { label: 'Note', of: 'notes' },
+  'new-meal': { label: 'Log a meal', of: 'food' },
+  meal: { label: 'Meal', of: 'food' },
   quote: { label: 'Quote', of: 'home' },
 }
 
@@ -135,6 +142,9 @@ function Street() {
     if (place === 'tasks') {
       return { of: 'tasks' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
     }
+    if (place === 'food') {
+      return { of: 'food' as const, label: 'Log a meal', icon: 'food' as const, onTap: () => show({ sheet: 'new-meal' }) }
+    }
     if (place === 'notes') {
       return { of: 'notes' as const, label: 'New note', icon: 'write' as const, onTap: () => show({ sheet: 'page' }) }
     }
@@ -186,6 +196,13 @@ function Street() {
             }
             onNote={(note) => show({ sheet: 'note', note, task })}
           />
+        ) : place === 'food' ? (
+          <Food
+            view={view}
+            today={today}
+            onNew={() => show({ sheet: 'new-meal' })}
+            onMeal={(meal) => show({ sheet: 'meal', meal })}
+          />
         ) : place === 'notes' ? (
           <Notes
             view={view}
@@ -219,6 +236,8 @@ function Street() {
             onNewHabit={() => show({ sheet: 'habit' })}
             onTasks={() => go({ place: 'tasks' })}
             onHabits={() => go({ place: 'habits' })}
+            onFood={() => go({ place: 'food' })}
+            onNewMeal={() => show({ sheet: 'new-meal' })}
             onNotes={() => go({ place: 'notes' })}
             onNewQuote={() => {
               go({ place: 'settings' })
@@ -261,6 +280,7 @@ function Street() {
               today: doneLine(tasksToday(street, today)) || 'No tasks today',
               tasks: tasksLine(street, today),
               habits: habitsLine(street.habits, today),
+              food: mealsLine(mealsOf(street, today)),
               notes: pagesLine(street.notebook, today),
               settings: 'Quotes, agents, signing out',
             }}
@@ -281,6 +301,13 @@ function Street() {
               close()
               const act = () => go({ place: 'notes' })
               setSaid({ text: 'Kept in Notes.', label: 'Open', act, leadsTo: 'notes' })
+            }}
+            onPhoto={(text) => show({ sheet: 'new-meal', text })}
+            onMeal={(text) => {
+              logMeal(text, today)
+              close()
+              const act = () => go({ place: 'food' })
+              setSaid({ text: 'Logged in Food.', label: 'Open', act, leadsTo: 'food' })
             }}
             onClose={close}
           />
@@ -337,6 +364,16 @@ function Street() {
             onSave={(text) => savePage(what.page, text)}
             onClose={close}
             onDelete={() => what.page && remove({ do: 'delete-page', id: what.page.id }, 'the note')}
+          />
+        )}
+        {what.sheet === 'new-meal' && <NewMealSheet key={number} today={today} text={what.text} onClose={close} />}
+        {what.sheet === 'meal' && (
+          <MealSheet
+            key={number}
+            meal={what.meal}
+            queue={view.queue}
+            onClose={close}
+            onDelete={() => remove({ do: 'delete-meal', id: what.meal.id }, 'the meal')}
           />
         )}
         {what.sheet === 'quote' && (

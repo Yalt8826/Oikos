@@ -7,12 +7,14 @@ import { StuckButtons } from '../parts/StuckButtons'
 import { ComingRow } from '../parts/TaskRow'
 import { addDays, dateName, weekdayName, type Day } from '../street/days'
 import { didntSave, tickInQueue, waiting } from '../street/marks'
+import { figure, mealsLine, mealsOf, totals } from '../street/meals'
 import type { Task } from '../street/ops'
 import { quoteFor } from '../street/quotes'
 import { onDay, spell, totalOf } from '../street/sessions'
 import type { Queued } from '../street/storage'
 import type { View } from '../street/store'
 import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
+import { firstWords } from '../writing'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
 import { writtenLine } from './Notes'
@@ -29,13 +31,16 @@ type Props = {
   onNewHabit: () => void
   onTasks: () => void
   onHabits: () => void
+  onFood: () => void
+  onNewMeal: () => void
   onNotes: () => void
   onNewQuote: () => void
   onAgents: () => void
 }
 
 export function Today(props: Props) {
-  const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNotes, onNewQuote, onAgents } = props
+  const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
+  const { onFood, onNewMeal, onNotes } = props
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
   const tomorrow = useMemo(() => tasksTomorrow(street, today), [street, today])
@@ -51,6 +56,8 @@ export function Today(props: Props) {
   const stuck = queue.filter((item) => item.refused !== undefined && !inRows.has(item.key) && !onCard(item))
   const { habits, notebook } = street
   const newest = notebook.at(-1)
+  const meals = mealsOf(street, today)
+  const eaten = totals(meals)
   const tasksDone = tasks.filter(({ done }) => done).length
   const habitsDone = habits.filter(({ days }) => days.includes(today)).length
   const carried = tasks.filter(({ carriedFrom, done }) => carriedFrom && !done).length
@@ -111,6 +118,12 @@ export function Today(props: Props) {
           >
             <strong>{outOf(habitsDone, habits.length)}</strong> habits
           </button>
+          <button type="button" className="of-food" onClick={onFood} aria-label={`${figure(eaten.kcal)} kcal today. Open Food`}>
+            <strong>{figure(eaten.kcal)}</strong> kcal
+          </button>
+          <button type="button" className="of-notes" onClick={onNotes} aria-label={`${notebook.length} notes. Open Notes`}>
+            <strong>{notebook.length}</strong> {notebook.length === 1 ? 'note' : 'notes'}
+          </button>
         </div>
       )}
 
@@ -147,6 +160,21 @@ export function Today(props: Props) {
           </button>
         )}
       </Section>
+
+      {loaded && (
+        <Section of="food" icon="food" title="Food" note={eaten.waiting > 0 ? `${eaten.waiting} estimating` : ''}>
+          {meals.length > 0 ? (
+            <button type="button" className="newest-note" onClick={onFood}>
+              <span className="text">{meals.map(({ text }) => firstWords(text)).join(', ')}</span>
+              <span className="meta">{mealsLine(meals)}</span>
+            </button>
+          ) : (
+            <button type="button" className="dashed" onClick={onNewMeal}>
+              Log a meal
+            </button>
+          )}
+        </Section>
+      )}
 
       {newest && (
         <Section of="notes" icon="notes" title="Notes" note={notebook.length > 1 ? `The newest of ${notebook.length}` : ''}>

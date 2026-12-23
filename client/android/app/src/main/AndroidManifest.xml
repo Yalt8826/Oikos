@@ -35,6 +35,13 @@
         </provider>
     </application>
 
+    <!-- To find out whether there is a camera app. Taking the photo itself needs no permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

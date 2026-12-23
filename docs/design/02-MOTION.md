@@ -21,7 +21,7 @@ Motion answers actions or marks system events. It never decorates idle surfaces.
    Let go early and it is gone, nothing opens.
 4. **Saved** — a queued tick syncs: its dashes become solid. No sound, no message.
 5. **The estimate arrives** — a dashed "Estimating" becomes numbers, the totals change once. No
-   count-up. (Phase 4)
+   count-up.
 
 Trouble is never animated for attention. Only the timer's digits change while a session runs.
 

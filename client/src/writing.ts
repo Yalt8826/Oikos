@@ -1,4 +1,5 @@
 import { store } from './app'
+import type { Day } from './street/days'
 import type { Note, Page, Task } from './street/ops'
 import { stamp } from './street/sessions'
 
@@ -26,4 +27,10 @@ export function savePage(page: Page | undefined, text: string) {
 export function firstWords(text: string) {
   const line = text.trim().split('\n')[0] ?? ''
   return line.length <= 60 ? line : `${line.slice(0, 59).trimEnd()}…`
+}
+
+/** Counted later, by an agent: logging never waits for that. */
+export function logMeal(text: string, day: Day, photo: string | null = null) {
+  const meal = { id: crypto.randomUUID(), day, eaten_at: stamp(new Date()), text }
+  void store.change({ do: 'add-meal', meal, ...(photo ? { photo } : {}) }, firstWords(text))
 }
