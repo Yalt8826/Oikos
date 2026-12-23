@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { Awning } from './Awning'
 import './Kiosk.css'
 
-const HOLD_MS = 350
+/** Longer than a normal tap, shorter than Android's own long press. Kiosk.css times its colour to it. */
+const HOLD_MS = 200
 
-type Props = { label: string; onTap: () => void; onHold: () => void; disabled?: boolean }
+type Props = {
+  /** What a tap does. Read out, not shown. */
+  label: string
+  icon: 'add' | 'tick'
+  /** Shown above the button when the icon alone does not say what the tap is for. */
+  tag?: string | undefined
+  onTap: () => void
+  onHold: () => void
+  disabled?: boolean
+}
+
+const ICONS = { add: 'M32 18v28M18 32h28', tick: 'M19 33l9 9 17-19' }
 
 /** The one navigation control: tap does this screen's action, hold opens the switcher. */
-export function Kiosk({ label, onTap, onHold, disabled = false }: Props) {
+export function Kiosk({ label, icon, tag, onTap, onHold, disabled = false }: Props) {
   const [holding, setHolding] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
@@ -46,13 +57,13 @@ export function Kiosk({ label, onTap, onHold, disabled = false }: Props) {
         onHold()
       }}
     >
-      <span className="counter">
+      {tag && <span className="tag">{tag}</span>}
+      <span className="window">
         <span className="fill" />
-        <span className="label" data-long={label.length > 14}>
-          <span>{label}</span>
-        </span>
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d={ICONS[icon]} />
+        </svg>
       </span>
-      <Awning stripes={8} width={19} height={30} />
     </button>
   )
 }

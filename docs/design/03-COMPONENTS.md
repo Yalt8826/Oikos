@@ -51,12 +51,14 @@ The newest note stands in the lamplight on `light`. Older notes are plain rows: 
 time. Agent names in `agent`, yours in `text`.
 
 ## Kiosk (the only nav control; replaces the Seal's look, keeps its behaviour)
-168×90, bottom center, over a lit counter that says what a tap will do.
+A round lit window, 64px, bottom center, in a 6px `ground` ring. Its icon says what a tap does; on
+Habits a small tag above it names the habit. Smaller, rounder and quicker to hold since 2026-12-23,
+after Yashas's first use; the mockups still show the earlier 168×90 counter with an awning.
 | State | Deltas |
 |---|---|
-| idle | label = this screen's action |
-| pressed | counter one step darker, instant |
-| holding | counter fills with `awning` over 350ms |
+| idle | `light`, icon in `ink`: plus to add, tick on Habits |
+| holding | fills with `awning` from below; the hold counts at 200ms |
+| nothing left to tick | `sky-low`, tick in `light`, no tag; holding still works |
 | open (held) | awning spans the full width, `panel` sheet below, screen behind dimmed 74%: a "Capture anything" field first (saves to Notes), then the places |
 | hidden | Login; Task detail with a session running (the Stop bar takes its place) |
 

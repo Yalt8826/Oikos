@@ -71,10 +71,15 @@ function Street() {
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
   const kiosk =
     place === 'today'
-      ? { label: 'Add task', onTap: () => show({ sheet: 'task' }) }
+      ? { label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
       : street.habits.length === 0
-        ? { label: 'New habit', onTap: () => show({ sheet: 'habit' }) }
-        : { label: next ? `Tick ${next.name}` : 'All lit', onTap: () => next && tickHabit(view, next, today) }
+        ? { label: 'New habit', icon: 'add' as const, onTap: () => show({ sheet: 'habit' }) }
+        : {
+            label: next ? `Tick ${next.name}` : 'All lit',
+            icon: 'tick' as const,
+            tag: next?.name,
+            onTap: () => next && tickHabit(view, next, today),
+          }
 
   const { number, what } = shown
   return (
@@ -112,9 +117,8 @@ function Street() {
           </div>
         )}
         <Kiosk
-          label={kiosk.label}
+          {...kiosk}
           disabled={kiosk.label === 'All lit'}
-          onTap={kiosk.onTap}
           onHold={() => {
             buzz('medium')
             show({ sheet: 'places' })

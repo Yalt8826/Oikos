@@ -88,7 +88,7 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
       {tasks.length === 0 && loaded && (
         <div className="nothing">
           <h2>No tasks today</h2>
-          <p>Tap Add task and write one.</p>
+          <p>Tap + to write one.</p>
         </div>
       )}
 

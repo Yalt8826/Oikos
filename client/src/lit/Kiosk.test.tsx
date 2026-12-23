@@ -11,7 +11,7 @@ beforeEach(() => {
   render(
     <>
       <button onClick={underneath}>Notes</button>
-      <Kiosk label="Tick Gym" onTap={onTap} onHold={onHold} />
+      <Kiosk label="Tick Gym" icon="tick" tag="Gym" onTap={onTap} onHold={onHold} />
     </>,
   )
 })
@@ -26,7 +26,7 @@ const row = () => screen.getByRole('button', { name: 'Notes' })
 
 test('a tap does the action and does not open the switcher', () => {
   fireEvent.pointerDown(kiosk(), { button: 0 })
-  vi.advanceTimersByTime(200)
+  vi.advanceTimersByTime(140)
   fireEvent.pointerUp(kiosk())
   // Acting this early would open a sheet under the click that is still to come, and close it again.
   expect(onTap).not.toHaveBeenCalled()
@@ -44,7 +44,7 @@ test('Shift and Enter opens the switcher from a keyboard', () => {
 
 test('holding opens the switcher, and letting go does nothing more', () => {
   fireEvent.pointerDown(kiosk(), { button: 0 })
-  vi.advanceTimersByTime(350)
+  vi.advanceTimersByTime(200)
   expect(onHold).toHaveBeenCalledTimes(1)
   fireEvent.pointerUp(kiosk())
   fireEvent.click(row()) // the browser taps what the sheet put under the finger
@@ -63,7 +63,7 @@ test('the next real tap works', () => {
 
 test('sliding off the Kiosk before it fills cancels', () => {
   fireEvent.pointerDown(kiosk(), { button: 0 })
-  vi.advanceTimersByTime(200)
+  vi.advanceTimersByTime(140)
   fireEvent.pointerLeave(kiosk())
   fireEvent.pointerUp(kiosk())
   vi.advanceTimersByTime(1000)

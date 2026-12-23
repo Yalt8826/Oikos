@@ -1,66 +1,73 @@
+/* A round lit window. Its cross is the plus. */
 .kiosk {
   position: fixed;
   left: 50%;
-  bottom: 0;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   z-index: 1;
-  width: 168px;
-  height: calc(90px + env(safe-area-inset-bottom));
-  margin-left: -84px;
-  padding: 0 0 env(safe-area-inset-bottom);
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  padding: 0;
   border: 0;
-  border-bottom: 8px solid var(--street);
+  border-radius: 50%;
   background: none;
   color: var(--ink);
   touch-action: none;
   user-select: none;
 }
-.kiosk .awning {
+.kiosk .window {
   position: absolute;
-  top: 0;
-  left: 8px;
-  width: 152px;
-}
-.kiosk .counter {
-  position: absolute;
-  inset: 14px 16px 0;
+  inset: 0;
   overflow: hidden;
-  border: solid var(--ground);
-  border-width: 0 6px;
+  border-radius: 50%;
   background: var(--light);
+  /* A dark frame, so it stands out from whatever scrolls under it. */
+  box-shadow: 0 0 0 6px var(--ground);
 }
+.kiosk svg {
+  position: absolute;
+  inset: 0;
+}
+.kiosk path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+}
+.kiosk[aria-disabled='true'] .window {
+  background: var(--sky-low);
+  color: var(--light);
+}
+
 .kiosk .fill {
   position: absolute;
   inset: 0;
   background: var(--awning);
-  transform: scaleX(0);
-  transform-origin: left;
+  transform: scaleY(0);
+  transform-origin: bottom;
   transition: transform 80ms ease-out;
   will-change: transform;
 }
 .kiosk[data-holding='true'] .fill {
   transform: none;
-  /* A tap is over before the colour shows, so a tap never flashes red. */
-  transition: transform 270ms linear 80ms;
+  /* Full when the hold counts, at 200ms. Most taps are over before the colour shows. */
+  transition: transform 130ms linear 70ms;
 }
-.kiosk .label {
-  position: absolute;
-  inset: 20px 0 env(safe-area-inset-bottom);
-  display: grid;
-  place-items: center;
-  font: 800 22px/1 var(--title);
-}
-.kiosk[data-holding='true'] .label {
+.kiosk[data-holding='true'] .window {
   color: var(--on-awning);
-  transition: color 0s 200ms;
+  transition: color 0s 130ms;
 }
-/* Two lines at most; a long habit name is written smaller. */
-.kiosk .label > span {
-  display: -webkit-box;
+
+.kiosk .tag {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  max-width: 200px;
   overflow: hidden;
-  text-align: center;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.kiosk .label[data-long='true'] {
-  font-size: 19px;
+  padding: 3px 10px 4px;
+  background: var(--ground);
+  color: var(--light);
+  font: 700 17px/1.2 var(--title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }

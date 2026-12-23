@@ -5,7 +5,7 @@ import { onPhone, SERVER } from '../app'
 
 /** android/app/src/main/java/com/yalt8826/oikos/UpdaterPlugin.java */
 const Updater = registerPlugin<{ install(options: { url: string }): Promise<void> }>('Updater')
-const LOOK_AGAIN_MS = 60 * 60_000
+const LOOK_AGAIN_MS = 10 * 60_000
 
 type Newest = { code: number; version: string }
 
