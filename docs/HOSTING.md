@@ -11,6 +11,7 @@ phone → Cloudflare → tunnel "hermes-dashboard" → Caddy :9120 → OIKOS 127
 |---|---|
 | Releases, database, uploads, backups, the newest phone app | `~/oikos` |
 | Service, starts at boot and restarts after a crash | `~/.config/systemd/user/oikos.service` (written by `deploy/activate.py`) |
+| Daily copy of the backups, **on athena** | `~/.config/systemd/user/oikos-copy-backups.*` |
 | Tunnel entry for the address | `~/.cloudflared/config.yml` |
 | Caddy route, without Authelia | `~/.config/caddy/Caddyfile`, in the `:9120` block |
 | DNS record `oikos.yalt8826.com` | Cloudflare, made with `cloudflared tunnel route dns hermes-dashboard oikos.yalt8826.com` |
@@ -42,6 +43,28 @@ systemctl --user status oikos
 journalctl --user -u oikos -n 50
 curl -s http://127.0.0.1:8000/api/health     # names the running version
 ```
+
+## Backups
+The server copies its database to `~/oikos/backups` on the first look after 04:00, or when it starts
+if it was off by then:
+
+| File | Made | Kept |
+|---|---|---|
+| `night-<day>.db` | every night | 30 |
+| `before-<version>-….db` | by every deploy | 10 |
+| `by-hand-….db` | `~/oikos/current/deploy/admin backup` | until you delete it |
+| `replaced-….db` | by a restore: what was there before it | until you delete it |
+
+Changes older than 90 days leave the history on the same occasion. athena copies all of them every
+morning to `~/.local/share/oikos/backups` (`deploy/copy-backups --daily` sets that up) and shows a
+desktop warning when the newest night is more than 3 days old.
+
+**Putting one back**, with the server running:
+```sh
+ssh -t olympus oikos/current/deploy/admin restore oikos/backups/night-2026-12-24.db
+```
+It checks the file first, asks for a "yes", and keeps what it replaces. The login goes back too, so
+sign in again if you are asked to. On a new machine: deploy, copy a file from athena, then the same.
 
 ## Good to know
 - A brand-new address answers 530 now and then for about half a minute, until Cloudflare has spread it.

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Copies the database backups from olympus to this PC, and warns on the desktop when the newest
+# nightly one is more than 3 days old: v1 was down for 12 days before anyone looked.
+#
+#   deploy/copy-backups             copy now
+#   deploy/copy-backups --daily     from now on do it every day (a systemd user timer on this PC)
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd -P)
+
+host=${OIKOS_DEPLOY_HOST:-olympus}
+from=${OIKOS_DEPLOY_HOME:-oikos}/backups
+to=${OIKOS_BACKUP_COPIES:-$HOME/.local/share/oikos/backups}
+units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+keep_nights=90
+
+if [ "${1:-}" = --daily ]; then
+    mkdir -p "$units"
+    cat >"$units/oikos-copy-backups.service" <<UNIT
+[Unit]
+Description=Copy the OIKOS backups from olympus
+# At boot the network may not be there yet: six tries, ten minutes apart.
+StartLimitIntervalSec=2h
+StartLimitBurst=6
+
+[Service]
+Type=oneshot
+ExecStart="$here/copy-backups"
+Restart=on-failure
+RestartSec=10min
+UNIT
+    cat >"$units/oikos-copy-backups.timer" <<UNIT
+[Unit]
+Description=Copy the OIKOS backups every day
+
+[Timer]
+OnCalendar=*-*-* 09:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+    systemctl --user daemon-reload
+    systemctl --user enable --now oikos-copy-backups.timer
+    exit
+fi
+
+mkdir -p "$to"
+chmod 700 "$to"
+copied=0
+# No --delete: a backup lost on olympus has to survive here.
+rsync -a --timeout=60 --include='*.db' --exclude='*' -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' \
+    "$host:$from/" "$to/" || copied=$?
+
+mapfile -t nights < <(find "$to" -maxdepth 1 -name 'night-*.db' -printf '%f\n' | sort -r)
+for old in "${nights[@]:$keep_nights}"; do rm -- "$to/$old"; done
+nights=("${nights[@]:0:$keep_nights}")
+
+newest=${nights[0]:-none}
+if [[ $newest < "night-$(date -d '3 days ago' +%F).db" || $newest = none ]]; then
+    message="The newest backup on this PC is: $newest. Look at: ssh $host journalctl --user -u oikos"
+    echo "$message" >&2
+    notify-send --urgency=critical "OIKOS is not being backed up" "$message" || true
+fi
+[ "$copied" = 0 ] && echo "${#nights[@]} nightly backups in $to, newest $newest."
+exit "$copied"

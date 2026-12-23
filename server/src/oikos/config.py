@@ -30,6 +30,10 @@ class Settings:
         return self.data_dir / "oikos.db"
 
     @property
+    def backup_dir(self) -> Path:
+        return self.data_dir.parent / "backups"
+
+    @property
     def app_dir(self) -> Path:
         """The phone app to download, put here by deploy/app --publish."""
         return self.data_dir.parent / "app"

@@ -1,13 +1,14 @@
 """The web app: the API under /api, and the built client everywhere else."""
 
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from . import api_app, api_auth, api_street
+from . import api_app, api_auth, api_street, backups
 from .config import Settings
 from .db import connect, migrate
 from .request import Db
@@ -81,12 +82,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 @asynccontextmanager
 async def _start(app: FastAPI):
-    """Brings the database up to date before the first request."""
+    """Brings the database up to date before the first request, then looks after the backups."""
     app.state.settings.prepare()
     db = connect(app.state.settings.database)
     migrate(db)
     db.close()
+    nights = asyncio.create_task(backups.every_night(app.state.settings))
     yield
+    nights.cancel()
+    with suppress(asyncio.CancelledError):
+        await nights
 
 
 def _came_over_plain_http(request: Request) -> bool:
