@@ -1,4 +1,4 @@
-import type { Day } from './days'
+import type { Day, DayEnd } from './days'
 
 export type Task = {
   id: string
@@ -130,6 +130,8 @@ export type Street = {
   quotes: readonly Quote[]
   /** What agents did, the newest first. */
   changes: readonly Change[]
+  /** The days that were ended by hand after midnight, the oldest first. */
+  day_ends: readonly DayEnd[]
 }
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
@@ -173,6 +175,8 @@ export type Op =
   | { do: 'add-quote'; quote: Quote }
   | { do: 'edit-quote'; id: string; change: Partial<Pick<Quote, 'text' | 'author'>> }
   | { do: 'delete-quote'; id: string }
+  /** Never taken back. */
+  | { do: 'end-day'; day: Day; at: string }
 
 export const EMPTY: Street = {
   tasks: [],
@@ -187,6 +191,7 @@ export const EMPTY: Street = {
   food_days: [],
   quotes: [],
   changes: [],
+  day_ends: [],
 }
 
 export function request(op: Op): { method: string; path: string; body?: unknown } {
@@ -249,6 +254,8 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'PATCH', path: `/quotes/${op.id}`, body: op.change }
     case 'delete-quote':
       return { method: 'DELETE', path: `/quotes/${op.id}` }
+    case 'end-day':
+      return { method: 'PUT', path: `/days/${op.day}/end`, body: { ended_at: op.at } }
   }
 }
 
@@ -354,6 +361,9 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, quotes: changed(street.quotes, op.id, op.change) }
     case 'delete-quote':
       return { ...street, quotes: without(street.quotes, op.id) }
+    case 'end-day':
+      if (street.day_ends.some(({ day }) => day === op.day)) return street
+      return { ...street, day_ends: [...street.day_ends, { day: op.day, ended_at: op.at }] }
   }
 }
 

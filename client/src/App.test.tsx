@@ -21,6 +21,7 @@ const LIVED_IN: Street = {
   food_days: [],
   quotes: [],
   changes: [],
+  day_ends: [],
 }
 
 let street: Street
@@ -45,7 +46,10 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
     street = { ...street, changes, tasks: street.tasks.filter((task) => task.id !== id) }
     return json({ id: 'the-undo' })
   }
-  if (path.includes('/done/')) street = apply(street, { do: 'tick-task', id, day, on: method === 'PUT' })
+  if (kind === 'days') {
+    const { ended_at } = JSON.parse(String(body)) as { ended_at: string }
+    street = apply(street, { do: 'end-day', day: id, at: ended_at })
+  } else if (path.includes('/done/')) street = apply(street, { do: 'tick-task', id, day, on: method === 'PUT' })
   else if (path.includes('/ticks/')) street = apply(street, { do: 'tick-habit', id, day, on: method === 'PUT' })
   else if (path.endsWith('/ask')) street = apply(street, { do: 'ask-meal', id, at: new Date().toISOString() })
   else if (path.endsWith('/count')) {
@@ -129,6 +133,40 @@ test('at 01:30 it is still the evening before', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'Wednesday' })).toBeTruthy()
   fireEvent.click(await button('Mark Buy eggs done'))
   await waitFor(() => expect(wrote).toMatchObject([{ path: `/tasks/task-eggs/done/${WEDNESDAY}` }]))
+})
+
+test('after midnight the next day is started by hand, which stops the timer and is written down', async () => {
+  const timer = { id: 'session-1', task_id: 'task-read', subtask_id: null, day: WEDNESDAY, note: '', actor: 'human' }
+  street = { ...LIVED_IN, sessions: [{ ...timer, started_at: '2026-12-23T19:00:00Z', ended_at: null }] }
+  await start(new Date(2026, 11, 24, 1, 25))
+  fireEvent.click(await button('Start Thursday'))
+  const sheet = within(screen.getByRole('dialog', { name: 'Start the next day' }))
+  expect(sheet.getByText('The timer on Read 30 pages stops.')).toBeTruthy()
+  expect(sheet.getByText('1 open task moves on to Thursday.')).toBeTruthy()
+  expect(sheet.getByText('Not ticked for Wednesday: Read 30 pages, Gym. Tick them first if you did them.')).toBeTruthy()
+  expect(wrote).toEqual([])
+  fireEvent.click(sheet.getByRole('button', { name: 'Start Thursday' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Thursday' })).toBeTruthy()
+  expect(screen.queryByText(/past midnight/)).toBeNull()
+  await waitFor(() =>
+    expect(wrote).toEqual([
+      { method: 'PATCH', path: '/sessions/session-1', body: { ended_at: '2026-12-23T19:55:00Z' } },
+      { method: 'PUT', path: `/days/${WEDNESDAY}/end`, body: { ended_at: '2026-12-23T19:55:00Z' } },
+    ]),
+  )
+  fireEvent.click(await button('Mark Buy eggs done'))
+  await waitFor(() => expect(wrote.at(-1)).toMatchObject({ path: '/tasks/task-eggs/done/2026-12-24' }))
+})
+
+test('before midnight, and once the day was ended elsewhere, there is nothing to start', async () => {
+  street = { ...LIVED_IN, day_ends: [{ day: WEDNESDAY, ended_at: '2026-12-23T19:55:00Z' }] }
+  await start(new Date(2026, 11, 23, 23, 59))
+  expect(await button('Mark Buy eggs done')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Start / })).toBeNull()
+  cleanup()
+  await start(new Date(2026, 11, 24, 1, 40))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Thursday' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Start / })).toBeNull()
 })
 
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })

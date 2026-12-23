@@ -4,11 +4,12 @@ import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
 import { Icon } from '../parts/Icon'
 import { Section } from '../parts/Section'
+import { dateName, weekdayName } from '../street/days'
 import { waiting } from '../street/marks'
 import type { Quote } from '../street/ops'
 import type { View } from '../street/store'
 import { ToAgents } from './ToAgents'
-import { lostLine } from './words'
+import { lostLine, timeOf } from './words'
 import './Settings.css'
 
 type Props = { view: View; onQuote: (quote?: Quote) => void; onAgents: () => void }
@@ -23,6 +24,7 @@ const KEYS: [string[], string][] = [
 
 export function Settings({ view, onQuote, onAgents }: Props) {
   const { queue, lostSince, street } = view
+  const nights = street.day_ends.slice(-7).toReversed()
   const quotes = street.quotes.toReversed() // the newest is the one just added
   return (
     <main className="screen settings">
@@ -51,6 +53,20 @@ export function Settings({ view, onQuote, onAgents }: Props) {
           <Section of="home" icon="agents" title="Agents" note="The last two weeks">
             <ToAgents changes={street.changes} onOpen={onAgents} />
           </Section>
+          {nights.length > 0 && (
+            <Section of="home" icon="today" title="Stopped working" note="When you started the next day">
+              <ul className="card nights">
+                {nights.map(({ day, ended_at }) => (
+                  <li key={day}>
+                    <span>
+                      {weekdayName(day)}, {dateName(day)}
+                    </span>
+                    <strong>{timeOf(ended_at)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
           {!onPhone && (
             <Section of="home" icon="keys" title="Keys">
               <dl className="card keys">

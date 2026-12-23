@@ -3,7 +3,7 @@ import { seeAgents, store } from '../app'
 import '../parts/By.css'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
-import { dayOf, type Day } from '../street/days'
+import { dayOf, type Day, type DayEnd } from '../street/days'
 import { waiting } from '../street/marks'
 import type { Change } from '../street/ops'
 import { Refused } from '../street/server'
@@ -16,9 +16,9 @@ type Props = { view: View; today: Day; onBack: () => void; backTo: string }
 /** Everything the agents changed in the last two weeks, each with a way to take it back. */
 export function Agents({ view, today, onBack, backTo }: Props) {
   const { street, lostSince, queue, loaded } = view
-  const { changes } = street
+  const { changes, day_ends } = street
   useEffect(() => seeAgents(changes), [changes])
-  const days = [...new Set(changes.map(dayIt))]
+  const days = [...new Set(changes.map((change) => dayIt(change, day_ends)))]
 
   return (
     <main className="screen agents">
@@ -36,7 +36,7 @@ export function Agents({ view, today, onBack, backTo }: Props) {
         <Section key={day} of="home" icon="agents" title={dayTitle(day, today)}>
           <ul className="card">
             {changes
-              .filter((change) => dayIt(change) === day)
+              .filter((change) => dayIt(change, day_ends) === day)
               .map((change) => (
                 <ChangeRow key={change.id} change={change} />
               ))}
@@ -47,7 +47,7 @@ export function Agents({ view, today, onBack, backTo }: Props) {
   )
 }
 
-const dayIt = ({ at }: Change) => dayOf(new Date(at))
+const dayIt = ({ at }: Change, ends: readonly DayEnd[]) => dayOf(new Date(at), ends)
 
 function ChangeRow({ change }: { change: Change }) {
   const [busy, setBusy] = useState(false)

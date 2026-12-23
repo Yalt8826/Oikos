@@ -64,3 +64,14 @@
   padding: 0;
   border: 0;
 }
+
+.nights li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 50px;
+}
+.nights strong {
+  font: 600 15px var(--figures);
+}

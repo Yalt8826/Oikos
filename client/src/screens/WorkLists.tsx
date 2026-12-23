@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useView } from '../app'
 import { By } from '../parts/By'
 import { Elapsed } from '../parts/Elapsed'
 import { Icon } from '../parts/Icon'
@@ -135,6 +136,7 @@ type NotesProps = {
 }
 
 export function Notes({ written, today, subtasks, onNote, onSession }: NotesProps) {
+  const { day_ends } = useView().street
   if (written.length === 0) return <p className="card nothing">No notes yet. Those written in a session show up here too.</p>
   return (
     <ul className="card log notes">
@@ -155,7 +157,7 @@ export function Notes({ written, today, subtasks, onNote, onSession }: NotesProp
                   after={
                     session
                       ? `${startOf(session, today)}. ${running ? 'This session' : `Session of ${spell(secondsOf(session, 0))}`}`
-                      : `${dayTitle(dayOf(new Date(item.at)), today)}, ${timeOf(item.at)}`
+                      : `${dayTitle(dayOf(new Date(item.at), day_ends), today)}, ${timeOf(item.at)}`
                   }
                 />
               </span>

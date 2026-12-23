@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { newFromAgents, useWide } from '../app'
+import { newFromAgents, useDayToEnd, useWide } from '../app'
 import { By } from '../parts/By'
 import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
@@ -39,12 +39,14 @@ type Props = {
   onNewQuote: () => void
   onAgents: () => void
   onCapture: () => void
+  onEndDay: (day: Day) => void
 }
 
 /** The day on one page. On a PC all of it is in view, so there it needs no tally. */
 export function Today(props: Props) {
   const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
-  const { onFood, onNewMeal, onNotes, onCapture } = props
+  const { onFood, onNewMeal, onNotes, onCapture, onEndDay } = props
+  const toEnd = useDayToEnd()
   const wide = useWide()
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
@@ -93,6 +95,14 @@ export function Today(props: Props) {
   const notices = (
     <>
       <NewVersion />
+      {toEnd && loaded && (
+        <section className="card next-day" aria-label="The next day">
+          <p>It's past midnight, and still {weekdayName(toEnd)}.</p>
+          <button type="button" className="outlined" onClick={() => onEndDay(toEnd)}>
+            Start {weekdayName(addDays(toEnd, 1))}
+          </button>
+        </section>
+      )}
       {stuck.length > 0 && (
         <ul className="card unsaved" aria-label="Didn't save">
           {stuck.map((item) => (
@@ -173,7 +183,7 @@ export function Today(props: Props) {
             <button key={page.id} type="button" className="newest-note" onClick={onNotes}>
               <span className="text">{page.text}</span>
               <span className="meta">
-                <By name={agentName(page.actor)} after={`${writtenLine(page, today)}${page.photo ? '. Photo' : ''}`} />
+                <By name={agentName(page.actor)} after={`${writtenLine(page, today, street.day_ends)}${page.photo ? '. Photo' : ''}`} />
               </span>
             </button>
           ))}

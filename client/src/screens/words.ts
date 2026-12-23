@@ -1,5 +1,5 @@
 import { dayFrom, repeats, type TodayTask } from '../street/views'
-import { dayOf, type Day } from '../street/days'
+import { dayOf, type Day, type DayEnd } from '../street/days'
 import type { Change, Habit, Page, Session, Task } from '../street/ops'
 import { spell, totalOf } from '../street/sessions'
 
@@ -39,10 +39,10 @@ export function newsLine(changes: readonly Change[]): string {
 }
 
 /** '4 notes, the last today' */
-export function pagesLine(notebook: readonly Page[], today: Day): string {
+export function pagesLine(notebook: readonly Page[], today: Day, ends: readonly DayEnd[]): string {
   const last = notebook.at(-1)
   if (!last) return 'Nothing written yet'
-  const day = dayOf(new Date(last.written_at))
+  const day = dayOf(new Date(last.written_at), ends)
   const when = day === today ? 'today' : dayFrom(day, today)
   return notebook.length === 1 ? `1 note, from ${when}` : `${notebook.length} notes, the last from ${when}`
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useWide } from '../app'
+import { useView, useWide } from '../app'
 import { By } from '../parts/By'
 import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
@@ -9,7 +9,7 @@ import { Thumb } from '../parts/Photo'
 import { Section } from '../parts/Section'
 import { TagBar } from '../parts/Tags'
 import { PageForm } from '../sheets/PageSheet'
-import { dayOf, type Day } from '../street/days'
+import { dayOf, type Day, type DayEnd } from '../street/days'
 import { waiting } from '../street/marks'
 import type { Page } from '../street/ops'
 import type { Queued } from '../street/storage'
@@ -97,6 +97,7 @@ export function Notes({ view, today, tag, onTag, onNew, onPage }: Props) {
 type PagesProps = { pages: readonly Page[]; queue: readonly Queued[] } & Pick<Props, 'today' | 'onPage'>
 
 function Pages({ pages, queue, today, onPage }: PagesProps) {
+  const { day_ends } = useView().street
   const [all, setAll] = useState(false)
   const shown = all ? pages : pages.slice(0, FIRST_SHOWN)
   return (
@@ -113,7 +114,7 @@ function Pages({ pages, queue, today, onPage }: PagesProps) {
                 </span>
               )}
               <span className="meta">
-                <By name={agentName(page.actor)} after={writtenLine(page, today)} />
+                <By name={agentName(page.actor)} after={writtenLine(page, today, day_ends)} />
               </span>
               {page.photo && <Thumb of="notes" id={page.id} queue={queue} />}
             </button>
@@ -130,5 +131,5 @@ function Pages({ pages, queue, today, onPage }: PagesProps) {
 }
 
 /** 'Today, 18:10' */
-export const writtenLine = ({ written_at }: Page, today: Day) =>
-  `${dayTitle(dayOf(new Date(written_at)), today)}, ${timeOf(written_at)}`
+export const writtenLine = ({ written_at }: Page, today: Day, ends: readonly DayEnd[]) =>
+  `${dayTitle(dayOf(new Date(written_at), ends), today)}, ${timeOf(written_at)}`

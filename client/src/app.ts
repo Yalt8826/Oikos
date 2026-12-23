@@ -2,7 +2,7 @@ import { App as Phone } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { dayOf, type Day } from './street/days'
+import { dayOf, dayToEnd, type Day } from './street/days'
 import type { Change } from './street/ops'
 import { askServer, askServerFile } from './street/server'
 import { deviceStorage } from './street/storage'
@@ -70,20 +70,21 @@ export function useKeepingUp() {
   }, [ready, inSight])
 }
 
-/** The current day, moving on at 04:00 even while the app is open. */
-export function useToday(): Day {
-  const [today, setToday] = useState(() => dayOf(new Date()))
-  useEffect(() => {
-    const look = () => setToday(dayOf(new Date()))
-    const timer = window.setInterval(look, 30_000)
-    document.addEventListener('visibilitychange', look)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', look)
-    }
-  }, [])
-  return today
+const watchDay = (onChange: () => void) => {
+  const timer = window.setInterval(onChange, 30_000)
+  document.addEventListener('visibilitychange', onChange)
+  const stop = store.subscribe(onChange)
+  return () => {
+    window.clearInterval(timer)
+    document.removeEventListener('visibilitychange', onChange)
+    stop()
+  }
 }
+const ends = () => store.view.street.day_ends
+/** The current day, moving on at 04:00 or when it is ended by hand, even while the app is open. */
+export const useToday = (): Day => useSyncExternalStore(watchDay, () => dayOf(new Date(), ends()))
+/** After midnight: the day that can be ended by hand. */
+export const useDayToEnd = (): Day | null => useSyncExternalStore(watchDay, () => dayToEnd(new Date(), ends()))
 
 export const PLACES = ['today', 'tasks', 'habits', 'food', 'notes', 'settings'] as const
 export type Place = (typeof PLACES)[number]

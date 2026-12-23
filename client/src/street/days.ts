@@ -1,13 +1,27 @@
-/** A day as 'YYYY-MM-DD'. It runs from 04:00 to 04:00: at 01:30 it is still the evening before. */
+/**
+ * A day as 'YYYY-MM-DD'. It runs from 04:00 to 04:00: at 01:30 it is still the evening before, unless
+ * that day was ended by hand. Then the next one began at that moment.
+ */
 export type Day = string
+/** Ended_at is UTC, as 'YYYY-MM-DDTHH:MM:SSZ'. */
+export type DayEnd = { day: Day; ended_at: string }
 
 const DAY_STARTS = 4
 
-export function dayOf(now: Date): Day {
-  const shifted = new Date(now)
-  shifted.setHours(now.getHours() - DAY_STARTS)
-  return format(shifted.getFullYear(), shifted.getMonth() + 1, shifted.getDate())
+export function dayOf(at: Date, ends: readonly DayEnd[]): Day {
+  if (at.getHours() >= DAY_STARTS) return dateOf(at)
+  const day = addDays(dateOf(at), -1)
+  const ended = ends.find((end) => end.day === day)
+  return ended && Date.parse(ended.ended_at) <= at.getTime() ? addDays(day, 1) : day
 }
+
+/** After midnight: the day that still goes on, and can be ended by hand. */
+export function dayToEnd(now: Date, ends: readonly DayEnd[]): Day | null {
+  const day = dayOf(now, ends)
+  return day < dateOf(now) ? day : null
+}
+
+const dateOf = (at: Date) => format(at.getFullYear(), at.getMonth() + 1, at.getDate())
 
 export function addDays(day: Day, days: number): Day {
   const date = utc(day)

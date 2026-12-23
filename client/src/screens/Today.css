@@ -34,7 +34,7 @@
   margin: 14px var(--gutter) 0;
 }
 
-.today :is(.new-version, .unsaved, .tally) {
+.today :is(.new-version, .next-day, .unsaved, .tally) {
   margin: 14px var(--gutter) 0;
 }
 
@@ -86,15 +86,22 @@
   margin: 18px var(--gutter) 0;
 }
 
-.new-version {
+.new-version,
+.next-day {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   min-height: 62px;
 }
-.new-version > button {
+.new-version > button,
+.next-day > button {
+  flex: none;
   border-top: 1.5px solid var(--frame);
+}
+
+.next-day p {
+  margin: 0;
 }
 
 .unsaved {

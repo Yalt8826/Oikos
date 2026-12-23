@@ -31,7 +31,7 @@ describe('the day', () => {
     [new Date(2026, 11, 24, 3, 59), '2026-12-23'],
     [new Date(2026, 11, 24, 4, 0), '2026-12-24'],
     [new Date(2027, 0, 1, 0, 5), '2026-12-31'],
-  ])('%s belongs to %s', (now, day) => expect(dayOf(now)).toBe(day))
+  ])('%s belongs to %s', (now, day) => expect(dayOf(now, [])).toBe(day))
 
   test('names and weekdays', () => {
     expect([weekdayName(TODAY), dateName(TODAY), monthName('2026-09-01')]).toEqual(['Wednesday', '23 December', 'Sep'])

@@ -234,6 +234,15 @@
   background: var(--rule);
   color: var(--text-quiet);
 }
+.said {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+ul.said li + li {
+  margin-top: 6px;
+}
+
 .hint {
   margin-top: 8px;
   font-size: 15px;

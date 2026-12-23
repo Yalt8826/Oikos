@@ -4,6 +4,7 @@ import {
   NAMES,
   store,
   useBack,
+  useDayToEnd,
   useKeepingUp,
   usePlace,
   useToday,
@@ -32,6 +33,7 @@ import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
 import { doneLine, pagesLine } from './screens/words'
 import { CaptureSheet } from './sheets/CaptureSheet'
+import { EndDaySheet } from './sheets/EndDaySheet'
 import { HabitSheet } from './sheets/HabitSheet'
 import { MealSheet, NewMealSheet } from './sheets/MealSheet'
 import { NoteSheet } from './sheets/NoteSheet'
@@ -66,6 +68,7 @@ type Shown =
   | { sheet: 'new-meal' }
   | { sheet: 'meal'; meal: Meal }
   | { sheet: 'quote'; quote?: Quote | undefined }
+  | { sheet: 'end-day'; day: Day }
 
 const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   places: { label: 'Switch screens', of: 'home' },
@@ -80,6 +83,7 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   'new-meal': { label: 'Log a meal', of: 'food' },
   meal: { label: 'Meal', of: 'food' },
   quote: { label: 'Quote', of: 'home' },
+  'end-day': { label: 'Start the next day', of: 'home' },
 }
 
 const ALL_TICKED = 'All ticked'
@@ -95,6 +99,7 @@ export function App() {
 function Street() {
   const view = useView()
   const today = useToday()
+  const toEnd = useDayToEnd()
   const wide = useWide()
   const [spot, go, from] = usePlace()
   const { street } = view
@@ -188,6 +193,10 @@ function Street() {
       // What was begun in the same sheet is still there.
       if (!open || what.sheet !== sheet.sheet) show(sheet)
       return askForKeyboard()
+    }
+    if (first === 'end-day' && toEnd) {
+      go({ place: 'today' })
+      return show({ sheet: 'end-day', day: toEnd })
     }
     close()
     const tapped = first === 'task' && street.tasks.find(({ id }) => id === about)
@@ -362,6 +371,7 @@ function Street() {
             }}
             onAgents={() => go({ place: 'agents' })}
             onCapture={capture}
+            onEndDay={(day) => show({ sheet: 'end-day', day })}
           />
         )}
         {said && said.leadsTo !== place && (
@@ -403,7 +413,7 @@ function Street() {
               tasks: tasksLine(street, today),
               habits: habitsLine(street.habits, today),
               food: mealsLine(mealsOf(street, today)),
-              notes: pagesLine(street.notebook, today),
+              notes: pagesLine(street.notebook, today, street.day_ends),
               settings: 'Quotes, agents, signing out',
             }}
             onGo={(to) => {
@@ -434,6 +444,7 @@ function Street() {
             onClose={close}
           />
         )}
+        {what.sheet === 'end-day' && <EndDaySheet key={number} street={street} day={what.day} onClose={close} />}
         {what.sheet === 'task' && (
           <TaskSheet
             key={number}

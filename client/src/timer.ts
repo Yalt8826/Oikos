@@ -1,5 +1,5 @@
 import { buzz, store } from './app'
-import type { Day } from './street/days'
+import { dayToEnd, weekdayName, type Day } from './street/days'
 import { subtaskTick, tickInQueue } from './street/marks'
 import type { Habit, Session, Street, Subtask, Task } from './street/ops'
 import { runningSession, stamp } from './street/sessions'
@@ -19,6 +19,16 @@ export function stopTimer(session: Session, about: string) {
   // The phone's clock may have been set back since.
   const ended_at = now > session.started_at ? now : session.started_at
   void store.change({ do: 'edit-session', id: session.id, change: { ended_at } }, about)
+}
+
+/** Work stops and the next day begins, unless it has begun meanwhile. There is no way back. */
+export function endDay({ street }: View, day: Day) {
+  const now = new Date()
+  if (dayToEnd(now, street.day_ends) !== day) return
+  buzz('medium')
+  const running = runningSession(street)
+  if (running) stopTimer(running, street.tasks.find(({ id }) => id === running.task_id)?.subject ?? 'the session')
+  void store.change({ do: 'end-day', day, at: stamp(now) }, weekdayName(day))
 }
 
 /** A finished task needs no timer. */

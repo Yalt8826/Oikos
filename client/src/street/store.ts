@@ -202,7 +202,7 @@ export class Store {
     const session = this.session
     try {
       await this.sendQueue()
-      const street = (await this.ask('GET', '/state')) as Street
+      const street = { ...EMPTY, ...((await this.ask('GET', '/state')) as Partial<Street>) }
       if (session !== this.session) return
       this.kept = { ...this.kept, street }
       this.failures = 0

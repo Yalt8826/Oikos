@@ -23,7 +23,7 @@ export type WidgetTick = {
 type Handed = {
   server: string
   token: string | null
-  street: Pick<Street, 'tasks' | 'done' | 'habits' | 'subtasks'>
+  street: Pick<Street, 'tasks' | 'done' | 'habits' | 'subtasks' | 'day_ends'>
   /** The ticks of this day that wait in the app, by the id of their task or habit. */
   marks: Record<string, 'queued' | 'stuck'>
   day: Day
@@ -46,7 +46,7 @@ export const SETTLE_MS = 300
 
 function handed(view: View, token: string | null, day: Day): Handed {
   const { queue, street } = view
-  const { tasks, done, habits, subtasks } = street
+  const { tasks, done, habits, subtasks, day_ends } = street
   const marks: Handed['marks'] = {}
   const mark = (id: string, isDone: boolean, unsent: ReturnType<typeof tickInQueue>) => {
     const is = markOf(isDone, unsent, view)
@@ -59,7 +59,7 @@ function handed(view: View, token: string | null, day: Day): Handed {
       mark(id, days.includes(day), tickInQueue(queue, { task: task_id, habit: id }, day)),
     )
   }
-  return { server: SERVER, token, street: { tasks, done, habits, subtasks }, marks, day, waits: queue.length > 0 }
+  return { server: SERVER, token, street: { tasks, done, habits, subtasks, day_ends }, marks, day, waits: queue.length > 0 }
 }
 
 const opOf = ({ kind, id, day, on }: WidgetTick): Op => ({ do: kind === 'tasks' ? 'tick-task' : 'tick-habit', id, day, on })
@@ -85,7 +85,7 @@ export function keepWidgets(of: Store, widgets: WidgetsPlugin) {
     }
     if (phase === 'ready' && !fresh && queue.length === 0 && !hadQueue) return
     hadQueue = queue.length > 0
-    const now = handed(of.view, phase === 'ready' ? of.token : null, dayOf(new Date()))
+    const now = handed(of.view, phase === 'ready' ? of.token : null, dayOf(new Date(), of.view.street.day_ends))
     const text = JSON.stringify(now)
     if (text === last) return
     last = text

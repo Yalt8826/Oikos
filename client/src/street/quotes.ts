@@ -3,7 +3,7 @@ import type { Quote } from './ops'
 
 /**
  * The quote for a day. It looks random but is worked out from the days and the quotes, so it stays
- * the same until 04:00, and is the same on the phone and on the PC. After its day a quote rests
+ * the same until the day ends, and is the same on the phone and on the PC. After its day a quote rests
  * until half as many others as there are have been shown. A new one joins the day after it was
  * added, so adding quotes never changes today's.
  */
