@@ -28,7 +28,7 @@ Heatmap cells: 3 olive levels + empty `sheet`; today cell gets 1.5px stamp ring.
 3 week-columns on phone (scrollable left for more, mono W-numbers).
 
 ## CaptureBar
-idle (dashed `tan` border, italic placeholder, camera + mic line icons) · composing (border solidifies
+idle (dashed `walnut` border, italic placeholder, camera + mic line icons) · composing (border solidifies
 ink-soft) · queued (dashed `mut`, stub chip `QUEUED` count if >0 lives beside the totals strip).
 
 ## Totals strip
@@ -42,7 +42,7 @@ mono line in `stamp`, retry text-link — never a modal.
 ## Seal (replaces any tab bar — the only nav control)
 | State | Deltas |
 |---|---|
-| idle | 62px circle, `wax` body, bone Fraunces `O` monogram, 1.5px `olive-text` ring; under it a mono 9px chip = current screen (`TODAY`) |
+| idle | 62px circle, `wax` body, sheet Fraunces `O` monogram, 1.5px `olive-deep` ring; under it a mono 9px chip = current screen (`TODAY`) |
 | pressed | scale .96, instant |
 | holding | 1.5px `stamp` arc draws around the rim 0→360° over 350ms linear (see 02) |
 | switcher-open | seal dims 60%; switcher sheet rises (mono screen labels, current marked); close = pick, outside-tap, or system back |

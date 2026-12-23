@@ -3,35 +3,35 @@
 All values verified for WCAG contrast (computed 2026-12-23; ratios inline).
 No raw hex outside this file — enforced by grep in CI.
 
-## Colour (dark / lamplight — verified on dark, 2026-12-23)
+## Colour (light — Hearth × Ledger, verified 2026-12-23; dark variant explored and rejected)
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `ground` | `#221C15` | app ground (warm dark, lamplight) | — |
-| `sheet` | `#2B241C` | content sheets (raised warm panel) | bone on it 12.35 |
-| `bone` | `#EFE6D4` | body text, strong rules, numerals | 13.61 on ground |
-| `ink-soft` | `#B3A78F` | secondary text, notes, dim titles | 7.10 on ground |
-| `mut` | `#978D79` | mono labels, meta, col heads | 5.14 on ground |
-| `tan` | `#C6A472` | serif section heads, capture dashes, icons | 7.19 on ground |
-| `olive` | `#5E6547` | done-tick fill (bone checkmark on it 4.94) | — |
-| `olive-text` | `#A9BD80` | streak text, seal ring, "settled" labels | 8.26 on ground |
-| `stamp` | `#E2705B` | LIVE timer, PENDING stubs, today-ring, hold-arc | 5.38 on ground |
-| `rule` | `#3B332A` | sheet borders, column rules | decorative |
-| `rule-soft` | `#322B23` | entry separators | decorative |
-| habit ramp | `#3A4527` / `#5C6D36` / `#93AA62` | heatmap levels 1–3 | decorative; today ring = stamp |
-| `wax` | `#3D4430` | Seal body | bone monogram on it 8.19 |
+| `ground` | `#F4EEDF` | app ground (warm bone paper) | — |
+| `sheet` | `#FCF9F0` | content sheets | ink on it 13.63 |
+| `ink` | `#1F2A40` | body text, strong rules | 12.40 on ground |
+| `ink-soft` | `#57607A` | secondary text, notes, dim titles | 5.40 on ground |
+| `mut` | `#6B644D` | mono labels, meta, col heads | 5.10 on ground |
+| `walnut` | `#6A4E39` | serif section heads, icon strokes, capture dashes | 6.57 on ground |
+| `olive` | `#5E6547` | done-tick fill (sheet checkmark on it 5.82), heatmap L3 | 5.29 as label text |
+| `olive-deep` | `#454B31` | streak text, seal ring, active markers | 7.87 on ground |
+| `stamp` | `#A6362B` | LIVE timer, PENDING stubs, today-ring, hold-arc | 5.70 on ground, 6.27 on sheet |
+| `rule` | `#D9D2BE` | sheet borders, meander band, column rules | decorative |
+| `rule-soft` | `#E8E2D0` | entry separators | decorative |
+| habit ramp | `#B9C4A4` / `#88935F` / `olive` | heatmap levels 1–3 | decorative; today ring = stamp |
+| `wax` | `#3D4430` | Seal body | paper monogram on it 8.77, sheet 9.65 |
 
 **Floors:** body/secondary/meta text ≥4.5 on ground (all met — see ratios); strong structural
-rules (masthead under, totals overline, double rule) render in `bone`, not `rule` — the book's
-skeleton must read in the dark. Red and olive are never adjacent accents in one component.
+rules (masthead under, totals overline, double rule) render in `ink`, not `rule` — the book's
+skeleton must read at arm's length. Red and olive are never adjacent accents in one component.
 
 ## Icons — Greek vernacular (Yashas, 2026-12-23)
 Two families, both 1.6px-stroke SVG line-work, round caps, 18px grid:
 - **Identity icons (Greek)**: meander key (Today — also the masthead band, the only place it
   appears) · Doric column (Tasks) · wax tablet (Notes) · kylix (Food) · olive branch (Habits) ·
-  klepsydra (sessions/timers) · laurel (streaks) · torch (capture). Stroke `tan` on
+  klepsydra (sessions/timers) · laurel (streaks) · torch (capture). Stroke `walnut` on
   ground/sheet; in switcher rows each carries its Greek name in mono (`ΕΡΓΑ`, `ΣΙΤΙΑ`, `ΕΘΗ`…).
-- **Functional icons (geometric)**: camera, mic, check, plus, exit. Bone (in filled ticks) or
-  `mut`/`tan` per placement.
+- **Functional icons (geometric)**: camera, mic, check, plus, exit. Sheet (checkmarks inside
+  filled ticks) or `mut`/`walnut` per placement.
 
 No emoji anywhere — grep-enforced in CI alongside raw-hex lint.
 

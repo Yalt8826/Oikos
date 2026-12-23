@@ -4,8 +4,9 @@
 register renders an estate: entries in ruled columns, totals under a double rule, and a red
 stamp when something is settled. Warm to hold, exact to read.
 
-**Rendered by lamplight.** Dark-only (Yashas, 2026-12-23): the ledger is read at night —
-warm dark ground, bone ink; the book's structure unchanged while the paper turns to candlelight.
+**Read in daylight.** Light-only (Yashas, 2026-12-23, after trying the dark prototype):
+warm bone paper, ink-dark rules and text — the register on a desk by a window, not a
+screen glowing in the dark.
 
 ## Physical references (3)
 1. **Household ledger / almanac** — ruled structure, column heads, double-ruled totals,
@@ -29,7 +30,7 @@ warm dark ground, bone ink; the book's structure unchanged while the paper turns
 8. **The stamp must land.** Tick feedback is physical (see 02-MOTION) — the one indulgence.
 
 ## Non-adoption list
-No light theme in v1 · no gradients · no shadows beyond the phone frame's own depth ·
+No dark theme in v1 · no gradients · no shadows beyond the phone frame's own depth ·
 no emojis, no icon fonts — icons are 1.6px-stroke SVG line-work · no skeletons for <300ms loads ·
 no all-caps prose (small caps only in mono labels/stamps) · no tab bar (the Seal navigates).
 

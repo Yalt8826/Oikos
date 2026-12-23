@@ -2,9 +2,9 @@
 
 Conditions driving every rule below: used **at a desk in daylight** (college work), **on a gym
 floor at 6am** (one thumb, smudged screen, between sets), and **in bed 23:00–01:30** (night owl,
-low battery, planning tomorrow). Theme is **dark-only** — the lamplight ledger: warm dark
-`ground` with bone ink, chosen for the night-owl primary use; readability carries by 13.6:1
-bone-on-ground contrast and 44px+ targets, not by a second theme.
+low battery, planning tomorrow). Theme is **light-only** — bone paper (`ground`), ink rules,
+chosen after the dark prototype was rejected; daylight desk + morning gym are the primary
+contexts, and readability carries by 12.4:1 ink-on-paper contrast and 44px+ targets.
 **The Seal** (bottom center, every screen except Login): tap = that screen's action (per 03 §Seal,
 proposals pending DQ-1), hold = screen switcher.
 

@@ -3,34 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OIKOS — Almanac interactive prototype (dark, Greek icons)</title>
+<title>OIKOS — Almanac interactive prototype (light, Greek icons)</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ground:#221C15; --sheet:#2B241C; --bone:#EFE6D4; --ink-soft:#B3A78F; --mut:#978D79;
-    --tan:#C6A472; --olive:#5E6547; --olive-text:#A9BD80; --stamp:#E2705B; --wax:#3D4430;
-    --rule:#3B332A; --rule-soft:#322B23; --frame:#14110D;
+    --ground:#F4EEDF; --sheet:#FCF9F0; --ink:#1F2A40; --ink-soft:#57607A; --mut:#6B644D;
+    --walnut:#6A4E39; --olive:#5E6547; --olive-deep:#454B31; --stamp:#A6362B; --wax:#3D4430;
+    --rule:#D9D2BE; --rule-soft:#E8E2D0; --frame:#14110D;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{background:var(--frame);font-family:'Source Sans 3',sans-serif;color:var(--bone);display:flex;flex-direction:column;align-items:center;padding:28px 12px 16px;gap:12px}
-  .phone{width:390px;height:800px;background:var(--ground);border-radius:30px;border:1px solid #3A3226;box-shadow:0 24px 60px rgba(0,0,0,.6);position:relative;overflow:hidden}
+  body{background:var(--frame);font-family:'Source Sans 3',sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;padding:28px 12px 16px;gap:12px}
+  .phone{width:390px;height:800px;background:var(--ground);border-radius:30px;border:1px solid #C9C2AE;box-shadow:0 24px 60px rgba(0,0,0,.35);position:relative;overflow:hidden}
   /* meander band */
-  .meander{height:9px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9' viewBox='0 0 16 9'><path d='M1,8 L1,1.2 L13,1.2 L13,6.4 L5.5,6.4 L5.5,3.6 L9.5,3.6' fill='none' stroke='%233B332A' stroke-width='1.3'/></svg>");background-repeat:repeat-x;margin:0 -18px;opacity:.9}
+  .meander{height:9px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9' viewBox='0 0 16 9'><path d='M1,8 L1,1.2 L13,1.2 L13,6.4 L5.5,6.4 L5.5,3.6 L9.5,3.6' fill='none' stroke='%23D9D2BE' stroke-width='1.3'/></svg>");background-repeat:repeat-x;margin:0 -18px;opacity:.9}
   .screen{position:absolute;inset:0;padding:20px 18px 108px;overflow-y:auto;display:none}
   .screen.on{display:block;animation:rise .16s ease-out}
   @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion: reduce){.screen.on{animation:none}}
-  .masthead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--bone);padding-bottom:9px;margin-bottom:6px}
+  .masthead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:6px}
   .masthead .t{font-family:Fraunces,serif;font-weight:650;font-size:24px;letter-spacing:-.02em}
   .masthead .r{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut);letter-spacing:.08em}
   .totals{display:flex;border:1px solid var(--rule);background:var(--sheet);border-radius:10px;margin:12px 0 14px;overflow:hidden}
   .totals .cell{flex:1;text-align:center;padding:10px 4px;border-right:1px solid var(--rule-soft)}
   .totals .cell:last-child{border-right:none}
-  .totals .n{font-family:'IBM Plex Mono';font-weight:600;font-size:16px;color:var(--bone)}
+  .totals .n{font-family:'IBM Plex Mono';font-weight:600;font-size:16px;color:var(--ink)}
   .totals .l{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--mut);margin-top:1px}
   .sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 3px 7px}
-  .sec-h .t{font-family:Fraunces,serif;font-weight:500;font-size:16px;color:var(--tan);display:flex;align-items:center;gap:7px}
+  .sec-h .t{font-family:Fraunces,serif;font-weight:500;font-size:16px;color:var(--walnut);display:flex;align-items:center;gap:7px}
   .sec-h .m{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut);letter-spacing:.06em}
   .sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;margin-bottom:14px;overflow:hidden}
   .col-heads{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.1em;color:var(--mut);background:var(--ground);border-bottom:1px solid var(--rule);padding:5px 12px}
@@ -38,7 +38,7 @@
   .entry:last-child{border-bottom:none}
   .tick{width:20px;height:20px;flex:none;border-radius:6px;border:1.5px solid var(--olive);margin-top:1px;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .tick.done{background:var(--olive)}
-  .t-title{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--bone)}
+  .t-title{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:var(--ink)}
   .t-title.dim{color:var(--ink-soft);font-weight:400}
   .t-meta{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut);margin-top:4px;display:flex;gap:9px;flex-wrap:wrap}
   .t-meta .live{color:var(--stamp);font-weight:600}
@@ -48,43 +48,43 @@
   .stamp{display:inline-block;font-family:'IBM Plex Mono';font-size:9.5px;font-weight:600;color:var(--stamp);border:1.5px solid var(--stamp);border-radius:2px;padding:1px 6px;letter-spacing:.05em}
   .stamp.rot{transform:rotate(-2deg)}
   .stamp.mut{color:var(--mut);border-color:var(--mut);transform:none;border-style:dashed}
-  .secdash{border:1px dashed var(--tan);border-radius:10px;padding:11px 13px;font-size:14px;font-style:italic;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:center;background:var(--sheet);margin-bottom:14px;cursor:pointer}
-  .secdash svg{color:var(--tan)}
-  .foodrow{display:flex;justify-content:space-between;align-items:baseline;padding:11px 13px;border-top:2px solid var(--bone)}
+  .secdash{border:1px dashed var(--walnut);border-radius:10px;padding:11px 13px;font-size:14px;font-style:italic;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:center;background:var(--sheet);margin-bottom:14px;cursor:pointer}
+  .secdash svg{color:var(--walnut)}
+  .foodrow{display:flex;justify-content:space-between;align-items:baseline;padding:11px 13px;border-top:2px solid var(--ink)}
   .foodrow .sum{font-family:'IBM Plex Mono';font-weight:600;font-size:16px}
   .foodrow .sub{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut)}
   .habit{padding:11px 12px;border-bottom:1px solid var(--rule-soft);cursor:pointer}
   .habit:last-child{border-bottom:none}
   .h-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:34px}
-  .h-name{font-family:Fraunces,serif;font-weight:650;font-size:15px;color:var(--bone);display:flex;align-items:center;gap:8px}
+  .h-name{font-family:Fraunces,serif;font-weight:650;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
   .weeks{display:flex;gap:8px}
   .wk{flex:1}
   .wk .lbl{font-family:'IBM Plex Mono';font-size:8.5px;color:var(--mut);text-align:center;margin-bottom:3px}
   .days{display:grid;grid-template-columns:repeat(7,1fr);gap:2.5px}
-  .d{aspect-ratio:1;border-radius:3px;border:1px solid var(--rule);background:var(--ground)}
-  .d.f1{background:#3A4527;border-color:#3A4527}.d.f2{background:#5C6D36;border-color:#5C6D36}.d.f3{background:#93AA62;border-color:#93AA62}
+  .d{aspect-ratio:1;border-radius:3px;border:1px solid var(--rule-soft);background:var(--sheet)}
+  .d.f1{background:#B9C4A4;border-color:#B9C4A4}.d.f2{background:#88935F;border-color:#88935F}.d.f3{background:#5E6547;border-color:#5E6547}
   .d.tdy{outline:1.5px solid var(--stamp);outline-offset:.5px}
   .note-row{padding:11px 12px;border-bottom:1px solid var(--rule-soft)}
   .note-row:last-child{border-bottom:none}
   .note-body{font-size:14.5px;line-height:1.4}
   .note-meta{font-family:'IBM Plex Mono';font-size:10px;color:var(--mut);margin-top:4px;display:flex;gap:9px}
-  .note-meta .who{color:var(--tan);letter-spacing:.05em}
+  .note-meta .who{color:var(--walnut);letter-spacing:.05em}
   /* buttons */
   .bigbtn{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;background:var(--olive);color:var(--ground);font-weight:600;font-size:15px;border:none;border-radius:8px;padding:14px;cursor:pointer;letter-spacing:.02em}
-  .bigbtn.stop{background:var(--stamp);color:var(--bone)}
+  .bigbtn.stop{background:var(--stamp);color:var(--sheet)}
   /* overlays */
   .overlay{position:absolute;inset:0;background:rgba(20,17,13,.72);display:none;z-index:20;padding:26px 18px}
   .overlay.on{display:flex;align-items:flex-end}
   .osheet{background:var(--sheet);border:1px solid var(--rule);border-bottom:none;border-radius:14px 14px 0 0;padding:16px 16px 26px;width:100%;animation:rise2 .16s ease-out;max-height:78%;overflow-y:auto}
   @keyframes rise2{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion: reduce){.osheet{animation:none}}
-  .osheet h3{font-family:Fraunces,serif;font-weight:650;font-size:17px;margin-bottom:12px;color:var(--bone);display:flex;align-items:center;gap:8px}
-  .osheet textarea{width:100%;background:var(--ground);color:var(--bone);border:1px solid var(--rule);border-radius:8px;padding:11px;font-family:'Source Sans 3';font-size:14.5px;min-height:84px;resize:none;outline:none}
-  .osheet textarea:focus{border-color:var(--tan)}
+  .osheet h3{font-family:Fraunces,serif;font-weight:650;font-size:17px;margin-bottom:12px;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .osheet textarea{width:100%;background:var(--ground);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:11px;font-family:'Source Sans 3';font-size:14.5px;min-height:84px;resize:none;outline:none}
+  .osheet textarea:focus{border-color:var(--walnut)}
   .osheet .save{margin-top:12px}
   .sw-row{display:flex;align-items:center;gap:12px;padding:13px 10px;border-bottom:1px solid var(--rule-soft);cursor:pointer;border-radius:6px}
   .sw-row:hover{background:var(--ground)}
-  .sw-row svg{color:var(--tan);flex:none}
+  .sw-row svg{color:var(--walnut);flex:none}
   .sw-row .nm{font-size:15px;font-weight:600}
   .sw-row .gr{font-family:'IBM Plex Mono';font-size:10px;color:var(--mut);letter-spacing:.08em;margin-left:auto}
   .sw-row.cur{border-left:3px solid var(--stamp);padding-left:7px}
@@ -96,18 +96,18 @@
   .seal svg.ring{position:absolute;inset:-1.5px;pointer-events:none}
   .seal .ringc{transition:none}
   .seal.holding .ringc{stroke-dashoffset:0 !important;transition:stroke-dashoffset .35s linear !important}
-  .seal .m{font-family:Fraunces,serif;font-weight:650;font-size:25px;color:var(--bone)}
+  .seal .m{font-family:Fraunces,serif;font-weight:650;font-size:25px;color:var(--sheet)}
   .seal-label{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.14em;color:var(--mut);background:var(--ground);padding:1px 8px;border-radius:999px}
   /* toast */
-  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--sheet);border:1px solid var(--rule);border-radius:999px;padding:6px 14px;font-family:'IBM Plex Mono';font-size:11px;color:var(--olive-text);opacity:0;transition:opacity .16s;z-index:40;white-space:nowrap}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--sheet);border:1px solid var(--rule);border-radius:999px;padding:6px 14px;font-family:'IBM Plex Mono';font-size:11px;color:var(--olive-deep);opacity:0;transition:opacity .16s;z-index:40;white-space:nowrap}
   .toast.on{opacity:1}
   /* login */
   .login{display:flex;flex-direction:column;justify-content:center;height:100%;gap:12px;padding:0 6px}
-  .login .f{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:13px;color:var(--bone);font-size:15px;outline:none;min-height:48px}
-  .login .f:focus{border-color:var(--tan)}
+  .login .f{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:13px;color:var(--ink);font-size:15px;outline:none;min-height:48px}
+  .login .f:focus{border-color:var(--walnut)}
   .login .lbl{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.12em;color:var(--mut)}
   .caption{font-family:'IBM Plex Mono';font-size:11px;color:#8A8375;text-align:center;max-width:420px;line-height:1.6}
-  .caption b{color:var(--tan);font-weight:600}
+  .caption b{color:var(--walnut);font-weight:600}
   .ic{flex:none}
 </style>
 </head>
@@ -257,9 +257,9 @@
     </div>
     <div class="sec-h"><span class="t"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v4c0 3-2 4-4 4h-6c-2 0-4-1-4-4z"/><path d="M12 11v5"/><path d="M8 21h8"/><path d="M10 16h4v5"/></svg>Entries</span><span class="m">HYGEIA ESTIMATES VIA API</span></div>
     <div class="sheet" id="food-list">
-      <div class="entry"><div style="flex:1"><div class="t-title">Oats + whey + banana</div><div class="t-meta"><span>07:30</span><span>430 kcal · 38 g P</span></div></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#978D79" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v4c0 3-2 4-4 4h-6c-2 0-4-1-4-4z"/><path d="M12 11v5"/><path d="M8 21h8"/><path d="M10 16h4v5"/></svg></div>
+      <div class="entry"><div style="flex:1"><div class="t-title">Oats + whey + banana</div><div class="t-meta"><span>07:30</span><span>430 kcal · 38 g P</span></div></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B644D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v4c0 3-2 4-4 4h-6c-2 0-4-1-4-4z"/><path d="M12 11v5"/><path d="M8 21h8"/><path d="M10 16h4v5"/></svg></div>
       <div class="entry"><div style="flex:1"><div class="t-title">Chicken rice bowl</div><div class="t-meta"><span>photo · 13:04</span></div></div><span class="stamp mut" style="color:var(--stamp);border-color:var(--stamp)">PENDING</span></div>
-      <div class="entry"><div style="flex:1"><div class="t-title">Curd + peanuts</div><div class="t-meta"><span>17:20</span><span>290 kcal · 22 g P</span></div></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#978D79" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v4c0 3-2 4-4 4h-6c-2 0-4-1-4-4z"/><path d="M12 11v5"/><path d="M8 21h8"/><path d="M10 16h4v5"/></svg></div>
+      <div class="entry"><div style="flex:1"><div class="t-title">Curd + peanuts</div><div class="t-meta"><span>17:20</span><span>290 kcal · 22 g P</span></div></div><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B644D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v4c0 3-2 4-4 4h-6c-2 0-4-1-4-4z"/><path d="M12 11v5"/><path d="M8 21h8"/><path d="M10 16h4v5"/></svg></div>
     </div>
   </div>
 
@@ -307,7 +307,7 @@
   <!-- ============ SWITCHER ============ -->
   <div class="overlay" id="switcher">
     <div class="osheet">
-      <h3><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C6A472" stroke-width="1.7"><path d="M3,21 L3,6 L19,6 L19,14 L8,14 L8,10.5 L14,10.5" stroke-linecap="square"/></svg>Where to?</h3>
+      <h3><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6A4E39" stroke-width="1.7"><path d="M3,21 L3,6 L19,6 L19,14 L8,14 L8,10.5 L14,10.5" stroke-linecap="square"/></svg>Where to?</h3>
       <div class="sw-row cur" onclick="go('today')"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3,21 L3,6 L19,6 L19,14 L8,14 L8,10.5 L14,10.5" stroke-linecap="square"/></svg><span class="nm">Today</span><span class="gr">Η ΜΕΡΑ</span></div>
       <div class="sw-row" onclick="go('tasks')"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M5 21V8h14v13"/><path d="M3 8h18v-3H3z"/><path d="M9 11v7"/><path d="M15 11v7"/></svg><span class="nm">Tasks</span><span class="gr">ΕΡΓΑ</span></div>
       <div class="sw-row" onclick="go('notes')"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16"/><path d="M4 9h16"/></svg><span class="nm">Notes</span><span class="gr">ΣΗΜΕΙΩΣΕΙΣ</span></div>
@@ -320,7 +320,7 @@
   <!-- ============ CAPTURE SHEET ============ -->
   <div class="overlay" id="capture">
     <div class="osheet">
-      <h3><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C6A472" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20l3-2 2 1 2-4 2 1 3-8"/><path d="M18 3h3v3"/><path d="M4 21c4-1 6-3 7-5"/></svg>Capture a thought</h3>
+      <h3><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6A4E39" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20l3-2 2 1 2-4 2 1 3-8"/><path d="M18 3h3v3"/><path d="M4 21c4-1 6-3 7-5"/></svg>Capture a thought</h3>
       <textarea id="cap-text" placeholder="It goes to Notes…"></textarea>
       <button class="bigbtn save" onclick="saveCapture()">Capture</button>
     </div>
@@ -329,7 +329,7 @@
   <!-- ============ THE SEAL ============ -->
   <div class="seal-wrap">
     <button class="seal" id="seal" aria-label="Seal: tap for screen action, hold for screens">
-      <svg class="ring" viewBox="0 0 62 62"><circle class="ringc" cx="31" cy="31" r="30" fill="none" stroke="#E2705B" stroke-width="1.5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 31 31)"/></svg>
+      <svg class="ring" viewBox="0 0 62 62"><circle class="ringc" cx="31" cy="31" r="30" fill="none" stroke="#A6362B" stroke-width="1.5" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 31 31)"/></svg>
       <span class="m">O</span>
     </button>
     <div class="seal-label" id="seal-label">TODAY</div>
