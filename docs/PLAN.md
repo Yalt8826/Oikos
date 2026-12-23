@@ -33,8 +33,14 @@ in ~2–3 weekends.
 - Today screen: today's one-time tasks + today's recurring occurrences; unticked
   one-timers carry over.
 - Sessions started/stopped on the phone (timer), or logged after the fact (when, how long, note).
+  One timer runs at a time: starting another, or ticking its task, stops it. A timer that was left
+  running can be corrected afterwards.
+- Notes can also be written on a task outside a session. **A repeating task keeps every session and
+  every note, from all its days.**
 - Adding a task sets when it is due and whether it repeats (never, every day, or chosen weekdays).
   Editing and deleting happen on the task's own screen. Delete is undoable, never confirmed.
+- **A quote a day** at the top of Today, picked at random from the ones added in Settings. The same
+  one all day, on every device; none comes back before half of the others were shown.
 - Tomorrow's tasks sit at the bottom of Today, where they can be added to but not ticked.
 - Subtasks of a recurring task stay ticked; they track the work, not the day.
 - Timed week-grid: OUT (the v1 complexity trap).
@@ -92,13 +98,14 @@ email ingest · goals/projects boards · multi-user anything.
 | Screen | Contents |
 |---|---|
 | **Login** | once; session persists |
-| **Today** | today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
-| **Task detail** | sessions list + live timer, start/stop, log a past session, subtasks, per-session notes, edit/delete |
+| **Today** | a quote, today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
+| **Task page** | live timer, start/stop, every past session, notes, edit/delete; later subtasks and logging a past session |
 | **Notes** | shared notes feed, author badge (you / agent name), quick-add |
 | **Food** | today's entries (text, optional photo), pending and late entries, kcal/protein totals |
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
+| **Settings** | the quotes, sign out |
 
-Sheets: capture · log a meal · new/edit task · log a past session · new habit · switch screens.
+Sheets: capture · log a meal · new/edit task · edit session · edit note · quote · new habit · switch screens.
 
 ## Data model sketch
 ```
@@ -108,17 +115,19 @@ Sheets: capture · log a meal · new/edit task · log a past session · new habi
 task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
 subtask(id, task_id, text, done_at)                              -- actor lets Today say "Noesis added Q7"
-session(id, task_id, started_at, ended_at, minutes, note, logged_later)   -- timer = open session
+session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
+task_note(id, task_id, text, written_at)                         -- on a task, outside a session
+quote(id, text, author, day)                                     -- day it was added; shown from the next one
 note(id, body)
 food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
            status pending|estimated|typed_in, estimator, asked_at)        -- asset: uploads/ on disk
-habit(id, name, per_week 1..7, task_id null, position)           -- task_id: the task that lights it
+habit(id, name, per_week 1..7, task_id null, position)           -- task_id: the task it follows
 habit_tick(habit_id, day)                                        -- unique(habit_id, day); every ticked day
 user(id, name, password_hash) · login(token_hash, device, …)     -- one person, one row per signed-in device
 agent_key(id, name, key_hash, created_at, last_used_at, revoked_at)  -- one per agent, same rights
 change(id, action, at, actor, tbl, key, op, before, undone_by)   -- row as it was before the write; 90 days
 ```
-Ticking a task also writes the `habit_tick` of the habit it lights, in the same action, so a habit keeps
+Ticking a task also writes the `habit_tick` of the habit that follows it, in the same action, so a habit keeps
 its past when it is given another task. Undo takes back a whole action.
 
 Derived, never stored: carried over (one-time, due before today, no `task_done`) · late (pending, `asked_at` over 2 hours ago) ·
@@ -129,7 +138,7 @@ small-and-ships wins. `change` exists because six agents can edit: it is for und
 ever rebuilt from it.
 
 ## Agent API surface (v1)
-`/api/health` · `/api/app` (the newest phone app) · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`, `/subtasks`, `/sessions` start/stop/log/note) ·
+`/api/health` · `/api/app` (the newest phone app) · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`, later `/subtasks`) · `/api/sessions` · `/api/task-notes` · `/api/quotes` ·
 `/api/notes` · `/api/food` (POST entry; PATCH estimate, by an agent or typed in by you;
 POST ask again) · `/api/habits` (+ `/ticks`) · `/api/summary` (one day, everything) ·
 `/api/changes` (+ `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from
@@ -184,7 +193,7 @@ the first phase**, and every phase ends with something you use that day.
 3. Tasks and habits: repeats, carry-over, streaks, the 04:00 day: `feat(server): tasks and habits`
 4. Buildings, windows, Kiosk, sheets: `feat(client): lit windows parts`
 5. Login, Today with tomorrow, Habits, first day, add and edit sheets (tapping a task opens its
-   edit sheet until Phase 3): `feat(client): login, today, habits`
+   edit sheet until Phase 2): `feat(client): login, today, habits`
 6. The app's own copy of the data; offline ticks and new tasks; "didn't save" and Retry:
    `feat(client): offline queue`
 7. The app says when a new version is ready and downloads it: `feat(android): app updates`
@@ -197,26 +206,29 @@ counts for the evening before, a killed server restarts itself, and a backup res
 **Done 2026-12-23.** On the phone: a task made and ticked without a connection survived the app being
 killed and was saved once; 90 frames a second on Today, Habits and the sheet. On olympus: the killed
 server answered again after 3 seconds, and its first nightly copy restored on athena. The 01:30 rule
-is covered by tests on both sides. Phase 2 starts when the gate above is met.
+is covered by tests on both sides. 
 
-### Phase 2 — Agents on tasks and habits (`v0.2`)
+### Phase 2 — Task page, timers and quotes (`v0.2`)
+Moved ahead of the agents, and started before the gate, because Yashas asked for it (2026-12-23).
+1. Sessions, notes on tasks, quotes: `feat(server): sessions, task notes and quotes`
+2. Task page with Timer and Notes, offline too; one quote a day on Today; Settings:
+   `feat(client): task page, timers, quotes and settings`
+
+**Done when** a timer survives closing the app, and a session stopped offline keeps its time and note.
+
+**Left for later in the same area:** parts (subtasks), and adding a session that was not timed.
+
+### Phase 3 — Agents on tasks and habits (`v0.3`)
 1. Create and revoke keys: `feat(server): agent keys`
 2. Day summary, recent changes, undo: `feat(server): summary, changes, undo`
-3. The skill and command, tested against a test server: `feat(agents): oikos skill`
+3. The skill and command, with sessions and notes, tested against a test server:
+   `feat(agents): oikos skill`
 4. What agents changed, with Undo: `feat(client): agent changes`
 5. Install for Noesis first, then the other five; replace their Eudaimonia notes after Yashas has
    seen the edits: `docs(agents): setup and key steps`
 
 **Done when** Noesis is asked to add a task for tomorrow and it appears on the phone with its name,
 it can be undone, and a revoked key is refused.
-
-### Phase 3 — Sessions (`v0.3`)
-1. Timers, subtasks, session notes, past sessions: `feat(server): sessions and subtasks`
-2. Task screen, running and not running: `feat(client): task screen`
-3. Start and stop while offline: `feat(client): offline sessions`
-4. Commands for agents: `feat(agents): session commands`
-
-**Done when** a timer survives closing the app, and a session stopped offline keeps its time and note.
 
 ### Phase 4 — Notes and food (`v0.4`)
 1. Notes, and capture from any screen: `feat: notes and capture`

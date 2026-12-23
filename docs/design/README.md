@@ -6,11 +6,11 @@ stamps, on pure black, with one colour for each page.
 ## Hard constraints (Phase 0 — nothing below overrides these)
 1. A real Android app with the screens inside it (ADR-003) — system back gesture, drawn behind the status and
    navigation bars. The same screens open in a PC browser
-2. Exactly 6 screens in v1 (Login, Today, Task detail, Notes, Food, Habits); everything else is a
+2. Exactly 7 screens in v1 (Login, Today, Task page, Notes, Food, Habits, Settings); everything else is a
    sheet over one of them (capture, log a meal, new/edit task, log a session, new habit, switcher)
 3. Offline is a first-class state — queued/pending visually distinct everywhere
 4. Two authors — human + agents; agent-written items always attributed
-5. Live timers on Task detail
+5. Live timers on the task page
 6. Data-dense visuals are load-bearing (habit heatmaps, food totals), not decoration
 7. Single user, first-party login
 8. Old Eudaimonia aesthetic is archived, not inherited

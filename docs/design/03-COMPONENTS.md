@@ -37,7 +37,8 @@ The tick is a 24px box in a 38×48 target that reaches the edge of the card.
 | queued | gold dashes, gold tick | line ends "Ticked, will sync when online" |
 | stuck | `problem` outline, exclamation mark | "This tick didn't save" in `problem`, Retry at the right |
 | counts for a habit | per its own state | line names it: "Every day. Counts for Reading" |
-| session running | per its own state | the timer at the right, in gold (Phase 3) |
+| session running | per its own state | the timer at the right, in gold |
+| timed today | per its own state | line ends "55 min today" |
 | coming (tomorrow, later) | `edge` outline, cannot be ticked | per its repeat |
 
 ## HabitCard
@@ -52,19 +53,37 @@ opens Edit habit on Habits, and Habits itself from home.
 
 A habit that follows a task has one tick, shown in both places. Order is creation order.
 
+## Task page: timer and tabs
+Under the title: the tick ("Mark done", "Done today") and how the task repeats. Then two 48px tabs,
+the current one underlined in gold; Notes carries its count.
+| Timer | Digits, 76px | Line under them |
+|---|---|---|
+| running | gold | "Started 16:40, 1 h 37 min today" (the total from the second session on) |
+| worked on today | ivory, today's total | "Today so far" |
+| not yet today | ivory `0:00` | "Not started today" |
+| another task is running | as above | "The timer is on Read 30 pages. Starting it here stops it there." |
+
+The Stop bar: 60px, full width, gold, "Stop and save"; on the Notes tab it carries the digits.
+The session's note saves itself a second after the last letter. A session row: day, from and to, how
+long, its note.
+
+## Quote
+Centered under the band on Today: the title face at 19px, who said it in the typewriter face. No
+box and no icon; it is text to read, not something to tap.
+
 ## Round button (the only navigation on the phone)
 60px, bottom center, in the page's colour (ivory on home), a black line icon that says what a tap
 does. Its shadow is in its own colour, since a dark one cannot be seen on black; a second, dark one
 keeps it clear of rows scrolling under it. On Habits a small tag above it names the habit.
 | State | Deltas |
 |---|---|
-| idle | plus on Today, tick on Habits, cup on Food, pencil on Notes, play on Task detail |
+| idle | plus on Today, tick on Habits, cup on Food, pencil on Notes, play on Task page |
 | holding | 95% size, an ivory ring runs round it; the hold counts at 200ms |
 | nothing left to tick | outline and icon in olive on black, no tag; holding still works |
-| hidden | Login; Task detail with a session running (the Stop bar takes its place) |
+| hidden | Login; the task page while its timer runs (the Stop bar takes its place) |
 
 Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
-detail = Start. Until notes and meals exist (Phases 3 and 4), Today opens New task directly.
+detail = Start. Until notes and meals exist (Phase 4), Today opens New task directly. Settings = Add a quote.
 Food changes to Photo only if the photo test passes (PLAN §Phase 4).
 
 ## Sheets
@@ -73,11 +92,13 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Sheet | Opens from | Contents |
 |---|---|---|
 | Capture | the round button on Today; `N` on PC | text, then Note, Meal or Task files it; "Add a photo" makes it a meal. Task goes on to New task |
-| Switch screens | holding the round button | "Capture anything" field, the places with icon, colour and one line of status, Sign out |
+| Switch screens | holding the round button | "Capture anything" field (Phase 4), the places with icon, colour and one line of status |
 | Log a meal | the round button on Food | what you ate, optional photo, Log meal |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
-| Edit task | tapping its name (from Phase 3, Edit on Task detail) | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
-| Log a past session | "Log one" on Task detail | When, How long (steps of 5 min), Note |
+| Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
+| Edit session | a session on the task page | minutes, note; for a timer that was left running |
+| Edit note | a note on the task page | the text |
+| Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty). Stays open after adding, for the next one |
 | New habit | "New habit" | name, times a week 1–7, I tick it / A task does |
 
 Notes, meals and habits are changed the same way: tap the name and its sheet opens filled in, with
