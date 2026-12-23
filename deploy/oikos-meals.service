@@ -1,0 +1,14 @@
+# Installed on olympus as ~/.config/systemd/user/oikos-meals.service by deploy/agents meals.
+[Unit]
+Description=Hygeia estimates the meals that wait in OIKOS
+# Several meals logged in a row are several starts, not a fault.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Taken away first: a meal saved while Hygeia is at work leaves a new one, and that starts this again.
+ExecStartPre=/usr/bin/rm -f %h/oikos/wake/meal
+ExecStart=/usr/bin/python3 -I %h/oikos/current/agents/hygeia/estimate_meals.py %h/.hermes/profiles/hygeia
+WorkingDirectory=%h/oikos
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+TimeoutStartSec=20min

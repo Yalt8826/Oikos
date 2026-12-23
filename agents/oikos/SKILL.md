@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's tasks, habits, notes, meals: read and change."
-version: 1.1.0
+version: 1.2.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -91,8 +91,8 @@ Each line ends with who wrote it (`by user` is Yashas) and its id. Add `--help` 
 
 ## Estimating a meal
 
-A meal is in the app at once and waits for its numbers. If you log one yourself, estimate it straight
-away.
+A meal is in the app at once and waits for its numbers. Hygeia is woken for the meals Yashas logs in
+the app. If you log or change one yourself, estimate it straight away: nobody else is asked to.
 
 1. Read `references/food.md` in this skill, once. It has the foods Yashas usually eats.
 2. Take the amounts from the words. Where they give none, assume a usual home portion. Count the oil

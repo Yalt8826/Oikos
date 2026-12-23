@@ -5,7 +5,7 @@
 #   deploy/agents update            the newest skill, for every agent that has it
 #   deploy/agents cut-off noesis    its key stops working at once
 #   deploy/agents list              the keys: when made, last used, revoked
-#   deploy/agents meals hygeia      it estimates meals: looks every 5 minutes if one waits
+#   deploy/agents meals             a meal saved in the app starts Hygeia, who estimates it
 #
 # Hermes' own sync carries the skill from olympus to athena. Keys never travel that way.
 set -euo pipefail
@@ -44,23 +44,12 @@ case "${1:-}" in
         python3 deploy/agent_env.py "$2" --remove
         ;;
     meals)
-        agent "${2:-}"
-        # The job is made once. After that only its script and its words are brought up to date.
-        ssh "$host" bash -s -- "$2" "$release" <<'THERE'
-set -euo pipefail
-export PATH=$HOME/.local/bin:$PATH
-from=$HOME/$2/agents/hygeia
-mkdir -p "$HOME/.hermes/profiles/$1/scripts"
-install -m 600 "$from/oikos_meals.py" "$HOME/.hermes/profiles/$1/scripts/oikos_meals.py"
-prompt=$(cat "$from/meals_prompt.md")
-if hermes -p "$1" cron list --all 2>/dev/null | grep -q oikos-meals; then
-    hermes -p "$1" cron edit oikos-meals --prompt "$prompt"
-else
-    # Nothing is sent to a chat: the numbers land in the app, and so does "No answer".
-    hermes -p "$1" cron create 'every 5m' "$prompt" --name oikos-meals --skill oikos \
-        --script oikos_meals.py --deliver local --failure-deliver local --catch-up off
-fi
-THERE
+        # From now on a meal saved in the app starts Hygeia at once. Also brings the units up to date.
+        ssh "$host" "set -e; units=.config/systemd/user
+            install -m 644 $release/deploy/oikos-meals.path $release/deploy/oikos-meals.service \$units/
+            systemctl --user daemon-reload
+            systemctl --user enable --quiet --now oikos-meals.path
+            systemctl --user restart oikos-meals.path && systemctl --user is-active oikos-meals.path"
         ;;
     list) ssh "$host" "$release/deploy/admin keys" ;;
     *) sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;

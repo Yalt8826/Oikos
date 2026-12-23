@@ -25,8 +25,10 @@ without a service unit dies quietly (6–18 Nov), and a database on NFS is a ris
    copy on olympus (`deploy/agents`); the Hermes sync carries them to athena.
 6. **Rules in the skill:** read before writing, never guess an id, ask before changing or deleting
    something the user wrote.
-7. **Hygeia is woken only when there is work.** A Hermes job runs a script every 5 minutes; when no
-   meal waits it prints `{"wakeAgent": false}` and no model is called.
+7. **Hygeia is woken the moment a meal is saved.** The server makes a file, systemd sees it and starts
+   Hygeia once (`hermes -z`) for all that waits. OIKOS knows nothing about Hermes, Hermes' own setup is
+   untouched, and no model is called without a meal. First planned as a check every 5 minutes; Yashas
+   asked for no waiting (23 December 2026).
 
 ## Decision: change history
 8. Every write stores the row as it was before, who changed it and when, in one `change` table,

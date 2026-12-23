@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { dayOf, type Day } from './street/days'
+import { justAsked } from './street/meals'
 import type { Change } from './street/ops'
 import { askServer, askServerFile } from './street/server'
 import { deviceStorage } from './street/storage'
@@ -31,9 +32,9 @@ export function useKeepingUp() {
     const sync = () => {
       if (document.visibilityState === 'visible' && store.view.phase === 'ready') void store.sync()
     }
-    // An estimate should land while its meal is being looked at.
-    const waiting = () => store.view.street.meals.some(({ kcal }) => kcal === null)
-    const timer = window.setInterval(() => waiting() && sync(), 60_000)
+    // An estimate takes a minute or so, and should land while its meal is being looked at.
+    const soon = () => store.view.street.meals.some((meal) => meal.kcal === null && justAsked(meal, Date.now()))
+    const timer = window.setInterval(() => soon() && sync(), 10_000)
     window.addEventListener('online', sync)
     document.addEventListener('visibilitychange', sync)
     return () => {

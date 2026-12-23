@@ -25,7 +25,6 @@ KINDS = {  # what /api/state calls them, their name in words, and where they are
     "meals": ("meal", "/meals"),
     "quotes": ("quote", "/quotes"),
 }
-LATE = timedelta(hours=2)  # after this the app offers to type the numbers in
 TRIES = 3
 
 
@@ -275,19 +274,12 @@ def _meal_line(data: Data, meal: dict) -> str:
 
 
 def show_waiting(_: argparse.Namespace) -> None:
-    """For the scheduled check: the last line decides whether the agent is started at all. A meal
-    nobody could estimate in two hours is left to Yashas, who can ask again."""
     data = Data()
-    since = datetime.now(UTC) - LATE
-    waiting = [
-        meal
-        for meal in data.state["meals"]
-        if meal["counted_by"] is None and datetime.fromisoformat(meal["asked_at"]) > since
-    ]
+    waiting = [meal for meal in data.state["meals"] if meal["counted_by"] is None]
     for meal in waiting:
         print(_meal_line(data, meal))
     if not waiting:
-        print(json.dumps({"wakeAgent": False}))
+        print("No meal waits for an estimate.")
 
 
 def show_tasks(_: argparse.Namespace) -> None:

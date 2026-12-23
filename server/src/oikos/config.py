@@ -38,6 +38,11 @@ class Settings:
         return self.data_dir.parent / "photos"
 
     @property
+    def meal_flag(self) -> Path:
+        """Made when a meal waits for an estimate. On olympus systemd starts Hygeia when it does."""
+        return self.data_dir.parent / "wake" / "meal"
+
+    @property
     def app_dir(self) -> Path:
         """The phone app to download, put here by deploy/app --publish."""
         return self.data_dir.parent / "app"

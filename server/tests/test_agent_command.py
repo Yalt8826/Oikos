@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -79,11 +79,9 @@ def run(
 
 
 class _Clock(datetime):
-    time_is = NOW
-
     @classmethod
     def now(cls, tz=None):
-        return cls.time_is.astimezone(tz)
+        return NOW.astimezone(tz)
 
 
 def id_of(shown: str, name: str) -> str:
@@ -200,11 +198,10 @@ def test_a_meal_is_logged_and_estimated(run: Run) -> None:
     assert logged.startswith("Logged the meal “2 rotis, dal”.")
     shown = run("waiting")
     assert "- 13:10 | 2 rotis, dal | waiting for an estimate" in shown
-    assert "wakeAgent" not in shown
     meal = id_of(shown, "dal")
     counted = run("estimate", meal, *FOOD, "--basis", "1 cup dal")
     assert counted.startswith("Estimated 410 kcal for “2 rotis, dal”.")
-    assert run("waiting") == '{"wakeAgent": false}\n'
+    assert run("waiting") == "No meal waits for an estimate.\n"
     today = run("today")
     assert "Meals, 410 kcal and 18 g protein\n" in today
     line = "estimated 410 kcal, 18 g protein, 66 g carbs, 5 g fat | 1 cup dal | by noesis"
@@ -213,14 +210,6 @@ def test_a_meal_is_logged_and_estimated(run: Run) -> None:
     run("estimate", meal, *FOOD, "--basis", "asked to correct it", "--replace")
     run("edit-meal", meal, "3 rotis, dal")
     assert "0 kcal and 0 g protein, 1 waiting for an estimate" in run("today")
-
-
-def test_a_meal_nobody_could_estimate_stops_waking_the_agent(
-    run: Run, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    run("log-meal", "Curd")
-    monkeypatch.setattr(_Clock, "time_is", NOW + timedelta(hours=2, minutes=1))
-    assert run("waiting") == '{"wakeAgent": false}\n'
 
 
 def test_a_meals_photo(run: Run, server: str, data: sqlite3.Connection, tmp_path: Path) -> None:
@@ -246,28 +235,47 @@ def test_a_meals_photo(run: Run, server: str, data: sqlite3.Connection, tmp_path
     assert "has no photo" in run("meal-photo", id_of(run("waiting"), "Curd"), fails=True)
 
 
-def test_the_scheduled_check(server: str, data: sqlite3.Connection, tmp_path: Path) -> None:
-    """As Hermes runs it: from the profile's scripts folder, without the keys in its environment."""
-    skill = tmp_path / "skills" / "productivity" / "oikos" / "scripts"
+def test_hygeia_is_started_once_for_all_that_waits(
+    server: str, data: sqlite3.Connection, tmp_path: Path
+) -> None:
+    """As systemd runs it, with a Hermes that estimates everything there is."""
+    profile, tools = tmp_path / "hygeia", tmp_path / "bin"
+    skill = profile / "skills" / "productivity" / "oikos" / "scripts"
     skill.mkdir(parents=True)
+    tools.mkdir()
     shutil.copy(SCRIPT, skill)
-    (tmp_path / "scripts").mkdir()
-    check = shutil.copy(SCRIPT.parents[2] / "hygeia" / "oikos_meals.py", tmp_path / "scripts")
     key = agent_keys.add_key(data, "hygeia", NOW)
+    (profile / ".env").write_text(f"OTHER=1\nOIKOS_URL={server}\nOIKOS_KEY={key}\n")
+    (tools / "hermes").write_text(
+        f"""#!/bin/sh
+echo "$1 $2 $3" >> {tmp_path}/started
+export OIKOS_URL={server} OIKOS_KEY={key}
+oikos="{sys.executable} {skill}/oikos.py"
+for id in $($oikos waiting | grep '^- ' | sed 's/.* //'); do
+    $oikos estimate $id --kcal 100 --protein 5 --carbs 9 --fat 3 --basis usual
+done
+"""
+    )
+    (tools / "hermes").chmod(0o700)
+    runner = SCRIPT.parents[2] / "hygeia" / "estimate_meals.py"
 
-    def looks(address: str) -> str:
-        (tmp_path / ".env").write_text(f"OTHER=1\nOIKOS_URL={address}\nOIKOS_KEY={key}\n")
-        done = subprocess.run(  # noqa: S603
-            [sys.executable, check], capture_output=True, text=True, env={}, check=True
+    def start() -> list[str]:
+        subprocess.run(  # noqa: S603
+            [sys.executable, "-I", runner, profile],
+            env={"PATH": f"{tools}:/usr/bin:/bin"},
+            check=True,
         )
-        return done.stdout.splitlines()[-1]
+        started = tmp_path / "started"
+        return started.read_text().splitlines() if started.exists() else []
 
-    assert looks(server) == '{"wakeAgent": false}'
-    with write(data, "human", datetime.now(UTC)) as w:
-        meal = {"id": "meal-now", "day": "2026-12-23", "text": "Idli", "eaten_at": w.now}
-        meals.add_meal(w, meal, None, tmp_path)
-    assert "Idli" in looks(server)
-    assert looks("http://127.0.0.1:9") == '{"wakeAgent": false}'  # nobody there
+    assert start() == []  # nothing waits, so no model is called
+    with write(data, "human", NOW) as w:
+        for name in ("Idli", "Sambar"):
+            meal = {"id": f"meal-{name}", "day": "2026-12-23", "text": name, "eaten_at": w.now}
+            meals.add_meal(w, meal, None, tmp_path)
+    assert start() == ["-p hygeia -z"]
+    counted = rows(data, "select kcal, counted_by from meal")
+    assert counted == [{"kcal": 100, "counted_by": "agent:hygeia"}] * 2
 
 
 def test_ids_are_never_guessed(run: Run, data: sqlite3.Connection) -> None:

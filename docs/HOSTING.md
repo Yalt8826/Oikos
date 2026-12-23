@@ -79,17 +79,18 @@ both machines. The key is never shown. It makes a new key each time; the one bef
 | | |
 |---|---|
 | Skill | `~/.hermes/profiles/<agent>/skills/productivity/oikos` on olympus, copied from the live release |
-| Hygeia's check | `scripts/oikos_meals.py` in that profile, and the scheduled job `oikos-meals` in Hermes |
+| Hygeia's wake-up | `oikos-meals.path` and `oikos-meals.service` in `~/.config/systemd/user` |
 | Key | `OIKOS_URL` and `OIKOS_KEY` in `~/.hermes/profiles/<agent>/.env`, on olympus and athena |
 
 `deploy/agents update` after a deploy that changed the skill, `deploy/agents cut-off noesis` to stop one
 at once, `deploy/agents list` to see when each key was last used. Hermes reads an agent's `.env` at every
 turn, so no restart is needed. A chat that was already open may not know a new skill.
 
-**Estimating meals.** `deploy/agents meals hygeia` makes the scheduled job, or brings it up to date.
-Every 5 minutes its script asks OIKOS whether a meal waits. Only then is Hygeia started; otherwise no
-model is called. A meal nobody estimated within 2 hours is left alone until "Ask again". What the job
-said is in `hermes -p hygeia cron runs`; it writes to no chat.
+**Estimating meals.** `deploy/agents meals` sets this up on olympus. A meal saved in the app, or "Ask
+again", makes the file `~/oikos/wake/meal`. systemd sees it at once (`oikos-meals.path`) and starts Hygeia
+a single time for all that waits (`oikos-meals.service`). Nothing runs on a timer, no model is called
+without a meal, and nothing is written to a chat. What Hygeia said: `journalctl --user -u oikos-meals`.
+To switch it off: `systemctl --user disable --now oikos-meals.path`.
 
 ## The phone app
 `deploy/app --install` builds, signs and installs it over USB. `deploy/app --publish` puts it in

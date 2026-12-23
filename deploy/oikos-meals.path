@@ -1,0 +1,9 @@
+# Installed on olympus as ~/.config/systemd/user/oikos-meals.path by deploy/agents meals.
+[Unit]
+Description=A meal in OIKOS waits for an estimate
+
+[Path]
+PathExists=%h/oikos/wake/meal
+
+[Install]
+WantedBy=default.target

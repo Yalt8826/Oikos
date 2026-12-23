@@ -84,6 +84,30 @@ def test_asking_again_starts_the_wait_anew(http: TestClient) -> None:
     assert said == ["Asked again about “Dal, 2 rotis”", "Logged the meal “Dal, 2 rotis”"]
 
 
+def test_an_estimate_is_asked_for_the_moment_a_meal_is_saved(
+    http: TestClient, settings: Settings, hygeia: dict
+) -> None:
+    def asked() -> bool:
+        there = settings.meal_flag.exists()
+        settings.meal_flag.unlink(missing_ok=True)
+        return there
+
+    log(http)
+    assert asked()
+    count(http, who=hygeia)
+    assert not asked()
+    http.patch("/api/meals/meal-lunch", json={"text": "Dal, 3 rotis"})
+    assert asked()
+    http.post("/api/meals/meal-lunch/ask")
+    assert asked()
+    count(http, 500)
+    http.patch("/api/meals/meal-lunch", json={"text": "Dal, 4 rotis"})
+    assert not asked()  # typed in by hand, so it needs none
+    body = {"id": "meal-tea", "day": WEDNESDAY, "eaten_at": f"{WEDNESDAY}T07:40:00Z", "text": "Tea"}
+    http.post("/api/meals", json=body, **hygeia)
+    assert not asked()  # who logs it for someone estimates it too
+
+
 def test_a_photo_is_kept_beside_the_data_and_only_shown_to_who_may_see_it(
     http: TestClient, settings: Settings, hygeia: dict
 ) -> None:

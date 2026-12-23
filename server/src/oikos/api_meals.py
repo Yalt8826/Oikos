@@ -1,20 +1,23 @@
 """/api/meals."""
 
+import logging
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import Field, StringConstraints
 
 from . import meals
 from .api_sessions import Moment
 from .api_street import Body, Id, Today, Write, not_ahead
-from .db import row_at
+from .db import Row, row_at
 from .request import Actor, Db
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 
 Eaten = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 Basis = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
@@ -52,15 +55,38 @@ def photo_dir(request: Request) -> Path:
 Photos = Annotated[Path, Depends(photo_dir)]
 
 
+def waker(request: Request, tasks: BackgroundTasks, actor: Actor) -> Callable[[Row], Row]:
+    """Asks for an estimate of a meal that needs one, as soon as it is saved. An agent that logs a
+    meal for someone estimates it as well, so that wakes nobody."""
+
+    def wake(meal: Row) -> Row:
+        if meal["counted_by"] is None and actor == "human":
+            tasks.add_task(_leave_flag, request.app.state.settings.meal_flag)
+        return meal
+
+    return wake
+
+
+def _leave_flag(flag: Path) -> None:
+    try:
+        flag.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        flag.touch()
+    except OSError:
+        log.exception("Nobody could be asked for an estimate")  # the meal itself is saved
+
+
+Wake = Annotated[Callable[[Row], Row], Depends(waker)]
+
+
 @router.post("/meals")
-def add_meal(body: NewMeal, today: Today, w: Write, photos: Photos) -> dict[str, Any]:
+def add_meal(body: NewMeal, today: Today, w: Write, photos: Photos, wake: Wake) -> dict[str, Any]:
     values = {**body.model_dump(exclude={"photo"}), "day": not_ahead(body.day, today)}
-    return meals.add_meal(w, values, body.photo, photos)
+    return wake(meals.add_meal(w, values, body.photo, photos))
 
 
 @router.patch("/meals/{meal_id}")
-def edit_meal(meal_id: str, body: MealEdit, w: Write) -> dict[str, Any]:
-    return meals.edit_meal(w, meal_id, body.text)
+def edit_meal(meal_id: str, body: MealEdit, w: Write, wake: Wake) -> dict[str, Any]:
+    return wake(meals.edit_meal(w, meal_id, body.text))
 
 
 @router.put("/meals/{meal_id}/count")
@@ -69,8 +95,8 @@ def count_meal(meal_id: str, body: Count, w: Write) -> dict[str, Any]:
 
 
 @router.post("/meals/{meal_id}/ask")
-def ask_again(meal_id: str, w: Write) -> dict[str, Any]:
-    return meals.ask_again(w, meal_id)
+def ask_again(meal_id: str, w: Write, wake: Wake) -> dict[str, Any]:
+    return wake(meals.ask_again(w, meal_id))
 
 
 @router.delete("/meals/{meal_id}")
