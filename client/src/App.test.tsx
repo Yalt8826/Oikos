@@ -207,7 +207,8 @@ test('a new session: its own page, seen on Today, and on top of the list once st
   })
   fireEvent.click(await button('Stop and save'))
   expect(location.pathname).toBe('/task/task-read/sessions')
-  expect(await screen.findByText('18:10 to 18:52')).toBeTruthy()
+  expect(await screen.findByText('Today, 18:10')).toBeTruthy()
+  expect(screen.getByText('Ended 18:52')).toBeTruthy()
   expect(await screen.findByText('Chapter 5')).toBeTruthy()
   await waitFor(() =>
     expect(street.sessions).toMatchObject([{ task_id: 'task-read', day: WEDNESDAY, note: 'Chapter 5' }]),
@@ -301,7 +302,7 @@ test('Notes: written ones and those of sessions, in one list', async () => {
   await start()
   await openReading()
   fireEvent.click(await screen.findByRole('tab', { name: /^Notes/ }))
-  expect(await screen.findByText('Yesterday, session of 55 min')).toBeTruthy()
+  expect(await screen.findByText('Yesterday, 10:30. Session of 55 min')).toBeTruthy()
   fireEvent.click(await button(/^New note/))
   const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
   fireEvent.change(sheet.getByLabelText('Note'), { target: { value: 'Library copy ' } })

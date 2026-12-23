@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { store } from '../app'
 import { Field, SheetActions, Writing } from '../parts/Form'
-import { dayTitle, timesOf } from '../screens/words'
+import { startOf, timeOf } from '../screens/words'
 import type { Day } from '../street/days'
 import type { Session, SessionChange } from '../street/ops'
 import { secondsOf, stamp } from '../street/sessions'
@@ -36,7 +36,8 @@ export function SessionSheet({ session, about, today, onClose, onDelete }: Props
     >
       <h2>Edit session</h2>
       <p className="hint">
-        {dayTitle(session.day, today)}, {timesOf(session)}
+        {startOf(session, today)}
+        {session.ended_at && `. Ended ${timeOf(session.ended_at)}`}
       </p>
       <Field
         label="Minutes"

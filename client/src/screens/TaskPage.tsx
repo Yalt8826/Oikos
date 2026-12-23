@@ -19,7 +19,7 @@ import {
 import type { View } from '../street/store'
 import { allTasks, dayFrom, tasksLater, tasksToday } from '../street/views'
 import { tickTask } from '../timer'
-import { agentName, dayTitle, laterLine, lostLine, taskLine, timeOf, timesOf } from './words'
+import { agentName, dayTitle, laterLine, lostLine, startOf, taskLine, timeOf } from './words'
 import './TaskPage.css'
 
 type Tab = 'sessions' | 'notes'
@@ -185,11 +185,11 @@ function SessionRow({ session, today, onOpen }: { session: Session; today: Day; 
   return (
     <button type="button" onClick={onOpen} data-running={running}>
       <span className="when">
-        <strong>{running ? 'Running now' : dayTitle(session.day, today)}</strong>
+        <strong>{running ? 'Running now' : startOf(session, today)}</strong>
         <span className="meta">
           <By
             name={agentName(session.actor)}
-            after={running ? `Started ${timeOf(session.started_at)}` : timesOf(session)}
+            after={session.ended_at === null ? `Started ${timeOf(session.started_at)}` : `Ended ${timeOf(session.ended_at)}`}
           />
         </span>
       </span>
@@ -222,7 +222,7 @@ function Notes({ written, today, onNote, onSession }: NotesProps) {
                   name={'note' in item ? agentName(item.note.actor) : ''}
                   after={
                     session
-                      ? `${dayTitle(session.day, today)}, ${running ? 'this session' : `session of ${spell(secondsOf(session, 0))}`}`
+                      ? `${startOf(session, today)}. ${running ? 'This session' : `Session of ${spell(secondsOf(session, 0))}`}`
                       : `${dayTitle(dayOf(new Date(item.at)), today)}, ${timeOf(item.at)}`
                   }
                 />

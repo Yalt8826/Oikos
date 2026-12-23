@@ -42,9 +42,9 @@ export const joinLines = (...parts: string[]) => parts.filter(Boolean).join('. '
 /** '18:10' */
 export const timeOf = (at: Date | string) => clock.format(new Date(at))
 
-/** '16:40 to 17:25' */
-export const timesOf = ({ started_at, ended_at }: Pick<Session, 'started_at' | 'ended_at'>) =>
-  `${timeOf(started_at)} to ${ended_at === null ? 'now' : timeOf(ended_at)}`
+/** When a session was started: 'Today, 16:40' */
+export const startOf = ({ day, started_at }: Pick<Session, 'day' | 'started_at'>, today: Day) =>
+  `${dayTitle(day, today)}, ${timeOf(started_at)}`
 
 /** 'Today', 'Yesterday', 'Monday', '12 December' */
 export const dayTitle = (day: Day, today: Day) => (day === today ? 'Today' : capital(dayFrom(day, today)))
