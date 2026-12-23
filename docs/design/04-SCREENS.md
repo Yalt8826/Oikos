@@ -78,8 +78,8 @@ the streak line.
 
 ### 7. Settings
 **Purpose:** the quotes for Today, and signing out.
-**Worst moment:** a list of twenty quotes to type in → the sheet stays open after each one, with the
-keyboard up, and says how many were added.
+**Worst moment:** a quote heard somewhere, to be kept before it is forgotten → the round button opens
+the sheet with the keyboard up; Add quote saves and closes it.
 **Structure:** header → Quotes, newest first, "Add a quote" → Sign out, which warns only when
 something unsaved would be lost.
 **Not on this screen:** theme, notifications, account.

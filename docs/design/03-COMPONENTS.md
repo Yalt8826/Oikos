@@ -68,8 +68,9 @@ The session's note saves itself a second after the last letter. A session row: d
 long, its note.
 
 ## Quote
-Centered under the band on Today: the title face at 19px, who said it in the typewriter face. No
-box and no icon; it is text to read, not something to tap.
+Centered under the band on Today: the title face at 19px, who said it in the typewriter face. Around
+it a 1.5px frame in the four colours, gold to blue from left to right like the band. It is text to
+read, not something to tap.
 
 ## Round button (the only navigation on the phone)
 60px, bottom center, in the page's colour (ivory on home), a black line icon that says what a tap
@@ -98,7 +99,7 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | Edit session | a session on the task page | minutes, note; for a timer that was left running |
 | Edit note | a note on the task page | the text |
-| Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty). Stays open after adding, for the next one |
+| Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty) |
 | New habit | "New habit" | name, times a week 1–7, I tick it / A task does |
 
 Notes, meals and habits are changed the same way: tap the name and its sheet opens filled in, with
