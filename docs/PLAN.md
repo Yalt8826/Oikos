@@ -82,7 +82,7 @@ in ~2–3 weekends.
   a retry never saves twice. An item the server refuses is shown as "didn't save" with a Retry;
   it is never dropped silently.
 - **The day ends at 04:00**, local time. A tick at 01:30 belongs to the evening before. The phone
-  decides the day and sends it with the write.
+  decides the day and sends it with the write. After midnight Yashas can end it by hand (ADR-006).
 - The server restarts itself. The database is backed up nightly and before every deploy, and the
   backups are copied to athena. v1 was down for 12 days (6–18 Nov) before it was fixed.
 - The live app runs from `~/oikos` on olympus's own disk, not from NFS.
@@ -118,6 +118,7 @@ Sheets: capture · log a meal · new/edit task · edit session · edit note · q
 -- as built: server/src/oikos/migrations/. Tables not built yet are still a sketch.
 -- every table that is written to: actor human|agent:<name>, created_at, deleted_at (soft delete)
 -- day = the 04:00-to-04:00 day the client was in, sent with the write
+day_end(day, ended_at)                                           -- ended by hand after midnight, never undone
 task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
 subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
@@ -295,6 +296,9 @@ Chosen 2026-12-24: Today A, Habits B, Add task A. At Yashas's wish the habits sc
 down, and the button also logs a meal or writes a note. How it works: ADR-005.
 Built and live 2026-12-24 as `v1.1-beta1`. On an emulator with Google's home screen everything under "Done when" passed.
 Still to try on the Nothing phone, above all the sideways scrolling, which depends on the home screen app.
+Added at Yashas's wish on 2026-12-24, after a first night with the widgets: starting the next day by hand after
+midnight, in the app and from the Today widget (ADR-006), `v1.1-beta2`. It also keeps when work stopped. Sleep is tracked only
+once there is a watch.
 
 **Limits:** almost no animation, and changes made on the PC or by agents can take 15 to 30 minutes
 to show.
@@ -310,7 +314,7 @@ waits because it depends on Hygeia, the least reliable part of v1. Widgets come 
 ## Decided 2026-12-23
 - Design direction: **Almanac on black**, one colour for each page, dark-only (`design/README.md`).
   Chosen 2026-12-23 after using Lit windows, which v0.1 was built with.
-- Finishing a task ticks its habit · the day ends at 04:00 · streaks count against the weekly
+- Finishing a task ticks its habit · the day ends at 04:00, or by hand after midnight · streaks count against the weekly
   target · tomorrow lives at the bottom of Today · tasks are edited and deleted on their own screen.
 - Stack as in ADR-001, with the phone app as in ADR-003 · no reminders in v1 · Claude writes Hygeia's side of the estimates.
 - Signing password: generated in Phase 0, one copy in the vault and one on athena, because the vault

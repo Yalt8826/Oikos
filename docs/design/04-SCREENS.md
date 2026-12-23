@@ -29,6 +29,9 @@ newest) → tomorrow (its weekday as the heading, "Add for tomorrow") → "2 mor
 **What comes later** is on Tasks; the line at the end leads there, and is absent when nothing does.
 **A new version** of the app is offered in a card above the tally: "A new version is ready: v0.2"
 with Update, then Downloading, then Android's own question. If it fails: Try again.
+**After midnight** a card in the same place says "It's past midnight, and still Wednesday." with Start Thursday. Its
+sheet is the only one that asks before it acts, because this cannot be taken back: it says that the time is kept as
+when work stopped, which timer stops, how many tasks move on, and what is not ticked. At 04:00 the card is gone.
 **First day:** one line for tasks, and "Add your first habit" in a dashed box.
 **Not on this screen:** settings (their own page), months or stats (Habits has them), notes list.
 
@@ -103,7 +106,7 @@ the streak line.
 **Worst moment:** a quote heard somewhere, to be kept before it is forgotten → the action button opens
 the sheet with the keyboard up; Add quote saves and closes it.
 **Structure:** header → Quotes, newest first, "Add a quote" → Agents, one line that opens their page →
-on a PC its keys → Sign out, which warns only when
+Stopped working, the last seven days that were ended by hand and when, absent until there is one → on a PC its keys → Sign out, which warns only when
 something unsaved would be lost.
 **Not on this screen:** theme, notifications, account.
 

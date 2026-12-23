@@ -13,7 +13,8 @@ React screens can be used there.
   on older phones they are not offered.
 - **The app hands them a copy** of tasks, ticks, habits and subtasks after every change (`client/src/widgets.ts`),
   with the server's address and the login token. It is kept where only OIKOS can read it, and signing out empties it.
-- **The widgets work out the day themselves**, so they turn at 04:00 without the app and without a connection. The rules
+- **The widgets work out the day themselves**, so they turn at 04:00 without the app and without a connection, and at
+  midnight offer to start the next day (ADR-006). Both use an exact alarm: any other may come up to an hour late. The rules
   for lists and streaks therefore exist twice, in TypeScript and Java. `client/src/widgets.examples.json` has example
   days with what must be shown, and the tests of both sides are held to it.
 - **A tick is the app's own request** (ADR-001, safe to send twice), sent by the widget. Without a connection it

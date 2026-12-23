@@ -75,7 +75,8 @@ Nothing below 13px. All three are part of the app, so they work offline.
 - Counts: `1/4` in the tally, `1 of 4 done` in words; totals `1,650 kcal`, `96 g protein`
 - Durations: `55 min in 2 sessions`, `2 h 10 min`
 - Streaks: 7 a week `5 days running`; under 7 a week `2 of 4, 9 weeks running`
-- The date shown is the 04:00-to-04:00 day: at 01:30 on Thursday the title still says `Wednesday`
+- The date shown is the 04:00-to-04:00 day: at 01:30 on Thursday the title still says `Wednesday`,
+  unless Thursday was started by hand (ADR-006)
 
 ## Breakpoints
 - Under 600px: phone layout, full width

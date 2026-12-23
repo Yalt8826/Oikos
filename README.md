@@ -8,7 +8,8 @@ app and any browser use the same home server.
 - What is installed on olympus: [docs/HOSTING.md](docs/HOSTING.md)
 - Decisions: [stack](docs/adr/001-stack.md), [agents and hosting](docs/adr/002-agents-and-hosting.md),
   [phone app](docs/adr/003-phone-app.md), [PC app](docs/adr/004-pc-app.md),
-  [phone widgets](docs/adr/005-widgets.md)
+  [phone widgets](docs/adr/005-widgets.md),
+  [ending the day](docs/adr/006-ending-the-day.md)
 
 ## Work on it
 Needs [uv](https://docs.astral.sh/uv/), Node 24 or newer, and pnpm.

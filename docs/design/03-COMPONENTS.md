@@ -129,6 +129,7 @@ faces and tick boxes. A tick shows at once. Dashed and red mean the same as in t
 Pulled narrower than about three cells, Today and Habits become short lists; on Today what is still to do comes first.
 Instead of a list there may be one sentence and one button: "Nothing for today" with "2 tasks tomorrow" and Add a
 task, "No habits yet" and Add a habit, "Sign in to see your day" and Open OIKOS.
+After midnight Today's first row is "It's past midnight" and Start Thursday, which opens the app's sheet for it.
 
 ## Loading, empty, error
 loading: nothing (<300ms) · empty: one `text-quiet` sentence in the card ("No tasks today. Tap + to
