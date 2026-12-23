@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { store } from '../app'
+import { store, useWide } from '../app'
 import { Field, SheetActions, Writing } from '../parts/Form'
 import { Icon } from '../parts/Icon'
 import { asSource, shrink, usePhoto } from '../photos'
@@ -48,6 +48,8 @@ export function MealForm({ today, text: written = '', quiet, onLogged }: FormPro
   const [text, setText] = useState(written)
   const [photo, setPhoto] = useState<string | null>(null)
   const [trouble, setTrouble] = useState('')
+  const [over, setOver] = useState(false)
+  const wide = useWide()
   const ready = text.trim() !== ''
 
   const pick = async (files: FileList | null) => {
@@ -69,6 +71,17 @@ export function MealForm({ today, text: written = '', quiet, onLogged }: FormPro
         logMeal(text.trim(), today, photo)
         onLogged()
       }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes('Files')) return
+        event.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault()
+        setOver(false)
+        void pick(event.dataTransfer.files)
+      }}
     >
       <Writing
         label="What did you eat?"
@@ -81,21 +94,31 @@ export function MealForm({ today, text: written = '', quiet, onLogged }: FormPro
       {photo && <img className="meal-photo" src={asSource(photo)} alt="The photo of this meal" />}
       {photo && !ready && <p className="hint">A few words as well, so it can be counted.</p>}
       {trouble && <p className="hint">{trouble}</p>}
-      <div className="photo-buttons">
-        <label>
-          <Icon name="camera" />
-          {photo ? 'Another one' : 'Take a photo'}
-          <input type="file" accept="image/*" capture="environment" onChange={(e) => void pick(e.target.files)} />
-        </label>
+      <div className="photo-buttons" data-over={over}>
+        {wide ? (
+          <label>
+            <Icon name="camera" />
+            {photo ? 'Another one' : 'Choose a photo, or drop one here'}
+            <input type="file" accept="image/*" onChange={(e) => void pick(e.target.files)} />
+          </label>
+        ) : (
+          <label>
+            <Icon name="camera" />
+            {photo ? 'Another one' : 'Take a photo'}
+            <input type="file" accept="image/*" capture="environment" onChange={(e) => void pick(e.target.files)} />
+          </label>
+        )}
         {photo ? (
           <button type="button" className="outlined" onClick={() => setPhoto(null)}>
             Remove
           </button>
         ) : (
-          <label>
-            Choose one
-            <input type="file" accept="image/*" onChange={(e) => void pick(e.target.files)} />
-          </label>
+          !wide && (
+            <label>
+              Choose one
+              <input type="file" accept="image/*" onChange={(e) => void pick(e.target.files)} />
+            </label>
+          )
         )}
       </div>
       <SheetActions

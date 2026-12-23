@@ -689,3 +689,47 @@ test('on a PC a task has all its lists in view, with the timer above its session
   expect(await within(screen.getByRole('region', { name: 'Notes' })).findByText('Half of it')).toBeTruthy()
   await waitFor(() => expect(street.sessions).toMatchObject([{ subtask_id: 'step-6', note: 'Half of it' }]))
 })
+
+test("a PC's keys: places, capture, a session; in a field they are only letters", async () => {
+  wide = true
+  await start()
+  await readToday()
+  const press = (key: string, on: Element = document.body, held = {}) => fireEvent.keyDown(on, { key, ...held })
+  press('2')
+  expect(location.pathname).toBe('/tasks')
+  press('2', document.body, { ctrlKey: true }) // the browser's own
+  press('5')
+  expect(location.pathname).toBe('/notes')
+  const field = screen.getByRole('textbox', { name: 'Note' })
+  press('1', field)
+  expect(location.pathname).toBe('/notes')
+  type(field, 'Written with keys')
+  press('Enter', field, { ctrlKey: true })
+  expect(await button(/^Written with keys/)).toBeTruthy()
+
+  press('n')
+  const capture = within(screen.getByRole('dialog', { name: 'Capture' }))
+  press('3') // a window is open
+  expect(location.pathname).toBe('/notes')
+  type(capture.getByLabelText('What is it?'), 'A thought')
+  press('Enter', capture.getByLabelText('What is it?'), { ctrlKey: true })
+  expect(await screen.findByText('A thought', { selector: '.log *' })).toBeTruthy()
+
+  press('2')
+  fireEvent.click(await button('Open Read 30 pages'))
+  press(' ', await button('Edit')) // presses that button instead
+  expect(screen.queryByRole('timer')).toBeNull()
+  press(' ')
+  expect(await screen.findByRole('timer')).toBeTruthy()
+  press(' ')
+  expect(screen.queryByRole('timer')).toBeNull()
+  await waitFor(() => expect(street.sessions).toMatchObject([{ task_id: 'task-read' }]))
+})
+
+test('a window that stays open shows what changed elsewhere once it is looked at', async () => {
+  await start()
+  await readToday()
+  street = { ...street, done: [{ task_id: 'task-read', day: WEDNESDAY }] }
+  fireEvent.focus(window)
+  expect(await screen.findAllByRole('button', { name: 'Read 30 pages is done, tap to undo' })).toBeTruthy()
+})

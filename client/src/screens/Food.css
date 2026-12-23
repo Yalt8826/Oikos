@@ -138,6 +138,10 @@
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
+.photo-buttons[data-over='true'] label {
+  border-style: dashed;
+  border-color: var(--own);
+}
 .photo-buttons input {
   position: absolute;
   inset: 0;

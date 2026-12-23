@@ -79,3 +79,19 @@ button:disabled {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* For a mouse: a frame it is over gets brighter, and nothing else happens. */
+@media (hover: hover) {
+  :is(.outlined, .dashed, .capture, .newest-note, .to-agents, .photo-buttons label):not(:disabled):hover,
+  .choices .options button:not([aria-pressed='true']):hover,
+  .field :is(input, textarea, select):hover {
+    border-color: var(--text);
+  }
+  .tick:hover .tick-box:not([data-mark='stuck']) .frame,
+  .done-line button:hover .tick-box:not([data-mark='stuck']) .frame {
+    stroke: var(--text);
+  }
+  .places-bar button:not([aria-current]):hover {
+    border-color: var(--edge);
+  }
+}

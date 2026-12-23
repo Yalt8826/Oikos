@@ -100,7 +100,7 @@ the streak line.
 **Worst moment:** a quote heard somewhere, to be kept before it is forgotten → the action button opens
 the sheet with the keyboard up; Add quote saves and closes it.
 **Structure:** header → Quotes, newest first, "Add a quote" → Agents, one line that opens their page →
-Sign out, which warns only when
+on a PC its keys → Sign out, which warns only when
 something unsaved would be lost.
 **Not on this screen:** theme, notifications, account.
 
@@ -155,8 +155,13 @@ third goes under the first.
 - **The action button** is there on Today, Tasks and Habits and always means Capture; holding it does
   nothing. The other pages have their own box or buttons.
 - **Sheets** open as a window in the middle of the screen, 520px wide.
-- **Keys:** `N` capture · `1`–`6` places · `Space` new session, or stop · `Esc` close ·
-  `Ctrl+Enter` save. Never while a text field has focus, except `Esc` and `Ctrl+Enter`.
+- **Keys:** `N` capture · `1`–`6` places · `Space` new session, or stop, on a task · `Esc` close, or leave
+  a field · `Ctrl+Enter` presses the main button of what is being written; in Capture that is Note. Never
+  while a text field has focus, except `Esc` and `Ctrl+Enter`. Settings lists them. They work in a narrow
+  window too.
+- **A photo** can be dropped on Log a meal, whose frame turns to dashes in clay. Dropped anywhere else,
+  nothing happens.
+- **It keeps up by itself:** once a minute, and whenever its window is chosen again.
 - Every target keeps its 44px; hover only brightens a frame, it never reveals anything.
 
 ---

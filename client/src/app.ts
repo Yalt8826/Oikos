@@ -44,10 +44,15 @@ export function useKeepingUp() {
     // An estimate takes a minute or so, and should land while its meal is being looked at.
     const soon = () => store.view.street.meals.some((meal) => meal.kcal === null && justAsked(meal, Date.now()))
     const timer = window.setInterval(() => soon() && sync(), 10_000)
+    // The phone is opened when it is needed. A PC may have this in view all day, beside other windows.
+    const often = onPhone ? undefined : window.setInterval(sync, 60_000)
+    if (!onPhone) window.addEventListener('focus', sync)
     window.addEventListener('online', sync)
     document.addEventListener('visibilitychange', sync)
     return () => {
       window.clearInterval(timer)
+      window.clearInterval(often)
+      window.removeEventListener('focus', sync)
       window.removeEventListener('online', sync)
       document.removeEventListener('visibilitychange', sync)
     }

@@ -12,6 +12,7 @@ import {
   type Part,
   type Place,
 } from './app'
+import { useKeys, useNoStrayDrops } from './keys'
 import { ActionButton } from './parts/ActionButton'
 import { Elapsed } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
@@ -46,7 +47,7 @@ import { runningSession } from './street/sessions'
 import { UNDO_MS } from './street/store'
 import { subtasksOf } from './street/subtasks'
 import { habitsLine, tasksLine, tasksToday } from './street/views'
-import { startTimer, tickHabit } from './timer'
+import { startTimer, stopTimer, tickHabit } from './timer'
 import { logMeal, savePage, saveTaskNote } from './writing'
 import './App.css'
 
@@ -157,6 +158,18 @@ function Street() {
     remove({ do: 'delete-session', id: session.id }, 'the session')
   }
   const capture = () => show({ sheet: 'capture' })
+  /** The timer of the page that is open: on a step's page only its own. */
+  const timer = running && (!subtask || running.subtask_id === subtask.id) ? running : undefined
+  const startOrStop = (of: Task) => {
+    if (!timer) return newSession(of)
+    stopTimer(timer, of.subject)
+    goTo(of.id, 'sessions', subtask)
+  }
+  useNoStrayDrops()
+  useKeys(
+    { onCapture: capture, onPlace: (to) => go({ place: to }), onSpace: task && (() => startOrStop(task)) },
+    open,
+  )
 
   const action = actionButton()
   function actionButton() {
@@ -175,9 +188,8 @@ function Street() {
       const onTap = () => newNote(task)
       return { of: 'tasks' as const, label: 'New note', icon: 'write' as const, tag: 'New note', onTap }
     }
-    // On a step's own page, only its own timer: a new session there is for that step.
-    if (task && running && (!subtask || running.subtask_id === subtask.id)) {
-      const tag = <Elapsed since={running.started_at} />
+    if (task && timer) {
+      const tag = <Elapsed since={timer.started_at} />
       const onTap = () => goTo(task.id, 'now', subtask)
       return { of: 'tasks' as const, label: 'Open the running session', icon: 'play' as const, tag, onTap }
     }

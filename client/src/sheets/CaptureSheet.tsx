@@ -18,13 +18,19 @@ type Props = {
 export function CaptureSheet({ onNote, onTask, onMeal, onPhoto, onClose }: Props) {
   const [text, setText] = useState('')
   const said = text.trim()
-  const kinds: { of: Owner; icon: IconName; label: string; longest: number; onChoose: (text: string) => void }[] = [
+  type Kind = { of: Owner; icon: IconName; label: string; longest: number; onChoose?: (text: string) => void }
+  const kinds: Kind[] = [
     { of: 'tasks', icon: 'tasks', label: 'Task', longest: 200, onChoose: onTask },
     { of: 'food', icon: 'food', label: 'Meal', longest: 1000, onChoose: onMeal },
-    { of: 'notes', icon: 'notes', label: 'Note', longest: 10_000, onChoose: onNote },
+    { of: 'notes', icon: 'notes', label: 'Note', longest: 10_000 }, // the form's own: Ctrl+Enter
   ]
   return (
-    <div>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (said) onNote(said)
+      }}
+    >
       <h2>Capture</h2>
       <Writing
         label="What is it?"
@@ -39,10 +45,10 @@ export function CaptureSheet({ onNote, onTask, onMeal, onPhoto, onClose }: Props
         {kinds.map(({ of, icon, label, longest, onChoose }) => (
           <button
             key={label}
-            type="button"
+            type={onChoose ? 'button' : 'submit'}
             className={`of-${of}`}
             disabled={!said || said.length > longest}
-            onClick={() => onChoose(said)}
+            onClick={onChoose && (() => onChoose(said))}
           >
             <Icon name={icon} size={22} />
             {label}
@@ -58,6 +64,6 @@ export function CaptureSheet({ onNote, onTask, onMeal, onPhoto, onClose }: Props
           Close
         </button>
       </div>
-    </div>
+    </form>
   )
 }

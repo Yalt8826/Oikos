@@ -21,6 +21,7 @@ const SHAPES = {
     'M5 4c2 1.5 4 2 7 2s5-.5 7-2v10a7 7 0 0 1-14 0zM9 9.2a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 0 0 0-3.8zM15 9.2a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 0 0 0-3.8zM12 14v2.2',
   settings:
     'M4 8h9M19 8h1M4 16h1M11 16h9M16 5a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM8 13a3 3 0 1 0 0 6a3 3 0 0 0 0-6z',
+  keys: 'M3 6.5h18v11H3zM7 10.5h.01M11 10.5h.01M15 10.5h.01M8 14h8',
   out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
 } as const
 export type IconName = keyof typeof SHAPES

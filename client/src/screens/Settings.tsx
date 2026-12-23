@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { store } from '../app'
+import { NAMES, onPhone, PLACES, store } from '../app'
 import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
 import { Icon } from '../parts/Icon'
@@ -12,6 +12,14 @@ import { lostLine } from './words'
 import './Settings.css'
 
 type Props = { view: View; onQuote: (quote?: Quote) => void; onAgents: () => void }
+
+const KEYS: [string[], string][] = [
+  [['N'], 'Capture, from any page'],
+  [['1', '…', String(PLACES.length)], PLACES.map((place) => NAMES[place]).join(', ')],
+  [['Space'], 'Start or stop a session, on the page of a task'],
+  [['Ctrl', 'Enter'], 'Save what you are writing. In Capture: as a note'],
+  [['Esc'], 'Close a window, or leave a field'],
+]
 
 export function Settings({ view, onQuote, onAgents }: Props) {
   const { queue, lostSince, street } = view
@@ -43,6 +51,22 @@ export function Settings({ view, onQuote, onAgents }: Props) {
           <Section of="home" icon="agents" title="Agents" note="The last two weeks">
             <ToAgents changes={street.changes} onOpen={onAgents} />
           </Section>
+          {!onPhone && (
+            <Section of="home" icon="keys" title="Keys">
+              <dl className="card keys">
+                {KEYS.map(([keys, what]) => (
+                  <div key={what}>
+                    <dt>
+                      {keys.map((key) => (
+                        <kbd key={key}>{key}</kbd>
+                      ))}
+                    </dt>
+                    <dd>{what}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          )}
           <SignOut unsaved={queue.length} />
         </>
       </Columns>
