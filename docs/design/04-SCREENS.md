@@ -161,7 +161,7 @@ third goes under the first.
   window too.
 - **A photo** can be dropped on Log a meal, whose frame turns to dashes in clay. Dropped anywhere else,
   nothing happens.
-- **It keeps up by itself:** once a minute, and whenever its window is chosen again.
+- **It keeps up by itself:** what changes on the phone, or by an agent, shows within a second or two.
 - Every target keeps its 44px; hover only brightens a frame, it never reveals anything.
 
 ---

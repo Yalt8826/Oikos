@@ -95,7 +95,11 @@ beforeEach(async () => {
   localStorage.clear()
   const { IDBFactory } = await import('fake-indexeddb')
   vi.stubGlobal('indexedDB', new IDBFactory())
-  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => Promise.resolve(answer(url, init)))
+  // Asked for news, the server says nothing until there is some.
+  const silence = new Promise<Response>(() => undefined)
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    url.includes('/changes/last') ? silence : Promise.resolve(answer(url, init)),
+  )
   vi.stubGlobal('scrollTo', () => undefined)
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })

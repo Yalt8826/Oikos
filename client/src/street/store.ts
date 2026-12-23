@@ -4,6 +4,8 @@ import type { Kept, Queued, Storage } from './storage'
 
 /** How long a delete waits before it is sent, so "Undo" only has to drop it. */
 export const UNDO_MS = 8_000
+/** How long after a failed question for news the next one is asked. */
+export const ASK_AGAIN_MS = 5_000
 const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000]
 
 export type View = {
@@ -21,6 +23,8 @@ type Options = {
   storage: Storage
   ask: Ask
   askFile?: AskFile
+  /** Asks for news. The server takes its time to answer, so this has more patience than `ask`. */
+  askNews?: Ask
   /** The phone app keeps a token. A browser has a cookie, so there is none to keep. */
   keep: 'token' | 'cookie'
   now?: () => number
@@ -142,6 +146,28 @@ export class Store {
   sync(): Promise<void> {
     this.wanted = true
     return (this.syncing ??= this.syncWhileWanted())
+  }
+
+  /**
+   * Fetches as soon as something changes on the server: from another device, or by an agent. Each
+   * question stays open there until there is news, or for a few seconds.
+   */
+  async follow(until: AbortSignal) {
+    const askNews = this.options.askNews ?? this.options.ask
+    let last: number | null = null
+    while (!until.aborted) {
+      try {
+        const path = last === null ? '/changes/last' : `/changes/last?after=${last}`
+        const news = (await askNews('GET', path, this.kept.token)) as { last: number }
+        if (until.aborted) return
+        if (news.last === last) continue
+        last = news.last
+        await this.sync()
+      } catch {
+        last = null // what happened meanwhile is not known, so the next answer fetches
+        await new Promise((go) => setTimeout(go, ASK_AGAIN_MS))
+      }
+    }
   }
 
   private async syncWhileWanted() {

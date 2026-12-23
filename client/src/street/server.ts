@@ -13,7 +13,7 @@ const SLOWEST = 10
 
 export type Ask = (method: string, path: string, token: string | null, body?: unknown) => Promise<unknown>
 
-export function askServer(address: string): Ask {
+export function askServer(address: string, patience = PATIENCE): Ask {
   return async (method, path, token, body) => {
     const headers: Record<string, string> = {}
     if (token) headers['Authorization'] = `Bearer ${token}`
@@ -25,7 +25,7 @@ export function askServer(address: string): Ask {
       response = await fetch(`${address}/api${path}`, {
         method,
         headers,
-        signal: AbortSignal.timeout(PATIENCE + Math.ceil((sent?.length ?? 0) / SLOWEST)),
+        signal: AbortSignal.timeout(patience + Math.ceil((sent?.length ?? 0) / SLOWEST)),
         ...(sent === undefined ? {} : { body: sent }),
       })
       // A login page of some Wi-Fi, or a proxy's error page, is not our server's answer.

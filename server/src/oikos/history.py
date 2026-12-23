@@ -44,6 +44,11 @@ def changes(
     ]
 
 
+def last_change(db: sqlite3.Connection) -> int:
+    """Goes up with every row written, whoever wrote it."""
+    return db.execute("select coalesce(max(id), 0) from change").fetchone()[0]
+
+
 def undo(w: Writer, action: str) -> None:
     """Takes back everything one action wrote, and nothing that came after it."""
     last, undone = _follow(w.db, action)

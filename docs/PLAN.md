@@ -143,7 +143,7 @@ ever rebuilt from it.
 `/api/health` · `/api/app` (the newest phone app) · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`) · `/api/subtasks` · `/api/sessions` · `/api/task-notes` · `/api/quotes` ·
 `/api/notes` · `/api/food` (POST entry; PATCH estimate, by an agent or typed in by you;
 POST ask again) · `/api/habits` (+ `/ticks`) · `/api/summary` (one day, everything) ·
-`/api/changes` (+ `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from
+`/api/changes` (+ `/last`, `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from
 the login or the agent's key; a request cannot name its own.
 
 The agents' command covers the same ground: `today`, `summary`, `tasks`, `add-task`, `done`, `tick`,
@@ -270,7 +270,8 @@ typed in.
 the phone when it is next opened.
 **Where it is** (23 December 2026): begun while the photo test of Phase 4 collects meals, because Yashas asked
 for it. Step 4 was added the same day, also at Yashas's wish. Steps 1–3 are built and tested in a browser at 1920×1080, 1360×768 and 1024×768, with keys and mouse;
-step 4 was tested as an installed app, with and without a connection. Left: using it for real, and a tick made on the PC seen on the phone.
+step 4 was tested as an installed app, with and without a connection. Ticks go from PC to phone; from phone to
+PC they took up to a minute, fixed the same evening. Left: using it for real.
 
 ### Phase 6 — Phone widgets (`v1.1`)
 Drawn in native Android code inside the same app (ADR-003), because a widget cannot show the app's

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { apply, EMPTY, type Op, type Street } from './ops'
 import { Refused, SignedOut, Unreachable, type Ask } from './server'
 import { deviceStorage } from './storage'
-import { Store, UNDO_MS } from './store'
+import { ASK_AGAIN_MS, Store, UNDO_MS } from './store'
 
 const DAY = '2026-12-23'
 const EGGS: Op = { do: 'add-task', task: { id: 'task-eggs', subject: 'Buy eggs', due: DAY, repeat_days: null } }
@@ -243,4 +243,43 @@ test('undoing an agent change sends what waits first, and needs a connection', a
   server.mode = 'fine'
   await store.sync()
   expect(server.wrote).toHaveLength(2)
+})
+
+test('what another device changes arrives without asking, also after a lost connection', async () => {
+  const store = await startSignedIn()
+  let last = 1
+  let tell = () => {}
+  const asked: string[] = []
+  const change = (street: Street) => {
+    server.street = street
+    last++
+    tell()
+  }
+  store['options'].askNews = async (_, path) => {
+    asked.push(path)
+    if (server.mode === 'down') throw new Unreachable('No connection')
+    if (path.endsWith(`after=${last}`)) await new Promise<void>((resolve) => (tell = resolve))
+    return { last }
+  }
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const closed = new AbortController()
+  const following = store.follow(closed.signal)
+  await vi.waitFor(() => expect(asked).toEqual(['/changes/last', '/changes/last?after=1']))
+
+  change(apply(server.street, tick()))
+  await vi.waitFor(() => expect(isDone(store.view.street)).toBe(true))
+
+  await vi.waitFor(() => expect(asked).toHaveLength(3))
+  server.mode = 'down'
+  tell()
+  await vi.waitFor(() => expect(asked).toHaveLength(4))
+  server.mode = 'fine'
+  change(apply(server.street, tick(false)))
+  await vi.advanceTimersByTimeAsync(ASK_AGAIN_MS)
+  await vi.waitFor(() => expect(isDone(store.view.street)).toBe(false))
+  expect(asked[4]).toBe('/changes/last')
+
+  closed.abort()
+  tell()
+  await following
 })

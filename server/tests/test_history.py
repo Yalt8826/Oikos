@@ -1,6 +1,8 @@
 """The day summary, the list of changes, and undo, asked for as an agent would and as the phone."""
 
 import sqlite3
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +10,7 @@ from helpers import WEDNESDAY, add_task, set_clock, state
 from test_agent_keys import NOW, as_agent
 from test_sessions import start, stop
 
-from oikos import agent_keys
+from oikos import agent_keys, api_history
 
 
 @pytest.fixture(autouse=True)
@@ -174,3 +176,24 @@ def test_only_the_last_two_weeks_are_listed(http: TestClient) -> None:
     set_clock(http, 2027, 1, 7, 12)
     assert words(http) == []
     assert http.get("/api/changes?most=0").status_code == 422
+
+
+def test_an_open_app_hears_of_a_change_at_once(
+    http: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(api_history, "LOOK_EVERY", 0.02)
+    first = http.get("/api/changes/last").json()["last"]
+    # Nothing new: it waits, then says so.
+    assert http.get(f"/api/changes/last?after={first}").json() == {"last": first}
+    with ThreadPoolExecutor() as other:
+        monkeypatch.setattr(api_history, "LOOKS", 500)
+        waiting = other.submit(http.get, f"/api/changes/last?after={first}")
+        time.sleep(0.1)
+        assert not waiting.done()
+        add_task(http)
+        assert waiting.result(timeout=3).json()["last"] > first
+
+
+def test_only_someone_signed_in_hears_of_changes(http: TestClient) -> None:
+    http.cookies.clear()
+    assert http.get("/api/changes/last").status_code == 401
