@@ -10,14 +10,15 @@ type Props = {
   note?: string
   /** Instead of the note: a button. */
   action?: ReactNode
-  /** For a page that was opened from Today. */
+  /** For a page that was opened from another one. */
   onBack?: () => void
+  backTo?: string
   /** Said above the title only when there is something to say, such as a lost connection. */
   trouble?: string
 }
 
 /** The title over its band. Scrolled away, a thin bar keeps it in view. */
-export function Header({ of, title, note = '', action, onBack, trouble = '' }: Props) {
+export function Header({ of, title, note = '', action, onBack, backTo = 'Today', trouble = '' }: Props) {
   const top = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
 
@@ -39,7 +40,7 @@ export function Header({ of, title, note = '', action, onBack, trouble = '' }: P
       <header className="header">
         <div className="top" ref={top}>
           {onBack && (
-            <button type="button" className="back" aria-label="Back to Today" onClick={onBack}>
+            <button type="button" className="back" aria-label={`Back to ${backTo}`} onClick={onBack}>
               <Icon name="back" size={26} />
             </button>
           )}

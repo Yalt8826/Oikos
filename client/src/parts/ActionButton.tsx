@@ -1,25 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Owner } from './GreekKey'
 import { Icon } from './Icon'
-import './RoundButton.css'
+import './ActionButton.css'
 
-/** Longer than a normal tap, shorter than Android's own long press. RoundButton.css times its ring to it. */
+/** Longer than a normal tap, shorter than Android's own long press. ActionButton.css times its ring to it. */
 const HOLD_MS = 200
 
 type Props = {
   of: Owner
   /** What a tap does. Read out, not shown. */
   label: string
-  icon: 'add' | 'tick' | 'play'
+  icon: 'add' | 'tick' | 'play' | 'write'
   /** Shown above the button when the icon alone does not say what the tap is for. */
-  tag?: string | undefined
+  tag?: ReactNode
   onTap: () => void
   onHold: () => void
   disabled?: boolean
 }
 
 /** The one navigation control: tap does this screen's action, hold opens the switcher. */
-export function RoundButton({ of, label, icon, tag, onTap, onHold, disabled = false }: Props) {
+export function ActionButton({ of, label, icon, tag, onTap, onHold, disabled = false }: Props) {
   const [holding, setHolding] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
@@ -33,7 +33,7 @@ export function RoundButton({ of, label, icon, tag, onTap, onHold, disabled = fa
   return (
     <button
       type="button"
-      className={`round-button of-${of}`}
+      className={`action-button of-${of}`}
       data-holding={holding}
       aria-label={`${label}. Hold to switch screens`}
       aria-disabled={disabled}

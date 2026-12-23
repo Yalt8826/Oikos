@@ -5,7 +5,7 @@
   margin: 0 auto;
 }
 
-/* Room for the round button under the last row. */
+/* Room for the action button under the last row. */
 .screen {
   position: relative;
   min-height: 100dvh;
@@ -39,6 +39,10 @@
   background: var(--ground);
   transform: translateX(-50%);
   animation: arrive var(--settle);
+}
+/* Above the words over the action button, where there are any. */
+.undo:has(~ .action-button .tag) {
+  bottom: calc(128px + env(safe-area-inset-bottom));
 }
 .undo span {
   overflow: hidden;

@@ -1,0 +1,41 @@
+.clock {
+  padding: 28px var(--gutter) 8px;
+  text-align: center;
+}
+.clock strong {
+  display: block;
+  font: 600 min(76px, 19vw) / 1 var(--figures);
+  letter-spacing: -0.04em;
+  color: var(--own);
+}
+.clock p {
+  margin-top: 10px;
+  color: var(--text-quiet);
+  font-size: 16px;
+}
+
+.session-page textarea {
+  min-height: 132px;
+}
+
+.stop {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: min(100vw - 2 * var(--gutter), 448px);
+  height: 60px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--own);
+  box-shadow:
+    0 9px 20px color-mix(in srgb, var(--own) 30%, transparent),
+    0 3px 14px 5px var(--shadow);
+  color: var(--ink);
+  font: 600 18px var(--body);
+  transform: translateX(-50%);
+}

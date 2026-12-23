@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { buzz, store, useBack, useKeepingUp, usePlace, useToday, useView } from './app'
+import { buzz, store, useBack, useKeepingUp, usePlace, useToday, useView, type Part } from './app'
+import { ActionButton } from './parts/ActionButton'
+import { Elapsed } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
-import { RoundButton } from './parts/RoundButton'
 import { Sheet } from './parts/Sheet'
 import { Habits } from './screens/Habits'
 import { Login } from './screens/Login'
+import { SessionPage } from './screens/SessionPage'
 import { Settings } from './screens/Settings'
 import { TaskPage } from './screens/TaskPage'
 import { Today } from './screens/Today'
@@ -28,7 +30,7 @@ type Shown =
   | { sheet: 'task'; task?: Task; due?: Day }
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'session'; session: Session; about: string }
-  | { sheet: 'note'; note: Note; about: string }
+  | { sheet: 'note'; note?: Note; task: Task }
   | { sheet: 'quote'; quote?: Quote | undefined }
 
 const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
@@ -57,6 +59,11 @@ function Street() {
   const task = spot.place === 'task' ? street.tasks.find(({ id }) => id === spot.id) : undefined
   // A task that was deleted, perhaps on another device, has no page any more.
   const place = spot.place === 'task' && !task ? 'today' : spot.place
+  const timing = runningSession(street)
+  const running = task && timing?.task_id === task.id ? timing : undefined
+  // The same for a session that was stopped elsewhere: its task shows its list.
+  const part = spot.place !== 'task' || (spot.part === 'now' && !running) ? 'sessions' : spot.part
+  const goTo = (id: string, at: Part) => go({ place: 'task', id, part: at })
 
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
@@ -81,18 +88,32 @@ function Street() {
   useBack(
     useCallback(() => {
       if (open) close()
+      else if (part === 'now' && spot.place === 'task') go({ ...spot, part: 'sessions' })
       else if (place !== 'today') go({ place: 'today' })
       else return false
       return true
-    }, [open, place, close, go]),
+    }, [open, place, part, spot, close, go]),
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
-  const round = roundButton()
-  function roundButton() {
+  const action = actionButton()
+  function actionButton() {
+    if (task && part === 'now') return null // the Stop bar is there instead
+    if (task && part === 'notes') {
+      const onTap = () => show({ sheet: 'note', task })
+      return { of: 'tasks' as const, label: 'New note', icon: 'write' as const, tag: 'New note', onTap }
+    }
+    if (task && running) {
+      const tag = <Elapsed since={running.started_at} />
+      const onTap = () => goTo(task.id, 'now')
+      return { of: 'tasks' as const, label: 'Open the running session', icon: 'play' as const, tag, onTap }
+    }
     if (task) {
-      if (runningSession(street)?.task_id === task.id) return null // its Stop bar is there instead
-      return { of: 'tasks' as const, label: 'Start the timer', icon: 'play' as const, onTap: () => startTimer(task, today) }
+      const onTap = () => {
+        startTimer(task, today)
+        goTo(task.id, 'now')
+      }
+      return { of: 'tasks' as const, label: 'New session', icon: 'play' as const, tag: 'New session', onTap }
     }
     if (place === 'today') {
       return { of: 'home' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
@@ -116,16 +137,33 @@ function Street() {
   return (
     <>
       <div inert={open}>
-        {task ? (
+        {task && running && part === 'now' ? (
+          <SessionPage
+            key={running.id}
+            view={view}
+            task={task}
+            session={running}
+            today={today}
+            onBack={() => goTo(task.id, 'sessions')}
+            onDiscard={() => {
+              goTo(task.id, 'sessions')
+              remove({ do: 'delete-session', id: running.id }, 'the session')
+            }}
+          />
+        ) : task ? (
           <TaskPage
             key={task.id}
             view={view}
             task={task}
             today={today}
+            tab={part === 'notes' ? 'notes' : 'sessions'}
+            onTab={(tab) => goTo(task.id, tab)}
             onBack={() => go({ place: 'today' })}
             onEdit={() => show({ sheet: 'task', task })}
-            onSession={(session) => show({ sheet: 'session', session, about: task.subject })}
-            onNote={(note) => show({ sheet: 'note', note, about: task.subject })}
+            onSession={(session) =>
+              session === running ? goTo(task.id, 'now') : show({ sheet: 'session', session, about: task.subject })
+            }
+            onNote={(note) => show({ sheet: 'note', note, task })}
           />
         ) : place === 'habits' ? (
           <Habits
@@ -140,7 +178,7 @@ function Street() {
           <Today
             view={view}
             today={today}
-            onTask={({ id }) => go({ place: 'task', id })}
+            onTask={({ id }) => goTo(id, timing?.task_id === id ? 'now' : 'sessions')}
             onAddTomorrow={() => show({ sheet: 'task', due: addDays(today, 1) })}
             onNewHabit={() => show({ sheet: 'habit' })}
             onHabits={() => go({ place: 'habits' })}
@@ -164,10 +202,10 @@ function Street() {
             </button>
           </div>
         )}
-        {round && (
-          <RoundButton
-            {...round}
-            disabled={round.label === ALL_TICKED}
+        {action && (
+          <ActionButton
+            {...action}
+            disabled={action.label === ALL_TICKED}
             onHold={() => {
               buzz('medium')
               show({ sheet: 'places' })
@@ -229,9 +267,9 @@ function Street() {
           <NoteSheet
             key={number}
             note={what.note}
-            about={what.about}
+            task={what.task}
             onClose={close}
-            onDelete={() => remove({ do: 'delete-note', id: what.note.id }, 'the note')}
+            onDelete={({ id }) => remove({ do: 'delete-note', id }, 'the note')}
           />
         )}
         {what.sheet === 'quote' && (

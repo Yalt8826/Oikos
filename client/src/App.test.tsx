@@ -154,7 +154,7 @@ test('a refused habit tick shows on its card, and in the list once it can be dis
   expect(await button('Tick Gym for today')).toBeTruthy()
 })
 
-test('Habits: the round button ticks the next habit until none are left', async () => {
+test('Habits: the action button ticks the next habit until none are left', async () => {
   await start()
   fireEvent.click(await button(/^Gym.*Open Habits$/))
   expect(location.pathname).toBe('/habits')
@@ -177,21 +177,29 @@ test('the first day invites, and a new habit is there at once', async () => {
   await waitFor(() => expect(wrote[0]?.body).toMatchObject({ name: 'Gym', per_week: 4, task_id: null }))
 })
 
-test('a timer: started on the task, seen on Today, stopped with its note', async () => {
+test('a new session: its own page, seen on Today, and on top of the list once stopped', async () => {
   await start()
   await openReading()
-  expect(location.pathname).toBe('/task/task-read')
-  fireEvent.click(await button(/^Start the timer/))
-  expect(screen.queryByRole('button', { name: /^Start the timer/ })).toBeNull()
+  expect(location.pathname).toBe('/task/task-read/sessions')
+  expect(await screen.findByText(/^No sessions yet/)).toBeTruthy()
+  fireEvent.click(await button(/^New session/))
+  expect(location.pathname).toBe('/task/task-read/now')
+  expect(screen.queryByRole('button', { name: /Hold to switch screens$/ })).toBeNull()
 
+  fireEvent.click(await button('Back to the sessions'))
+  expect(await button(/^Running now/)).toBeTruthy()
   fireEvent.click(await button('Back to Today'))
   vi.setSystemTime(new Date(2026, 11, 23, 18, 52, 17))
   document.dispatchEvent(new Event('visibilitychange'))
   expect(await screen.findByText('42:17')).toBeTruthy()
 
   await openReading()
-  fireEvent.change(await screen.findByRole('textbox', { name: 'Note for this session' }), { target: { value: 'Chapter 5 ' } })
+  expect(location.pathname).toBe('/task/task-read/now')
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Note for this session' }), {
+    target: { value: 'Chapter 5 ' },
+  })
   fireEvent.click(await button('Stop and save'))
+  expect(location.pathname).toBe('/task/task-read/sessions')
   expect(await screen.findByText('18:10 to 18:52')).toBeTruthy()
   expect(await screen.findByText('Chapter 5')).toBeTruthy()
   await waitFor(() =>
@@ -200,6 +208,18 @@ test('a timer: started on the task, seen on Today, stopped with its note', async
   expect(street.sessions[0]?.ended_at).not.toBeNull()
   fireEvent.click(await button('Back to Today'))
   expect(await screen.findByText(/42 min today/)).toBeTruthy()
+})
+
+test('a session started by mistake can be discarded, and that undone', async () => {
+  await start()
+  await openReading()
+  fireEvent.click(await button(/^New session/))
+  fireEvent.click(await button('Discard'))
+  expect(await screen.findByText(/^No sessions yet/)).toBeTruthy()
+  fireEvent.click(await button('Undo'))
+  expect(await button(/^Running now/)).toBeTruthy()
+  fireEvent.click(await button(/^Open the running session/))
+  expect(await button('Stop and save')).toBeTruthy()
 })
 
 test('finishing a task stops its timer, from the habit it counts for too', async () => {
@@ -233,7 +253,7 @@ test('a repeating task shows every session; one left running can be corrected', 
   expect(await screen.findByText('39 h 45 min in all')).toBeTruthy()
 })
 
-test('Notes: written ones and those of sessions, and going back keeps a half-typed one', async () => {
+test('Notes: written ones and those of sessions, in one list', async () => {
   street = {
     ...LIVED_IN,
     sessions: [{ ...session('s-1', '2026-12-22T05:00:00Z', '2026-12-22T05:55:00Z'), day: '2026-12-22', note: 'Half of it' }],
@@ -242,12 +262,12 @@ test('Notes: written ones and those of sessions, and going back keeps a half-typ
   await openReading()
   fireEvent.click(await screen.findByRole('tab', { name: /^Notes/ }))
   expect(await screen.findByText('Yesterday, session of 55 min')).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Write a note'), { target: { value: 'Library copy' } })
-  fireEvent.click(await button('Add note'))
+  fireEvent.click(await button(/^New note/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
+  fireEvent.change(sheet.getByLabelText('Note'), { target: { value: 'Library copy ' } })
+  fireEvent.click(sheet.getByRole('button', { name: 'Add note' }))
   expect(await screen.findByText('Today, 18:10')).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Write a note'), { target: { value: 'Due Friday' } })
-  fireEvent.click(await button('Back to Today'))
-  await waitFor(() => expect(street.notes.map(({ text }) => text)).toEqual(['Library copy', 'Due Friday']))
+  await waitFor(() => expect(street.notes).toMatchObject([{ task_id: 'task-read', text: 'Library copy' }]))
 })
 
 test('quotes: adding one closes the sheet, and Today shows it', async () => {

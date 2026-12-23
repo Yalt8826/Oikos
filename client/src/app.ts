@@ -55,15 +55,18 @@ export function useToday(): Day {
 
 export const PLACES = ['today', 'habits', 'settings'] as const
 export type Place = (typeof PLACES)[number]
-/** Where the app is: one of the places, or the page of one task. */
-export type Spot = { place: Place } | { place: 'task'; id: string }
+/** The two lists of a task, and the page of the session that runs now. */
+const PARTS = ['sessions', 'notes', 'now'] as const
+export type Part = (typeof PARTS)[number]
+/** Where the app is: one of the places, or at one task. */
+export type Spot = { place: Place } | { place: 'task'; id: string; part: Part }
 
 const pathOf = (spot: Spot) =>
-  spot.place === 'today' ? '/' : spot.place === 'task' ? `/task/${spot.id}` : `/${spot.place}`
+  spot.place === 'today' ? '/' : spot.place === 'task' ? `/task/${spot.id}/${spot.part}` : `/${spot.place}`
 
 function spotNow(): Spot {
-  const [, first, id] = location.pathname.split('/')
-  if (first === 'task' && id) return { place: 'task', id }
+  const [, first, id, last] = location.pathname.split('/')
+  if (first === 'task' && id) return { place: 'task', id, part: PARTS.find((part) => part === last) ?? 'sessions' }
   return { place: PLACES.find((place) => place === first) ?? 'today' }
 }
 
@@ -83,8 +86,10 @@ export function usePlace(): [Spot, (spot: Spot) => void] {
   }, [spot])
   const go = (next: Spot) => {
     if (pathOf(next) === pathOf(spot)) return
-    if (next.place === 'task') leftAt.current = window.scrollY
-    history.pushState(null, '', pathOf(next))
+    if (spot.place === 'today') leftAt.current = window.scrollY
+    // Looking at the other list of a task is not a step to come back to.
+    const sameTask = spot.place === 'task' && next.place === 'task'
+    history[sameTask ? 'replaceState' : 'pushState'](null, '', pathOf(next))
     setSpot(next)
   }
   return [spot, go]

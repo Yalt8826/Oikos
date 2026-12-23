@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { RoundButton } from './RoundButton'
+import { ActionButton } from './ActionButton'
 
 const onTap = vi.fn()
 const onHold = vi.fn()
@@ -11,7 +11,7 @@ beforeEach(() => {
   render(
     <>
       <button onClick={underneath}>Notes</button>
-      <RoundButton of="habits" label="Tick Gym" icon="tick" tag="Gym" onTap={onTap} onHold={onHold} />
+      <ActionButton of="habits" label="Tick Gym" icon="tick" tag="Gym" onTap={onTap} onHold={onHold} />
     </>,
   )
 })
