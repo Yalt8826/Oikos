@@ -53,3 +53,14 @@
   color: var(--on-awning);
   transition: color 0s 200ms;
 }
+/* Two lines at most; a long habit name is written smaller. */
+.kiosk .label > span {
+  display: -webkit-box;
+  overflow: hidden;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kiosk .label[data-long='true'] {
+  font-size: 19px;
+}

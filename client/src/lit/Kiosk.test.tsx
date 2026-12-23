@@ -28,9 +28,18 @@ test('a tap does the action and does not open the switcher', () => {
   fireEvent.pointerDown(kiosk(), { button: 0 })
   vi.advanceTimersByTime(200)
   fireEvent.pointerUp(kiosk())
+  // Acting this early would open a sheet under the click that is still to come, and close it again.
+  expect(onTap).not.toHaveBeenCalled()
+  fireEvent.click(kiosk())
   vi.advanceTimersByTime(1000)
   expect(onTap).toHaveBeenCalledTimes(1)
   expect(onHold).not.toHaveBeenCalled()
+})
+
+test('Shift and Enter opens the switcher from a keyboard', () => {
+  fireEvent.keyDown(kiosk(), { key: 'Enter', shiftKey: true })
+  expect(onHold).toHaveBeenCalledTimes(1)
+  expect(onTap).not.toHaveBeenCalled()
 })
 
 test('holding opens the switcher, and letting go does nothing more', () => {

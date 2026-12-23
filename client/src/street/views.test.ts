@@ -108,6 +108,8 @@ describe('streaks', () => {
     expect(views.habitsLine([gym, reading], TODAY)).toBe('Gym is lit. Reading is still dark.')
     expect(views.habitsLine([gym, reading, reading], TODAY)).toBe('1 of 3 lit today')
     expect(views.habitsLine([gym, gym], TODAY)).toBe('All lit for today.')
+    expect(views.habitsLine([reading, reading], TODAY)).toBe('Nothing lit yet today.')
+    expect(views.habitsLine([reading], TODAY)).toBe('Reading is still dark.')
   })
 })
 
@@ -121,7 +123,8 @@ test('windows end today, with the days to come left out', () => {
 })
 
 test('days and repeats in words', () => {
-  expect(['0123456', '01234', '024'].map(views.repeats)).toEqual(['Every day', 'Weekdays', 'Mon, Wed, Fri'])
+  const repeats = ['0123456', '01234', '024', '6'].map(views.repeats)
+  expect(repeats).toEqual(['Every day', 'Weekdays', 'Mon, Wed, Fri', 'Every Sunday'])
   const words = ['2026-12-22', '2026-12-24', '2026-12-20', '2026-12-27', '2026-12-10'].map((day) => views.dayFrom(day, TODAY))
   expect(words).toEqual(['yesterday', 'tomorrow', 'Sunday', 'Sunday', '10 December'])
 })

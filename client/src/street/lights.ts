@@ -1,0 +1,43 @@
+import type { Light } from '../lit/Building'
+import type { Day } from './days'
+import type { Op } from './ops'
+import type { Queued } from './storage'
+import type { View } from './store'
+
+/** The newest unsent tick for a task or habit on a day. A habit lit by a task shares its tick. */
+export function tickInQueue(
+  queue: readonly Queued[],
+  ids: { task?: string | null; habit?: string | null },
+  day: Day,
+): Queued | undefined {
+  return queue.findLast(({ op }) => {
+    if (op.do === 'tick-task') return op.id === ids.task && op.day === day
+    if (op.do === 'tick-habit') return op.id === ids.habit && op.day === day
+    return false
+  })
+}
+
+/** While the connection works, a tick is on its way for a moment only, so it simply shows as done. */
+export function lightOf(done: boolean, unsent: Queued | undefined, view: Pick<View, 'lostSince'>): Light {
+  if (unsent?.refused !== undefined) return 'stuck'
+  if (!done) return 'open'
+  return unsent && view.lostSince ? 'queued' : 'done'
+}
+
+/** Changes waiting for a connection: not refused, and not a delete that can still be undone. */
+export function waiting(queue: readonly Queued[], now = Date.now()): number {
+  return queue.filter(({ refused, holdUntil }) => refused === undefined && !(holdUntil && holdUntil > now)).length
+}
+
+const WHAT: Record<Op['do'], string> = {
+  'add-task': 'This new task',
+  'edit-task': 'This change',
+  'delete-task': 'Deleting this',
+  'tick-task': 'This tick',
+  'add-habit': 'This new habit',
+  'edit-habit': 'This change',
+  'delete-habit': 'Deleting this',
+  'tick-habit': 'This tick',
+}
+
+export const didntSave = (op: Op) => `${WHAT[op.do]} didn't save`

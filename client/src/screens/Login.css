@@ -1,0 +1,85 @@
+.login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--wall-2);
+}
+.door {
+  position: relative;
+  flex: none;
+  width: 390px;
+  height: 844px;
+}
+.door svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.door h1 {
+  position: absolute;
+  top: 94px;
+  width: 100%;
+  font: 800 66px/1 var(--title);
+  letter-spacing: -0.015em;
+  text-align: center;
+  color: var(--ink);
+}
+.door .panel {
+  position: absolute;
+  left: 102px;
+  width: 186px;
+}
+.door .first {
+  top: 230px;
+}
+.door .second {
+  top: 362px;
+}
+.door label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--door-text);
+}
+.door input {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  background: var(--door-field);
+  color: var(--door-text);
+  font: inherit;
+}
+.door input:focus {
+  border-color: var(--light);
+  outline: none;
+}
+.door button {
+  position: absolute;
+  top: 486px;
+  left: 88px;
+  width: 214px;
+  height: 60px;
+  border: 0;
+  background: var(--light);
+  color: var(--ink);
+  font: 800 26px/1 var(--title);
+}
+.door button:disabled {
+  opacity: 0.6;
+}
+.door [role='alert'] {
+  position: absolute;
+  top: 590px;
+  left: 102px;
+  width: 190px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--door-text);
+}

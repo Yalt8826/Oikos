@@ -6,6 +6,8 @@
   --quiet: var(--quiet-1);
   --inset-left: 14px;
   --inset-right: 14px;
+  /* The windows may run closer to the edge of the screen than the name does. */
+  --windows-left: var(--inset-left);
   position: relative;
   /* Each building is its own drawing: a tick or a scroll never touches the others. */
   contain: layout style;
@@ -57,7 +59,7 @@
 .building .cornice {
   height: 22px;
   margin: 0 -6px;
-  padding: 0 calc(var(--inset-right) + 6px) 0 calc(var(--inset-left) + 6px);
+  padding: 0 calc(var(--inset-right) + 6px) 0 calc(var(--windows-left) + 6px);
   background: var(--cornice);
 }
 .building .months {
@@ -73,7 +75,7 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: 6px var(--inset-right) 0 var(--inset-left);
+  padding: 6px var(--inset-right) 0 var(--windows-left);
   background: var(--wall);
 }
 .building .unlit {

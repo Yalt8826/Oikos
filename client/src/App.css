@@ -1,0 +1,56 @@
+/* Until the wide layouts exist, a PC shows the phone in a column. */
+#root {
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+.undo {
+  position: fixed;
+  bottom: calc(98px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100vw - 40px, 440px);
+  padding-left: 16px;
+  background: var(--sky-low);
+  transform: translateX(-50%);
+  animation: arrive var(--settle);
+}
+.undo span {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.undo button {
+  flex: none;
+  height: 48px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: var(--light);
+  font: 600 16px var(--body);
+}
+
+.weekdays {
+  margin-top: 8px;
+}
+.which-task {
+  margin-top: 6px;
+}
+.which-task .options button {
+  flex: 1 1 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

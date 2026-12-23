@@ -1,0 +1,30 @@
+.habits .sky {
+  height: calc(158px + env(safe-area-inset-top));
+}
+.habits .roofs {
+  position: absolute;
+  bottom: -190px;
+  width: 100%;
+  height: 230px;
+}
+.habits .roofs .skyline {
+  height: 230px;
+}
+.habits .plots {
+  position: relative;
+  margin-top: -36px;
+}
+.habits .plot {
+  margin-bottom: 14px;
+  border-bottom: 5px solid var(--street);
+}
+/* Buildings run off alternate edges of the screen, as on a street. */
+.habits .plot:nth-child(odd) > .building {
+  --inset-left: 30px;
+  --windows-left: 14px;
+  margin: 0 16px 0 -10px;
+}
+.habits .plot:nth-child(even) > .building {
+  --inset-right: 24px;
+  margin: 0 -10px 0 16px;
+}

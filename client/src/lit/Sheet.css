@@ -23,6 +23,11 @@
 .sheet .panel {
   position: absolute;
   inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  max-height: 100%;
+  margin: 0 auto;
   background: var(--panel);
   outline: none;
   transform: translateY(100%);
@@ -32,10 +37,23 @@
 .sheet[data-open='true'] .panel {
   transform: none;
 }
+/* Over the top edge of what scrolls below it. */
 .sheet .panel > .awning {
+  position: relative;
+  flex: none;
   display: block;
   width: 100%;
 }
+.sheet .above {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 50%;
+  width: 62%;
+  transform: translateX(-50%);
+}
 .sheet .inside {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px 24px calc(18px + env(safe-area-inset-bottom));
 }

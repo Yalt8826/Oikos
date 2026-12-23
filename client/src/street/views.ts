@@ -63,13 +63,14 @@ function daysByTask(street: Street) {
   return days
 }
 
-const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-/** 'Every day', 'Weekdays', 'Mon, Wed, Fri' */
+/** 'Every day', 'Weekdays', 'Every Sunday', 'Mon, Wed, Fri' */
 export function repeats(days: string): string {
   if (days.length === 7) return 'Every day'
   if (days === '01234') return 'Weekdays'
-  return [...days].map((digit) => SHORT[Number(digit)]).join(', ')
+  const names = [...days].map((digit) => WEEKDAYS[Number(digit)] ?? '')
+  return names.length === 1 ? `Every ${names.join('')}` : names.map((name) => name.slice(0, 3)).join(', ')
 }
 
 /** 'yesterday', 'Monday' within a week, otherwise '12 December' */
@@ -143,6 +144,7 @@ export function habitsLine(habits: readonly Habit[], today: Day): string {
   const lit = habits.filter(({ days }) => days.includes(today))
   if (habits.length === 0) return 'Nothing built yet.'
   if (lit.length === habits.length) return habits.length === 1 ? 'Lit for today.' : 'All lit for today.'
+  if (lit.length === 0 && habits.length > 1) return 'Nothing lit yet today.'
   if (habits.length > 2) return `${lit.length} of ${habits.length} lit today`
   return habits.map(({ name, days }) => `${name} is ${days.includes(today) ? 'lit' : 'still dark'}.`).join(' ')
 }

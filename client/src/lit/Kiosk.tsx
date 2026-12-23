@@ -35,23 +35,22 @@ export function Kiosk({ label, onTap, onHold, disabled = false }: Props) {
           onHold()
         }, HOLD_MS)
       }}
-      onPointerUp={() => {
-        const wasTap = timer.current !== undefined
-        letGo()
-        if (wasTap && !disabled) onTap()
-      }}
+      onPointerUp={letGo}
       onPointerLeave={letGo}
       onPointerCancel={letGo}
+      // On the click, not the release: a sheet opened any earlier would receive the click itself.
+      onClick={() => !disabled && onTap()}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return
+        if (event.key !== 'Enter' || !event.shiftKey) return
         event.preventDefault()
-        if (event.shiftKey) onHold()
-        else if (!disabled) onTap()
+        onHold()
       }}
     >
       <span className="counter">
         <span className="fill" />
-        <span className="label">{label}</span>
+        <span className="label" data-long={label.length > 14}>
+          <span>{label}</span>
+        </span>
       </span>
       <Awning stripes={8} width={19} height={30} />
     </button>

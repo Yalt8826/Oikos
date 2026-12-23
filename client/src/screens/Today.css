@@ -1,0 +1,139 @@
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+  overflow-x: clip;
+  animation: arrive var(--settle);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.street {
+  position: relative;
+  min-height: 233px;
+  border-bottom: 4px solid var(--street);
+}
+.street .skyline {
+  height: 170px;
+}
+/* Two buildings fill the width; more scroll sideways, starting off the left edge like a street. */
+.street .row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  min-height: 233px;
+  padding: 0 14px 0 0;
+  margin-left: -8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.street .row > * {
+  flex: 0 0 calc((100% - 22px) / 2);
+  min-width: 0;
+}
+/* The ones that come to rest against the left edge of the screen. */
+.street .building:is(:first-child, :nth-last-child(2)) {
+  --inset-left: 28px;
+  --windows-left: 10px;
+}
+.street .plot {
+  height: 196px;
+  padding: 0 12px;
+  border: 2px dashed var(--frame);
+  border-bottom: 0;
+  background: var(--halo);
+  color: var(--light);
+  font: 700 24px/1.1 var(--title);
+}
+.street .plot:first-child {
+  margin-left: 28px;
+  flex-basis: calc((100% - 50px) / 2);
+}
+.street .plot:not(button) {
+  height: 224px;
+}
+
+.today > .task-rows {
+  padding-top: 6px;
+  padding-bottom: 14px;
+}
+.today > .task-rows.stuck {
+  padding-bottom: 6px;
+  background: var(--panel);
+}
+.nothing {
+  padding: 22px var(--gutter) 26px;
+}
+.nothing h2,
+.later h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--title);
+}
+.nothing p {
+  margin-top: 2px;
+  color: var(--text-quiet);
+}
+
+.stuck-buttons {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.task-row .stuck-buttons button {
+  height: 44px;
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.task-row .stuck-buttons .retry {
+  padding: 0 14px;
+  border: 2px solid var(--light);
+  color: var(--light);
+}
+
+.dawn {
+  position: relative;
+  height: 116px;
+  padding: 14px var(--gutter);
+  border-bottom: 4px solid var(--street);
+  background: var(--sky-low);
+}
+.dawn .skyline {
+  height: 78px;
+  fill: var(--wall-2);
+}
+.dawn h2 {
+  position: relative;
+  margin: 0;
+  font: 800 34px/1 var(--title);
+}
+.dawn p {
+  position: relative;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.dashed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 2 * var(--gutter));
+  height: 52px;
+  margin: 14px var(--gutter) 0;
+  border: 2px dashed var(--frame);
+  background: none;
+  color: var(--text);
+  font: 600 16px var(--body);
+}
+.later {
+  padding-top: 26px;
+}
+.later h2 {
+  padding: 0 var(--gutter) 4px;
+}
