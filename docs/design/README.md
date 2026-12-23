@@ -36,6 +36,7 @@ New habits come from a building kit, never from new artwork.
 | `../PLAN.md` | what the app does, the data model, the build order |
 | `../adr/001-stack.md` | stack decision (FastAPI + SQLite + React PWA + TWA) |
 | `../adr/002-agents-and-hosting.md` | how agents reach the data, undo, deploys, backups |
+| `../HOSTING.md` | what is installed on olympus, and how to undo it |
 
 **Mockups to build from:** `mockups/lit-windows.html` (phone: 19 screens and states, building kit) and
 `mockups/lit-windows-pc.html` (PC: 7 screens at 1440×900). They are static, and their tasks, meals, notes and histories are sample data.

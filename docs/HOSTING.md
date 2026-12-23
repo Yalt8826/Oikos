@@ -1,0 +1,55 @@
+# Hosting: what is on olympus
+
+Public address: `https://oikos.yalt8826.com`. The path a request takes:
+
+```
+phone → Cloudflare → tunnel "hermes-dashboard" → Caddy :9120 → OIKOS 127.0.0.1:8000
+```
+
+## Everything OIKOS put there
+| What | Where |
+|---|---|
+| Releases, database, uploads, backups | `~/oikos` |
+| Service, starts at boot and restarts after a crash | `~/.config/systemd/user/oikos.service` (written by `deploy/activate.py`) |
+| Tunnel entry for the address | `~/.cloudflared/config.yml` |
+| Caddy route, without Authelia | `~/.config/caddy/Caddyfile`, in the `:9120` block |
+| DNS record `oikos.yalt8826.com` | Cloudflare, made with `cloudflared tunnel route dns hermes-dashboard oikos.yalt8826.com` |
+
+The two shared files were backed up as `*.bak-20261223-145810` before the change.
+
+```yaml
+# config.yml, above the final http_status:404
+  - hostname: oikos.yalt8826.com
+    service: http://localhost:9120
+```
+```
+# Caddyfile, above the 9router block
+	@oikos host oikos.yalt8826.com
+	handle @oikos {
+		reverse_proxy 127.0.0.1:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+```
+
+Caddy runs with its admin interface off and cloudflared does not reload, so a change to either file
+needs `systemctl --user restart caddy cloudflared`. That drops Hermes, Papra, 9router and Authelia
+for a few seconds.
+
+## Look at it
+```sh
+systemctl --user status oikos
+journalctl --user -u oikos -n 50
+curl -s http://127.0.0.1:8000/api/health     # names the running version
+```
+
+## Good to know
+- A brand-new address answers 530 now and then for about half a minute, until Cloudflare has spread it.
+- Cloudflare refuses Python's default user agent with 403. The agents' command must send its own.
+- Cloudflare adds its analytics script to pages. The app's security policy blocks it, which shows as
+  one harmless error in the browser console.
+
+## Take it all away
+Remove the two blocks above and restart both services; delete the DNS record in Cloudflare;
+`systemctl --user disable --now oikos`; delete the unit file; then `~/oikos`, which holds the
+database, so copy that out first.

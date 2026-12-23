@@ -39,7 +39,7 @@ without a service unit dies quietly (6–18 Nov), and a database on NFS is a ris
 ## Decision: hosting
 11. **The live app runs from `~/oikos` on olympus's own disk**, never from the NFS mount. Code is
     written, built and tested on athena.
-12. **Deploys are pushed from athena** over ssh. olympus needs no GitHub access and no build tools
+12. **Deploys are uploaded from athena** over ssh. olympus needs no GitHub access and no build tools
     beyond `uv`. Each deploy is its own folder under `releases/`; `current` points at the live one.
 13. A deploy backs up the database, switches `current`, restarts, and asks `/api/health` for the new
     version. If the answer is wrong it switches back by itself.

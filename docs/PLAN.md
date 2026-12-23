@@ -151,7 +151,8 @@ Rewritten 2026-12-23. v1 had plenty built and still went unused, so **the app is
 the first phase**, and every phase ends with something you use that day.
 
 **Working rules**
-- One branch per phase, one commit per step. Tests pass before each commit; each commit is pushed.
+- One branch per phase, one commit per step. `./check` passes before each commit. Commits stay on athena:
+  nothing is pushed to GitHub until Yashas says so.
 - A phase is merged and tagged only after its "Done when" passes on the phone.
 - **Gate:** the next phase starts once the last one was used on 5 of the previous 7 days. If it was
   not, fix why before building more.
@@ -164,7 +165,7 @@ the first phase**, and every phase ends with something you use that day.
 1. Design and plan work: `docs: lit windows design, PC screens, build order`
 2. Agents, backups, hosting: `docs: agent access and hosting (ADR-002)`
 3. Private GitHub repo; empty server and client with tests: `chore: server and client skeleton`
-4. Checks on every push: `ci: run checks on push`
+4. Checks on every push, for when pushing starts: `ci: run checks on push`
 5. Deploy that checks health and goes back if it fails: `feat(deploy): deploy with rollback`
 6. `oikos.yalt8826.com` through the tunnel and Caddy, no Authelia: `feat(deploy): public address`
 7. Signing key and Android app: `feat(android): signed app shell`
