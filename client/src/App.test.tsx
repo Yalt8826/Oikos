@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { apply, EMPTY, type Op, type Street } from './street/ops'
+import { apply, EMPTY, type Op, type SessionChange, type Street } from './street/ops'
 
 const WEDNESDAY = '2026-12-23'
 const READ = { id: 'task-read', subject: 'Read 30 pages', due: '2026-12-01', repeat_days: '0123456', actor: 'human' }
@@ -13,6 +13,9 @@ const LIVED_IN: Street = {
     { id: 'habit-read', name: 'Reading', per_week: 7, task_id: 'task-read', position: 1, actor: 'human', days: [] },
   ],
   next_position: 2,
+  sessions: [],
+  notes: [],
+  quotes: [],
 }
 
 let street: Street
@@ -33,7 +36,16 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
   else if (path.includes('/ticks/')) street = apply(street, { do: 'tick-habit', id, day, on: method === 'PUT' })
   else if (method === 'POST') {
     const made: unknown = JSON.parse(String(body))
-    street = apply(street, (kind === 'tasks' ? { do: 'add-task', task: made } : { do: 'add-habit', habit: made }) as Op)
+    const ops: Record<string, unknown> = {
+      tasks: { do: 'add-task', task: made },
+      habits: { do: 'add-habit', habit: made },
+      sessions: { do: 'start-session', session: made },
+      'task-notes': { do: 'add-note', note: made },
+      quotes: { do: 'add-quote', quote: made },
+    }
+    street = apply(street, ops[kind ?? ''] as Op)
+  } else if (path.startsWith('/sessions/') && method === 'PATCH') {
+    street = apply(street, { do: 'edit-session', id, change: JSON.parse(String(body)) as SessionChange })
   }
   return json({})
 }
@@ -110,9 +122,11 @@ test('some days: the chosen weekdays are sent', async () => {
 
 test('deleting can be undone, and then nothing was ever sent', async () => {
   await start()
-  fireEvent.click(await button('Change Buy eggs'))
+  fireEvent.click(await button('Open Buy eggs'))
+  fireEvent.click(await button('Edit'))
   fireEvent.click(await button('Delete'))
   expect(await screen.findByText('Deleted Buy eggs.')).toBeTruthy()
+  expect(location.pathname).toBe('/')
   expect(screen.queryByRole('button', { name: 'Mark Buy eggs done' })).toBeNull()
   fireEvent.click(await button('Undo'))
   expect(await button('Mark Buy eggs done')).toBeTruthy()
@@ -162,3 +176,106 @@ test('the first day invites, and a new habit is there at once', async () => {
   expect(await button('Gym: 0 of 4 this week. Open Habits')).toBeTruthy()
   await waitFor(() => expect(wrote[0]?.body).toMatchObject({ name: 'Gym', per_week: 4, task_id: null }))
 })
+
+test('a timer: started on the task, seen on Today, stopped with its note', async () => {
+  await start()
+  await openReading()
+  expect(location.pathname).toBe('/task/task-read')
+  fireEvent.click(await button(/^Start the timer/))
+  expect(screen.queryByRole('button', { name: /^Start the timer/ })).toBeNull()
+
+  fireEvent.click(await button('Back to Today'))
+  vi.setSystemTime(new Date(2026, 11, 23, 18, 52, 17))
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(await screen.findByText('42:17')).toBeTruthy()
+
+  await openReading()
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Note for this session' }), { target: { value: 'Chapter 5 ' } })
+  fireEvent.click(await button('Stop and save'))
+  expect(await screen.findByText('18:10 to 18:52')).toBeTruthy()
+  expect(await screen.findByText('Chapter 5')).toBeTruthy()
+  await waitFor(() =>
+    expect(street.sessions).toMatchObject([{ task_id: 'task-read', day: WEDNESDAY, note: 'Chapter 5' }]),
+  )
+  expect(street.sessions[0]?.ended_at).not.toBeNull()
+  fireEvent.click(await button('Back to Today'))
+  expect(await screen.findByText(/42 min today/)).toBeTruthy()
+})
+
+test('finishing a task stops its timer, from the habit it counts for too', async () => {
+  for (const tick of ['Mark Read 30 pages done', 'Tick Reading for today']) {
+    street = { ...LIVED_IN, sessions: [session('running', '2026-12-23T12:10:00Z', null)] }
+    await start()
+    fireEvent.click(await button(tick))
+    await waitFor(() => expect(wrote).toHaveLength(2))
+    expect(wrote[0]).toMatchObject({ method: 'PATCH', path: '/sessions/running' })
+    expect(screen.queryByRole('timer')).toBeNull()
+    cleanup()
+    wrote = []
+  }
+})
+
+test('a repeating task shows every session; one left running can be corrected', async () => {
+  const days = Array.from({ length: 40 }, (_, n) => new Date(Date.UTC(2026, 10, 10 + n, 5)).toISOString().slice(0, 10))
+  street = {
+    ...LIVED_IN,
+    sessions: days.map((day, n) => ({ ...session(`s-${n}`, `${day}T05:00:00Z`, `${day}T06:00:00Z`), day })),
+  }
+  history.replaceState(null, '', '/task/task-read')
+  await start()
+  expect(await screen.findByText('40 h in all')).toBeTruthy()
+  fireEvent.click(await button('Show all 40'))
+  fireEvent.click(await button(/^10 November/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Session' }))
+  fireEvent.change(sheet.getByLabelText('Minutes'), { target: { value: '45' } })
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[0]?.body).toEqual({ ended_at: '2026-11-10T05:45:00Z' }))
+  expect(await screen.findByText('39 h 45 min in all')).toBeTruthy()
+})
+
+test('Notes: written ones and those of sessions, and going back keeps a half-typed one', async () => {
+  street = {
+    ...LIVED_IN,
+    sessions: [{ ...session('s-1', '2026-12-22T05:00:00Z', '2026-12-22T05:55:00Z'), day: '2026-12-22', note: 'Half of it' }],
+  }
+  await start()
+  await openReading()
+  fireEvent.click(await screen.findByRole('tab', { name: /^Notes/ }))
+  expect(await screen.findByText('Yesterday, session of 55 min')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Write a note'), { target: { value: 'Library copy' } })
+  fireEvent.click(await button('Add note'))
+  expect(await screen.findByText('Today, 18:10')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Write a note'), { target: { value: 'Due Friday' } })
+  fireEvent.click(await button('Back to Today'))
+  await waitFor(() => expect(street.notes.map(({ text }) => text)).toEqual(['Library copy', 'Due Friday']))
+})
+
+test('quotes: several can be added in a row, and Today shows one', async () => {
+  await start()
+  fireEvent.click(await button('Add your first quote'))
+  expect(location.pathname).toBe('/settings')
+  const sheet = within(screen.getByRole('dialog', { name: 'Quote' }))
+  for (const [text, author] of [['Know thyself', 'Delphi'], ['Nothing in excess', '']] as const) {
+    fireEvent.change(sheet.getByLabelText('Quote'), { target: { value: text } })
+    fireEvent.change(sheet.getByLabelText('Who said it'), { target: { value: author } })
+    fireEvent.click(sheet.getByRole('button', { name: 'Add quote' }))
+  }
+  fireEvent.click(sheet.getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(street.quotes).toHaveLength(2))
+  act(() => {
+    history.replaceState(null, '', '/')
+    window.dispatchEvent(new Event('popstate'))
+  })
+  expect(await screen.findByText('Know thyself', { selector: 'blockquote' })).toBeTruthy()
+  expect(screen.getByText('Delphi', { selector: 'figcaption' })).toBeTruthy()
+})
+
+/** From today's list; a daily task is on tomorrow's too. */
+async function openReading() {
+  const list = within(await screen.findByRole('region', { name: 'Tasks today' }))
+  fireEvent.click(list.getByRole('button', { name: 'Open Read 30 pages' }))
+}
+
+function session(id: string, started_at: string, ended_at: string | null) {
+  return { id, task_id: 'task-read', day: WEDNESDAY, started_at, ended_at, note: '', actor: 'human' }
+}

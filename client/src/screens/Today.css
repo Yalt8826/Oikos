@@ -1,3 +1,24 @@
+.today > .quote {
+  margin: 20px calc(var(--gutter) + 6px) 4px;
+  text-align: center;
+}
+.quote blockquote {
+  margin: 0;
+  font: 500 19px/1.4 var(--title);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  white-space: pre-wrap;
+}
+.quote figcaption {
+  margin-top: 7px;
+  font: 400 13px/1.4 var(--figures);
+  color: var(--text-quiet);
+}
+.today > .first-quote {
+  width: calc(100% - 2 * var(--gutter));
+  margin: 14px var(--gutter) 0;
+}
+
 .today > :is(.new-version, .unsaved, .tally) {
   margin: 14px var(--gutter) 0;
 }

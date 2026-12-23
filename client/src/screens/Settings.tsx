@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { store } from '../app'
+import { Header } from '../parts/Header'
+import { Icon } from '../parts/Icon'
+import { Section } from '../parts/Section'
+import { waiting } from '../street/marks'
+import type { Quote } from '../street/ops'
+import type { View } from '../street/store'
+import { lostLine } from './words'
+import './Settings.css'
+
+type Props = { view: View; onQuote: (quote?: Quote) => void }
+
+export function Settings({ view, onQuote }: Props) {
+  const { queue, lostSince, street } = view
+  const quotes = street.quotes.toReversed() // the newest is the one just added
+  return (
+    <main className="screen settings">
+      <Header of="home" title="Settings" trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''} />
+      <Section of="home" icon="quote" title="Quotes" note={quotes.length > 0 ? `${quotes.length}, one each day` : ''}>
+        {quotes.length > 0 ? (
+          <ul className="card quotes">
+            {quotes.map((quote) => (
+              <li key={quote.id}>
+                <button type="button" onClick={() => onQuote(quote)}>
+                  <span>{quote.text}</span>
+                  {quote.author && <small>{quote.author}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="card nothing">Add the ones you like. Today shows one of them, a different one each day.</p>
+        )}
+        <button type="button" className="dashed" onClick={() => onQuote()}>
+          Add a quote
+        </button>
+      </Section>
+      <SignOut unsaved={queue.length} />
+    </main>
+  )
+}
+
+/** Asks once more only when changes would be lost. */
+function SignOut({ unsaved }: { unsaved: number }) {
+  const [warned, setWarned] = useState(false)
+  return (
+    <div className="sign-out">
+      {warned && (
+        <p className="hint" role="alert">
+          {unsaved === 1 ? '1 thing has' : `${unsaved} things have`} not been saved yet and would be lost.
+        </p>
+      )}
+      <button type="button" onClick={() => (unsaved > 0 && !warned ? setWarned(true) : void store.signOut())}>
+        <Icon name="out" />
+        {warned ? 'Sign out anyway' : 'Sign out'}
+      </button>
+    </div>
+  )
+}

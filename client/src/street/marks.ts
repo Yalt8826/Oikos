@@ -38,6 +38,15 @@ const WHAT: Record<Op['do'], string> = {
   'edit-habit': 'This change',
   'delete-habit': 'Deleting this',
   'tick-habit': 'This tick',
+  'start-session': 'This timer',
+  'edit-session': 'This session',
+  'delete-session': 'Deleting this session',
+  'add-note': 'This note',
+  'edit-note': 'This note',
+  'delete-note': 'Deleting this note',
+  'add-quote': 'This quote',
+  'edit-quote': 'This quote',
+  'delete-quote': 'Deleting this quote',
 }
 
 export const didntSave = (op: Op) => `${WHAT[op.do]} didn't save`

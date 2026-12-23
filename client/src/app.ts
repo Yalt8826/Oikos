@@ -1,7 +1,7 @@
 import { App as Phone } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { dayOf, type Day } from './street/days'
 import { askServer } from './street/server'
 import { deviceStorage } from './street/storage'
@@ -53,25 +53,41 @@ export function useToday(): Day {
   return today
 }
 
-export const PLACES = ['today', 'habits'] as const
+export const PLACES = ['today', 'habits', 'settings'] as const
 export type Place = (typeof PLACES)[number]
+/** Where the app is: one of the places, or the page of one task. */
+export type Spot = { place: Place } | { place: 'task'; id: string }
 
-const placeNow = (): Place => PLACES.find((place) => location.pathname === `/${place}`) ?? 'today'
+const pathOf = (spot: Spot) =>
+  spot.place === 'today' ? '/' : spot.place === 'task' ? `/task/${spot.id}` : `/${spot.place}`
 
-export function usePlace(): [Place, (place: Place) => void] {
-  const [place, setPlace] = useState(placeNow)
+function spotNow(): Spot {
+  const [, first, id] = location.pathname.split('/')
+  if (first === 'task' && id) return { place: 'task', id }
+  return { place: PLACES.find((place) => place === first) ?? 'today' }
+}
+
+export function usePlace(): [Spot, (spot: Spot) => void] {
+  const [spot, setSpot] = useState(spotNow)
+  /** Where Today was left for a task, so coming back lands on the same row. */
+  const leftAt = useRef(0)
   useEffect(() => {
-    const look = () => setPlace(placeNow())
+    history.scrollRestoration = 'manual'
+    const look = () => setSpot(spotNow())
     window.addEventListener('popstate', look)
     return () => window.removeEventListener('popstate', look)
   }, [])
-  const go = (next: Place) => {
-    if (next === place) return
-    history.pushState(null, '', next === 'today' ? '/' : `/${next}`)
-    setPlace(next)
-    window.scrollTo(0, 0)
+  useLayoutEffect(() => {
+    window.scrollTo(0, spot.place === 'today' ? leftAt.current : 0)
+    if (spot.place !== 'task') leftAt.current = 0
+  }, [spot])
+  const go = (next: Spot) => {
+    if (pathOf(next) === pathOf(spot)) return
+    if (next.place === 'task') leftAt.current = window.scrollY
+    history.pushState(null, '', pathOf(next))
+    setSpot(next)
   }
-  return [place, go]
+  return [spot, go]
 }
 
 /** The phone's back button or gesture. Return true when it did something; otherwise the app closes. */

@@ -41,6 +41,12 @@
   font: 400 13px/1.4 var(--figures);
   color: var(--text-quiet);
 }
+.task-row .timer {
+  flex: none;
+  padding-left: 10px;
+  font: 600 16px/1 var(--figures);
+  color: var(--own);
+}
 .task-row:has([data-mark='stuck']) .meta,
 .unsaved .meta {
   color: var(--problem);

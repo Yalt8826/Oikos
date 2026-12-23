@@ -9,7 +9,7 @@ type Props = {
   mark: Mark
   onTick: () => void
   onOpen: () => void
-  /** Shown at the right, for a tick that didn't save. */
+  /** At the right: the running timer, or Retry for a tick that didn't save. */
   action?: ReactNode
 }
 
@@ -26,7 +26,7 @@ export const TaskRow = memo(function TaskRow({ subject, meta, mark, onTick, onOp
       >
         <TickBox mark={mark} />
       </button>
-      <button type="button" className="words" onClick={onOpen} aria-label={`Change ${subject}`}>
+      <button type="button" className="words" onClick={onOpen} aria-label={`Open ${subject}`}>
         <span className="subject">{subject}</span>
         {meta && <span className="meta">{meta}</span>}
       </button>
@@ -40,7 +40,7 @@ export function ComingRow({ subject, meta, onOpen }: Pick<Props, 'subject' | 'me
   return (
     <li className="task-row coming">
       <span className="empty-box" aria-hidden="true" />
-      <button type="button" className="words" onClick={onOpen} aria-label={`Change ${subject}`}>
+      <button type="button" className="words" onClick={onOpen} aria-label={`Open ${subject}`}>
         <span className="subject">{subject}</span>
         <span className="meta">{meta}</span>
       </button>

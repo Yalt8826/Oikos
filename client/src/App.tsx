@@ -3,26 +3,42 @@ import { buzz, store, useBack, useKeepingUp, usePlace, useToday, useView } from 
 import type { Owner } from './parts/GreekKey'
 import { RoundButton } from './parts/RoundButton'
 import { Sheet } from './parts/Sheet'
-import { Habits, tickHabit } from './screens/Habits'
+import { Habits } from './screens/Habits'
 import { Login } from './screens/Login'
+import { Settings } from './screens/Settings'
+import { TaskPage } from './screens/TaskPage'
 import { Today } from './screens/Today'
 import { doneLine } from './screens/words'
 import { HabitSheet } from './sheets/HabitSheet'
+import { NoteSheet } from './sheets/NoteSheet'
+import { QuoteSheet } from './sheets/QuoteSheet'
+import { SessionSheet } from './sheets/SessionSheet'
 import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { addDays, type Day } from './street/days'
-import type { Habit, Op, Task } from './street/ops'
+import type { Habit, Note, Op, Quote, Session, Task } from './street/ops'
+import { runningSession } from './street/sessions'
 import { UNDO_MS } from './street/store'
 import { habitsLine, tasksToday } from './street/views'
+import { startTimer, tickHabit } from './timer'
 import './App.css'
 
 type Shown =
   | { sheet: 'places' }
   | { sheet: 'task'; task?: Task; due?: Day }
   | { sheet: 'habit'; habit?: Habit }
+  | { sheet: 'session'; session: Session; about: string }
+  | { sheet: 'note'; note: Note; about: string }
+  | { sheet: 'quote'; quote?: Quote | undefined }
 
-const LABELS: Record<Shown['sheet'], string> = { places: 'Switch screens', task: 'Task', habit: 'Habit' }
-const OWNERS: Record<Shown['sheet'], Owner> = { places: 'home', task: 'tasks', habit: 'habits' }
+const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
+  places: { label: 'Switch screens', of: 'home' },
+  task: { label: 'Task', of: 'tasks' },
+  habit: { label: 'Habit', of: 'habits' },
+  session: { label: 'Session', of: 'tasks' },
+  note: { label: 'Note', of: 'tasks' },
+  quote: { label: 'Quote', of: 'home' },
+}
 
 const ALL_TICKED = 'All ticked'
 
@@ -36,8 +52,11 @@ export function App() {
 function Street() {
   const view = useView()
   const today = useToday()
-  const [place, go] = usePlace()
+  const [spot, go] = usePlace()
   const { street } = view
+  const task = spot.place === 'task' ? street.tasks.find(({ id }) => id === spot.id) : undefined
+  // A task that was deleted, perhaps on another device, has no page any more.
+  const place = spot.place === 'task' && !task ? 'today' : spot.place
 
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
@@ -62,45 +81,73 @@ function Street() {
   useBack(
     useCallback(() => {
       if (open) close()
-      else if (place !== 'today') go('today')
+      else if (place !== 'today') go({ place: 'today' })
       else return false
       return true
     }, [open, place, close, go]),
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
-  const round =
-    place === 'today'
-      ? { of: 'home' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
-      : street.habits.length === 0
-        ? { of: 'habits' as const, label: 'New habit', icon: 'add' as const, onTap: () => show({ sheet: 'habit' }) }
-        : {
-            of: 'habits' as const,
-            label: next ? `Tick ${next.name}` : ALL_TICKED,
-            icon: 'tick' as const,
-            tag: next?.name,
-            onTap: () => next && tickHabit(view, next, today),
-          }
+  const round = roundButton()
+  function roundButton() {
+    if (task) {
+      if (runningSession(street)?.task_id === task.id) return null // its Stop bar is there instead
+      return { of: 'tasks' as const, label: 'Start the timer', icon: 'play' as const, onTap: () => startTimer(task, today) }
+    }
+    if (place === 'today') {
+      return { of: 'home' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
+    }
+    if (place === 'settings') {
+      return { of: 'home' as const, label: 'Add a quote', icon: 'add' as const, onTap: () => show({ sheet: 'quote' }) }
+    }
+    if (street.habits.length === 0) {
+      return { of: 'habits' as const, label: 'New habit', icon: 'add' as const, onTap: () => show({ sheet: 'habit' }) }
+    }
+    return {
+      of: 'habits' as const,
+      label: next ? `Tick ${next.name}` : ALL_TICKED,
+      icon: 'tick' as const,
+      tag: next?.name,
+      onTap: () => next && tickHabit(view, next, today),
+    }
+  }
 
   const { number, what } = shown
   return (
     <>
       <div inert={open}>
-        {place === 'today' ? (
-          <Today
+        {task ? (
+          <TaskPage
+            key={task.id}
             view={view}
+            task={task}
             today={today}
-            onTask={(task) => show({ sheet: 'task', task })}
-            onAddTomorrow={() => show({ sheet: 'task', due: addDays(today, 1) })}
-            onNewHabit={() => show({ sheet: 'habit' })}
-            onHabits={() => go('habits')}
+            onBack={() => go({ place: 'today' })}
+            onEdit={() => show({ sheet: 'task', task })}
+            onSession={(session) => show({ sheet: 'session', session, about: task.subject })}
+            onNote={(note) => show({ sheet: 'note', note, about: task.subject })}
           />
-        ) : (
+        ) : place === 'habits' ? (
           <Habits
             view={view}
             today={today}
             onHabit={(habit) => show({ sheet: 'habit', habit })}
             onNewHabit={() => show({ sheet: 'habit' })}
+          />
+        ) : place === 'settings' ? (
+          <Settings view={view} onQuote={(quote) => show({ sheet: 'quote', quote })} />
+        ) : (
+          <Today
+            view={view}
+            today={today}
+            onTask={({ id }) => go({ place: 'task', id })}
+            onAddTomorrow={() => show({ sheet: 'task', due: addDays(today, 1) })}
+            onNewHabit={() => show({ sheet: 'habit' })}
+            onHabits={() => go({ place: 'habits' })}
+            onNewQuote={() => {
+              go({ place: 'settings' })
+              show({ sheet: 'quote' })
+            }}
           />
         )}
         {deleted && (
@@ -117,30 +164,30 @@ function Street() {
             </button>
           </div>
         )}
-        <RoundButton
-          {...round}
-          disabled={round.label === ALL_TICKED}
-          onHold={() => {
-            buzz('medium')
-            show({ sheet: 'places' })
-          }}
-        />
+        {round && (
+          <RoundButton
+            {...round}
+            disabled={round.label === ALL_TICKED}
+            onHold={() => {
+              buzz('medium')
+              show({ sheet: 'places' })
+            }}
+          />
+        )}
       </div>
-      <Sheet
-        open={open}
-        label={LABELS[what.sheet]}
-        of={OWNERS[what.sheet]}
-        onClose={close}
-      >
+      <Sheet open={open} {...SHEETS[what.sheet]} onClose={close}>
         {what.sheet === 'places' && (
           <Switcher
             key={number}
-            here={place}
-            lines={{ today: doneLine(tasksToday(street, today)) || 'No tasks today', habits: habitsLine(street.habits, today) }}
-            unsaved={view.queue.length}
+            here={place === 'task' ? undefined : place}
+            lines={{
+              today: doneLine(tasksToday(street, today)) || 'No tasks today',
+              habits: habitsLine(street.habits, today),
+              settings: 'Quotes, signing out',
+            }}
             onGo={(to) => {
               close()
-              go(to)
+              go({ place: to })
             }}
             onClose={close}
           />
@@ -153,7 +200,10 @@ function Street() {
             task={what.task}
             due={what.due}
             onClose={close}
-            onDelete={({ id, subject }) => remove({ do: 'delete-task', id }, subject)}
+            onDelete={({ id, subject }) => {
+              go({ place: 'today' })
+              remove({ do: 'delete-task', id }, subject)
+            }}
           />
         )}
         {what.sheet === 'habit' && (
@@ -163,6 +213,34 @@ function Street() {
             habit={what.habit}
             onClose={close}
             onDelete={({ id, name }) => remove({ do: 'delete-habit', id }, name)}
+          />
+        )}
+        {what.sheet === 'session' && (
+          <SessionSheet
+            key={number}
+            session={what.session}
+            about={what.about}
+            today={today}
+            onClose={close}
+            onDelete={() => remove({ do: 'delete-session', id: what.session.id }, 'the session')}
+          />
+        )}
+        {what.sheet === 'note' && (
+          <NoteSheet
+            key={number}
+            note={what.note}
+            about={what.about}
+            onClose={close}
+            onDelete={() => remove({ do: 'delete-note', id: what.note.id }, 'the note')}
+          />
+        )}
+        {what.sheet === 'quote' && (
+          <QuoteSheet
+            key={number}
+            today={today}
+            quote={what.quote}
+            onClose={close}
+            onDelete={({ id }) => remove({ do: 'delete-quote', id }, 'the quote')}
           />
         )}
       </Sheet>

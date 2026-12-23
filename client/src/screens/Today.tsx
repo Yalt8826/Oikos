@@ -1,17 +1,21 @@
 import { useMemo } from 'react'
-import { buzz, store } from '../app'
+import { store } from '../app'
+import { Elapsed } from '../parts/Elapsed'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { ComingRow, TaskRow } from '../parts/TaskRow'
 import { addDays, dateName, weekdayName, type Day } from '../street/days'
 import { didntSave, markOf, tickInQueue, waiting } from '../street/marks'
 import type { Task } from '../street/ops'
+import { quoteFor } from '../street/quotes'
+import { onDay, runningSession, spell, totalOf } from '../street/sessions'
 import type { Queued } from '../street/storage'
 import type { View } from '../street/store'
 import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
+import { tickTask } from '../timer'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
-import { joinLines, laterLine, lostLine, taskLine, todayLine } from './words'
+import { capital, joinLines, laterLine, lostLine, taskLine, todayLine } from './words'
 import './Today.css'
 
 type Props = {
@@ -21,13 +25,17 @@ type Props = {
   onAddTomorrow: () => void
   onNewHabit: () => void
   onHabits: () => void
+  onNewQuote: () => void
 }
 
-export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits }: Props) {
+export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits, onNewQuote }: Props) {
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
   const tomorrow = useMemo(() => tasksTomorrow(street, today), [street, today])
   const later = useMemo(() => tasksLater(street, today), [street, today])
+  const quote = useMemo(() => quoteFor(today, street.quotes), [today, street.quotes])
+  const running = runningSession(street)
+  const timedToday = useMemo(() => onDay(street.sessions, today).filter((s) => s.ended_at), [street.sessions, today])
 
   const unsent = (id: string) => tickInQueue(queue, { task: id }, today)
   const inRows = new Set(tasks.map(({ task }) => unsent(task.id)?.key))
@@ -47,6 +55,18 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
         note={dateName(today)}
         trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
       />
+
+      {quote && (
+        <figure className="quote">
+          <blockquote>{quote.text}</blockquote>
+          {quote.author && <figcaption>{quote.author}</figcaption>}
+        </figure>
+      )}
+      {!quote && loaded && (
+        <button type="button" className="dashed first-quote" onClick={onNewQuote}>
+          Add your first quote
+        </button>
+      )}
 
       <NewVersion />
       {stuck.length > 0 && (
@@ -87,6 +107,8 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
               const waitingTick = unsent(task.id)
               const mark = markOf(done, waitingTick, view)
               const state = mark === 'queued' ? 'Ticked, will sync when online' : ''
+              const timing = running?.task_id === task.id ? running : undefined
+              const spent = totalOf(timedToday.filter((s) => s.task_id === task.id), 0)
               return (
                 <TaskRow
                   key={task.id}
@@ -94,16 +116,22 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
                   meta={
                     mark === 'stuck' && waitingTick
                       ? didntSave(waitingTick.op)
-                      : joinLines(todayLine(item, habits, today), state)
+                      : joinLines(todayLine(item, habits, today), spent > 0 ? `${capital(spell(spent))} today` : '', state)
                   }
                   mark={mark}
-                  onTick={() => {
-                    buzz()
-                    if (mark === 'stuck' && waitingTick) void store.retry(waitingTick.key)
-                    else void store.change({ do: 'tick-task', id: task.id, day: today, on: !done }, task.subject)
-                  }}
+                  onTick={() => tickTask(view, task, done, today)}
                   onOpen={() => onTask(task)}
-                  action={mark === 'stuck' && waitingTick && <StuckButtons item={waitingTick} />}
+                  action={
+                    mark === 'stuck' && waitingTick ? (
+                      <StuckButtons item={waitingTick} />
+                    ) : (
+                      timing && (
+                        <span className="timer">
+                          <Elapsed since={timing.started_at} />
+                        </span>
+                      )
+                    )
+                  }
                 />
               )
             })}

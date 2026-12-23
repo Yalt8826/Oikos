@@ -10,7 +10,7 @@ type Props = {
   of: Owner
   /** What a tap does. Read out, not shown. */
   label: string
-  icon: 'add' | 'tick'
+  icon: 'add' | 'tick' | 'play'
   /** Shown above the button when the icon alone does not say what the tap is for. */
   tag?: string | undefined
   onTap: () => void

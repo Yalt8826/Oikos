@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { buzz, store } from '../app'
 import { GRIDS } from '../parts/grid'
 import { HabitCard } from '../parts/HabitCard'
 import { Header } from '../parts/Header'
@@ -8,6 +7,7 @@ import { markOf, tickInQueue, waiting } from '../street/marks'
 import type { Habit } from '../street/ops'
 import type { View } from '../street/store'
 import { monthsOf, streakLine, weekLabels, weeksOf } from '../street/views'
+import { tickHabit } from '../timer'
 import { lostLine } from './words'
 
 type Props = { view: View; today: Day; onHabit: (habit: Habit) => void; onNewHabit: () => void }
@@ -66,15 +66,4 @@ export function HabitCards({ view, today, on, onOpen }: CardsProps) {
       </div>
     )
   })
-}
-
-/** Ticks or unticks today, or tries a refused tick again. */
-export function tickHabit(view: View, habit: Habit, today: Day) {
-  buzz()
-  const unsent = tickInQueue(view.queue, { task: habit.task_id, habit: habit.id }, today)
-  if (unsent?.refused !== undefined) void store.retry(unsent.key)
-  else {
-    const on = !habit.days.includes(today)
-    void store.change({ do: 'tick-habit', id: habit.id, day: today, on }, habit.name)
-  }
 }

@@ -10,6 +10,11 @@ const SHAPES = {
     'M4 20c8-2 12-8 13-16M8 15c-2-1-2.5-3-2-5 2 .5 3 2 3 4M12 11c-2-1-2.5-3-2-5 2 .5 3 2 3 4',
   add: 'M12 5v14M5 12h14',
   tick: 'M5 12.5l4.7 4.7L19 7.5',
+  play: 'M8 5l11 7-11 7z',
+  back: 'M15 5l-7 7 7 7',
+  quote: 'M10 7H5v5.5h5V7zM10 12.5c0 2.5-1.5 4-4 4.5M19 7h-5v5.5h5V7zM19 12.5c0 2.5-1.5 4-4 4.5',
+  settings:
+    'M4 8h9M19 8h1M4 16h1M11 16h9M16 5a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM8 13a3 3 0 1 0 0 6a3 3 0 0 0 0-6z',
   out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
 } as const
 export type IconName = keyof typeof SHAPES

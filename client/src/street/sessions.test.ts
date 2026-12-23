@@ -1,0 +1,74 @@
+import { expect, test } from 'vitest'
+import { apply, EMPTY, type Op, type Street } from './ops'
+import { digits, runningSession, secondsOf, sessionsOf, spell, stamp, totalOf, writtenOn } from './sessions'
+
+const DAY = '2026-12-23'
+const at = (time: string) => `${DAY}T${time}:00Z`
+const task = (id: string) => ({ id, subject: id, due: DAY, repeat_days: '0123456', actor: 'human' })
+const start = (id: string, time: string, task_id = 'read'): Op => ({
+  do: 'start-session',
+  session: { id, task_id, day: DAY, started_at: at(time) },
+})
+const stop = (id: string, time: string, note = ''): Op => ({
+  do: 'edit-session',
+  id,
+  change: { ended_at: at(time), note },
+})
+const after = (...ops: Op[]): Street => ops.reduce(apply, { ...EMPTY, tasks: [task('read'), task('math')] })
+const times = (street: Street) => street.sessions.map(({ id, started_at, ended_at }) => [id, started_at, ended_at])
+
+test('a second timer stops the first, and a start sent twice changes nothing', () => {
+  const street = after(start('a', '11:10'), start('b', '11:30', 'math'), start('a', '11:10'))
+  expect(times(street)).toEqual([
+    ['a', at('11:10'), at('11:30')],
+    ['b', at('11:30'), null],
+  ])
+  expect(runningSession(street)?.id).toBe('b')
+})
+
+test('a timer that turns out older than the running one ends where that began', () => {
+  expect(times(after(start('b', '11:30'), start('a', '11:10')))).toEqual([
+    ['b', at('11:30'), null],
+    ['a', at('11:10'), at('11:30')],
+  ])
+})
+
+test('a repeating task keeps its sessions; time adds up, with the running one counted', () => {
+  const street = after(start('a', '09:00'), stop('a', '09:45'), start('b', '11:00'))
+  const now = Date.parse(at('11:15'))
+  expect(sessionsOf(street, 'read').map(({ id }) => id)).toEqual(['b', 'a'])
+  expect(totalOf(street.sessions, now)).toBe(60 * 60)
+  expect(sessionsOf(street, 'math')).toEqual([])
+})
+
+test('a clock set back never gives less than nothing', () => {
+  expect(secondsOf({ started_at: at('11:00'), ended_at: null }, Date.parse(at('10:00')))).toBe(0)
+})
+
+test('notes and session notes are one list, newest first; empty ones are left out', () => {
+  const street = after(
+    start('a', '09:00'),
+    stop('a', '09:45', 'Half of it'),
+    { do: 'add-note', note: { id: 'n', task_id: 'read', text: 'Library copy', written_at: at('10:00') } },
+    start('b', '11:00'),
+  )
+  expect(writtenOn(street, 'read').map(({ text }) => text)).toEqual(['Library copy', 'Half of it'])
+})
+
+test('deleting a task takes its sessions and notes along', () => {
+  const street = after(start('a', '09:00'), start('b', '10:00', 'math'), { do: 'delete-task', id: 'read' })
+  expect(street.sessions.map(({ id }) => id)).toEqual(['b'])
+})
+
+test.each([
+  [7, '0:07', 'under a minute'],
+  [42 * 60 + 17, '42:17', '42 min'],
+  [97 * 60, '1:37:00', '1 h 37 min'],
+  [7200, '2:00:00', '2 h'],
+])('%i seconds: %s, %s', (seconds, shown, said) => {
+  expect([digits(seconds), spell(seconds)]).toEqual([shown, said])
+})
+
+test('moments are written the way the server writes them', () => {
+  expect(stamp(new Date('2026-12-23T16:40:07.512+05:30'))).toBe('2026-12-23T11:10:07Z')
+})

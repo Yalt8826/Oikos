@@ -36,7 +36,7 @@
 .sheet .bottom {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 8px;
 }
 .sheet .bottom button {
@@ -49,8 +49,4 @@
   background: none;
   color: var(--text);
   font: 600 16px var(--body);
-}
-.sheet .bottom .sign-out {
-  color: var(--text-quiet);
-  font-weight: 400;
 }

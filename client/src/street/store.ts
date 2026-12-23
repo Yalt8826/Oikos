@@ -57,7 +57,8 @@ export class Store {
   /** Shows what the device has, then catches up with the server. */
   async open() {
     const { kept, queue } = await this.options.storage.load()
-    this.kept = kept
+    // What an older version of the app kept has no place yet for what came later.
+    this.kept = { ...kept, street: kept.street && { ...EMPTY, ...kept.street } }
     this.queue = queue
     const known = this.options.keep === 'token' ? kept.token !== null : kept.street !== null
     if (known) this.show({ phase: 'ready' })

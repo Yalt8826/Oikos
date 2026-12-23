@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import './Form.css'
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'id'> & {
@@ -12,6 +12,25 @@ export function Field({ label, onChange, ...input }: FieldProps) {
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <input id={id} {...input} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  )
+}
+
+type WritingProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'id'> & {
+  label: string
+  hideLabel?: boolean
+  onChange: (value: string) => void
+}
+
+/** A field for more than a line. It grows with what is written. */
+export function Writing({ label, hideLabel, onChange, ...area }: WritingProps) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label htmlFor={id} className={hideLabel ? 'visually-hidden' : undefined}>
+        {label}
+      </label>
+      <textarea id={id} {...area} onChange={(event) => onChange(event.target.value)} />
     </div>
   )
 }

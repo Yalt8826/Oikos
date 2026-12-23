@@ -221,3 +221,12 @@ test('a new task made offline can be ticked before it was ever sent', async () =
   await store.sync()
   expect(server.wrote).toEqual(['POST /tasks', `PUT /tasks/task-eggs/done/${DAY}`])
 })
+
+test('a copy kept by an older version of the app opens, without what came later', async () => {
+  const { tasks, done, habits, next_position } = server.street
+  const old = { tasks, done, habits, next_position } as Street
+  await deviceStorage(device).keep({ token: 'key', street: old })
+  server.mode = 'down'
+  const store = await start()
+  expect(store.view.street).toMatchObject({ tasks, sessions: [], notes: [], quotes: [] })
+})

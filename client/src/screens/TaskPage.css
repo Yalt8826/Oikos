@@ -1,0 +1,165 @@
+.task-page[data-running='true'] {
+  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+}
+.header .edit {
+  flex: none;
+  height: 44px;
+  margin: -2px -8px -2px 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 16px var(--body);
+}
+
+.done-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+  margin: 8px var(--gutter) 0;
+  font: 400 13px/1.4 var(--figures);
+  color: var(--text-quiet);
+}
+.done-line button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 16px var(--body);
+}
+.done-line span {
+  text-align: right;
+}
+
+.tabs {
+  display: flex;
+  margin: 4px var(--gutter) 0;
+  border-bottom: 1px solid var(--edge);
+}
+.tabs button {
+  flex: 1;
+  min-height: 48px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  background: none;
+  color: var(--text-quiet);
+  font: 600 16px var(--body);
+}
+.tabs button[aria-selected='true'] {
+  border-color: var(--own);
+  color: var(--text);
+}
+.tabs small {
+  margin-left: 8px;
+  font: 400 13px var(--figures);
+  color: var(--text-quiet);
+}
+
+.clock {
+  padding: 28px var(--gutter) 8px;
+  text-align: center;
+}
+.clock strong {
+  display: block;
+  font: 600 min(76px, 19vw) / 1 var(--figures);
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+.clock strong[data-running='true'] {
+  color: var(--own);
+}
+.clock p {
+  margin-top: 10px;
+  color: var(--text-quiet);
+  font-size: 16px;
+}
+
+.task-page .nothing {
+  margin: 20px var(--gutter) 0;
+}
+.log button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 11px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+}
+.log .when > * {
+  display: block;
+  font-weight: 600;
+}
+.log button .meta {
+  font: 400 13px/1.4 var(--figures);
+  color: var(--text-quiet);
+}
+.log .long {
+  font: 600 16px var(--figures);
+}
+.log .text {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.new-note {
+  margin: 18px var(--gutter) 0;
+}
+.new-note .outlined {
+  display: block;
+  margin: 8px 0 0 auto;
+}
+.log.notes {
+  margin: 18px var(--gutter) 0;
+}
+
+/* Nothing shows below or beside the bar. */
+.task-page[data-running='true']::after {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  height: calc(96px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--ground) 40%);
+  content: '';
+  pointer-events: none;
+}
+.stop {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: min(100vw - 2 * var(--gutter), 448px);
+  height: 60px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--own);
+  box-shadow:
+    0 9px 20px color-mix(in srgb, var(--own) 30%, transparent),
+    0 3px 14px 5px var(--shadow);
+  color: var(--ink);
+  font: 600 18px var(--body);
+  transform: translateX(-50%);
+}
+.stop span {
+  font-family: var(--figures);
+}

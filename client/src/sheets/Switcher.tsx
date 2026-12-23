@@ -1,31 +1,23 @@
-import { useState } from 'react'
-import { PLACES, store, type Place } from '../app'
+import { PLACES, type Place } from '../app'
 import { Icon } from '../parts/Icon'
 import './Switcher.css'
 
 type Props = {
-  here: Place
+  /** Nothing on the page of a task. */
+  here: Place | undefined
   lines: Record<Place, string>
-  /** Changes that signing out would lose. */
-  unsaved: number
   onGo: (place: Place) => void
   onClose: () => void
 }
 
-const NAMES: Record<Place, string> = { today: 'Today', habits: 'Habits' }
+const NAMES: Record<Place, string> = { today: 'Today', habits: 'Habits', settings: 'Settings' }
 
-export function Switcher({ here, lines, unsaved, onGo, onClose }: Props) {
-  const [warned, setWarned] = useState(false)
-  const signOut = () => {
-    if (unsaved > 0 && !warned) return setWarned(true)
-    onClose()
-    void store.signOut()
-  }
+export function Switcher({ here, lines, onGo, onClose }: Props) {
   return (
     <nav aria-label="Places">
       <ul className="places">
         {PLACES.map((place) => (
-          <li key={place} className={place === 'today' ? 'of-home' : `of-${place}`}>
+          <li key={place} className={place === 'habits' ? 'of-habits' : 'of-home'}>
             <button type="button" onClick={() => onGo(place)} aria-current={place === here ? 'page' : undefined}>
               <Icon name={place} size={26} />
               <span>
@@ -37,16 +29,7 @@ export function Switcher({ here, lines, unsaved, onGo, onClose }: Props) {
           </li>
         ))}
       </ul>
-      {warned && (
-        <p className="hint" role="alert">
-          {unsaved === 1 ? '1 thing has' : `${unsaved} things have`} not been saved yet and would be lost.
-        </p>
-      )}
       <div className="bottom">
-        <button type="button" className="sign-out" onClick={signOut}>
-          <Icon name="out" />
-          {warned ? 'Sign out anyway' : 'Sign out'}
-        </button>
         <button type="button" className="close" onClick={onClose}>
           Close
         </button>
