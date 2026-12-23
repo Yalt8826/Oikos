@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 
 from .config import Settings
 
@@ -13,6 +13,7 @@ SECURITY_HEADERS = {
         "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     ),
     "Referrer-Policy": "same-origin",
+    "Strict-Transport-Security": "max-age=31536000",
     "X-Content-Type-Options": "nosniff",
 }
 # Vite puts a content hash in every name under assets/, so those never change.
@@ -29,6 +30,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def add_headers(request: Request, call_next) -> Response:
+        if _came_over_plain_http(request):
+            return RedirectResponse(request.url.replace(scheme="https"), status_code=308)
         response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
         if request.url.path.startswith("/api/"):
@@ -53,6 +56,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return _client_file(settings.client_dir, path)
 
     return app
+
+
+def _came_over_plain_http(request: Request) -> bool:
+    """Cloudflare answers http as well as https, and says in this header which one it was."""
+    return '"scheme":"http"' in request.headers.get("cf-visitor", "").replace(" ", "")
 
 
 def _client_file(root: Path, path: str) -> FileResponse:

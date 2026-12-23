@@ -64,6 +64,21 @@ def test_pages_cannot_be_framed_or_sniffed(http: TestClient) -> None:
     assert headers["x-content-type-options"] == "nosniff"
 
 
+def test_plain_http_from_outside_is_sent_to_https(http: TestClient) -> None:
+    response = http.get(
+        "/habits?week=2", headers={"cf-visitor": '{"scheme":"http"}'}, follow_redirects=False
+    )
+    assert response.status_code == 308
+    assert response.headers["location"] == "https://testserver/habits?week=2"
+
+
+def test_https_and_local_requests_are_not_redirected(http: TestClient) -> None:
+    secure = http.get("/", headers={"cf-visitor": '{"scheme":"https"}'}, follow_redirects=False)
+    local = http.get("/api/health", follow_redirects=False)
+    assert (secure.status_code, local.status_code) == (200, 200)
+    assert "max-age" in secure.headers["strict-transport-security"]
+
+
 def test_the_api_works_before_the_client_is_built(tmp_path: Path) -> None:
     http = TestClient(create_app(Settings(client_dir=tmp_path / "none", version="x")))
     assert http.get("/api/health").status_code == 200
