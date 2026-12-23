@@ -293,6 +293,8 @@ web screens. Ticks use the same requests as the app, which are safe to send twic
 
 Chosen 2026-12-24: Today A, Habits B, Add task A. At Yashas's wish the habits scroll sideways, the tasks up and
 down, and the button also logs a meal or writes a note. How it works: ADR-005.
+Built and live 2026-12-24 as `v1.1-beta1`. On an emulator with Google's home screen everything under "Done when" passed.
+Still to try on the Nothing phone, above all the sideways scrolling, which depends on the home screen app.
 
 **Limits:** almost no animation, and changes made on the PC or by agents can take 15 to 30 minutes
 to show.
