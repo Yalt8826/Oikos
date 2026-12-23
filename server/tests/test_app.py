@@ -43,6 +43,12 @@ def test_wrong_api_path_is_404_for_writes_too(http: TestClient) -> None:
     assert http.post("/api/nothing").status_code == 404
 
 
+def test_head_requests_answer_like_get_without_the_body(http: TestClient) -> None:
+    for path, status in {"/": 200, "/api/health": 200, "/api/nothing": 404}.items():
+        response = http.head(path)
+        assert (response.status_code, response.content) == (status, b""), path
+
+
 @pytest.mark.parametrize(
     "path", ["/..%2fsecret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt"]
 )

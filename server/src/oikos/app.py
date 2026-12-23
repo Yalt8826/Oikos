@@ -18,7 +18,8 @@ SECURITY_HEADERS = {
 # Vite puts a content hash in every name under assets/, so those never change.
 CACHE_FOREVER = "public, max-age=31536000, immutable"
 CACHE_CHECK_FIRST = "no-cache"
-API_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+READ = ["GET", "HEAD"]
+ANY_METHOD = [*READ, "POST", "PUT", "PATCH", "DELETE"]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,18 +37,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = APIRouter(prefix="/api")
 
-    @api.get("/health")
+    @api.api_route("/health", methods=READ)
     def health() -> dict[str, object]:
         return {"ok": True, "version": settings.version}
 
     # Last of the API routes: a wrong path is a 404, never the client's page.
-    @api.api_route("/{path:path}", methods=API_METHODS, include_in_schema=False)
+    @api.api_route("/{path:path}", methods=ANY_METHOD, include_in_schema=False)
     def no_such_route(path: str) -> None:
         raise HTTPException(404, "There is nothing at this address.")
 
     app.include_router(api)
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=READ, include_in_schema=False)
     def client(path: str) -> FileResponse:
         return _client_file(settings.client_dir, path)
 
