@@ -102,8 +102,9 @@ def test_undoing_a_delete_and_an_insert(db: sqlite3.Connection) -> None:
     with write(db, "human", NOW) as undoing:
         undoing.undo(w.action)
     assert rows(db, "select deleted_at from task")[0]["deleted_at"] is None
-    with pytest.raises(UndoRefused, match="changed again"), write(db, "human", NOW) as w:
+    with write(db, "human", NOW) as w:  # it is as the first change left it, so that can go too
         w.undo(added)
+    assert rows(db, "select deleted_at from task")[0]["deleted_at"]
 
 
 def test_undoing_a_tick_and_an_untick(db: sqlite3.Connection) -> None:

@@ -7,9 +7,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-from . import street
+from . import history, street
 from .days import day_of
-from .db import Writer, write
+from .db import UndoRefused, Writer, write
 from .request import Actor, Db, Now
 
 router = APIRouter()
@@ -81,6 +81,8 @@ def writer(db: Db, actor: Actor, now: Now) -> Iterator[Writer]:
             yield w
     except street.Missing as error:
         raise HTTPException(404, str(error)) from None
+    except UndoRefused as error:
+        raise HTTPException(409, str(error)) from None
     except street.NotAllowed as error:
         raise HTTPException(422, str(error)) from None
 
@@ -90,8 +92,10 @@ Write = Annotated[Writer, Depends(writer, scope="function")]
 
 
 @router.get("/state")
-def state(db: Db, actor: Actor, today: Today) -> dict[str, Any]:
-    return street.everything(db, today)
+def state(request: Request, db: Db, actor: Actor, today: Today, now: Now) -> dict[str, Any]:
+    zone = request.app.state.settings.zone
+    by_agents = history.changes(db, now, zone, agents_only=True)
+    return {**street.everything(db, today), "changes": by_agents}
 
 
 @router.post("/tasks")

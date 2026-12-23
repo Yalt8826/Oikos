@@ -1,0 +1,210 @@
+"""What was changed, in words, and taking a change back."""
+
+import json
+import sqlite3
+from collections.abc import Iterable
+from datetime import date, datetime, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from .days import day_of
+from .db import Row, UndoRefused, Writer, row_at, rows, timestamp
+from .street import let_go
+
+SHOWN = timedelta(days=14)
+
+
+def changes(
+    db: sqlite3.Connection,
+    now: datetime,
+    zone: ZoneInfo,
+    *,
+    agents_only: bool = False,
+    most: int = 50,
+) -> list[Row]:
+    """The last actions, newest first. One that took another back is not listed itself: the other
+    says who took it back."""
+    actions = rows(
+        db,
+        """select action, min(at) as at, actor, max(id) as last from change
+           where at >= ? and (? = 0 or actor <> 'human')
+             and action not in (select undone_by from change where undone_by is not null)
+           group by action order by last desc limit ?""",
+        (timestamp(now - SHOWN), agents_only, most),
+    )
+    return [
+        {
+            "id": action["action"],
+            "at": action["at"],
+            "actor": action["actor"],
+            "what": _in_words(db, action["action"], zone),
+            "undone_by": _undone_by(db, action["action"]),
+        }
+        for action in actions
+    ]
+
+
+def undo(w: Writer, action: str) -> None:
+    """Takes back everything one action wrote, and nothing that came after it."""
+    last, undone = _follow(w.db, action)
+    w.undo(action if undone else last)
+    # The rest of the data may have moved on. Nothing may lean on a task that is not there.
+    for task in rows(
+        w.db,
+        """select id, deleted_at from task where (deleted_at is not null or repeat_days is null)
+           and (exists (select 1 from habit where task_id = task.id and deleted_at is null)
+                or exists (select 1 from session where task_id = task.id and ended_at is null
+                           and deleted_at is null))""",
+    ):
+        let_go(w, task["id"], gone=task["deleted_at"] is not None)
+    running = w.db.execute(
+        "select count(*) from session where ended_at is null and deleted_at is null"
+    ).fetchone()[0]
+    if running > 1:
+        raise UndoRefused("Another timer is running now, so this one was left stopped.")
+
+
+def _undone_by(db: sqlite3.Connection, action: str) -> str | None:
+    last, undone = _follow(db, action)
+    if not undone:
+        return None
+    return db.execute("select actor from change where action = ?", (last,)).fetchone()["actor"]
+
+
+def _follow(db: sqlite3.Connection, action: str) -> tuple[str, bool]:
+    """An undo can be undone, and so on: the last of them, and whether the action is undone now."""
+    undone = False
+    while found := db.execute(
+        "select undone_by from change where action = ? and undone_by is not null", (action,)
+    ).fetchone():
+        action, undone = found["undone_by"], not undone
+    return action, undone
+
+
+def _in_words(db: sqlite3.Connection, action: str, zone: ZoneInfo) -> str:
+    written = rows(db, "select * from change where action = ? order by id", (action,))
+    # The first row is what was asked for; the rest followed from it. Only a new timer comes after
+    # the one it stopped.
+    main = next((c for c in written if (c["tbl"], c["op"]) == ("session", "insert")), written[0])
+    before = json.loads(main["before"]) if main["before"] else {}
+    after = _after(db, main) or {}
+    today = day_of(datetime.fromisoformat(main["at"]), zone).isoformat()
+    return _WORDS[main["tbl"]](db, main["op"], before, after, today)
+
+
+def _after(db: sqlite3.Connection, change: Row) -> Row | None:
+    """The row as the change left it: as it was before the next one, or as it is now."""
+    later = db.execute(
+        "select before from change where tbl = ? and key = ? and id > ? order by id limit 1",
+        (change["tbl"], change["key"], change["id"]),
+    ).fetchone()
+    if later:
+        return json.loads(later["before"]) if later["before"] else None
+    return row_at(db, change["tbl"], *json.loads(change["key"]))
+
+
+def _verb(op: str, before: Row, after: Row) -> str:
+    if op == "insert":
+        return "Added"
+    if op == "delete":
+        return "Deleted"
+    return "Brought back" if before.get("deleted_at") and not after.get("deleted_at") else "Changed"
+
+
+def _task(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    verb, name = _verb(op, before, after), _quoted(row["subject"])
+    if verb == "Added":
+        return f"Added the task {name}, {_when(row)}"
+    if verb != "Changed":
+        return f"{verb} the task {name}"
+    if before["subject"] != row["subject"]:
+        return f"Renamed the task {_quoted(before['subject'])} to {name}"
+    if before["repeat_days"] == row["repeat_days"] is None:
+        return f"Moved the task {name} to {_date(row['due'])}"
+    if row["repeat_days"] is None:
+        return f"Made {name} a one-time task, {_when(row)}"
+    if before["repeat_days"] == row["repeat_days"]:
+        return f"Changed the first day of the task {name}"
+    return f"Made the task {name} repeat {_when(row)}"
+
+
+def _tick(db: sqlite3.Connection, op: str, before: Row, after: Row, today: str) -> str:
+    row = after or before
+    table, key = ("task", "task_id") if "task_id" in row else ("habit", "habit_id")
+    named = db.execute(
+        f"select * from {table} where id = ?",  # noqa: S608
+        (row[key],),
+    ).fetchone()
+    name = _quoted(named["subject" if table == "task" else "name"])
+    verb = "Ticked" if op == "insert" else "Unticked"
+    return f"{verb} {name} for {_date(row['day'])}" if row["day"] != today else f"{verb} {name}"
+
+
+def _habit(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    verb, name = _verb(op, before, after), _quoted(row["name"])
+    if verb == "Changed" and before["name"] != row["name"]:
+        return f"Renamed the habit {_quoted(before['name'])} to {name}"
+    return f"{verb} the habit {name}"
+
+
+def _session(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    on = _task_name(db, row["task_id"])
+    verb = _verb(op, before, after)
+    if verb == "Added" and row["ended_at"] is None:
+        return f"Started a session on {on}"
+    if verb == "Changed" and before["ended_at"] is None and row["ended_at"]:
+        return f"Ended the session on {on}"
+    return f"{verb} a session on {on}"
+
+
+def _note(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    return f"{_verb(op, before, after)} a note on {_task_name(db, row['task_id'])}"
+
+
+def _quote(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    return f"{_verb(op, before, after)} the quote {_quoted((after or before)['text'])}"
+
+
+_WORDS: dict[str, Any] = {
+    "task": _task,
+    "task_done": _tick,
+    "habit": _habit,
+    "habit_tick": _tick,
+    "session": _session,
+    "task_note": _note,
+    "quote": _quote,
+}
+
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def _when(task: Row) -> str:
+    """'for 24 December', 'every day', 'every Sunday', 'on Mon, Wed, Fri'"""
+    days = task["repeat_days"]
+    if days is None:
+        return f"for {_date(task['due'])}"
+    if len(days) == 7:
+        return "every day"
+    names = _named(days)
+    return f"every {names[0]}" if len(names) == 1 else f"on {', '.join(n[:3] for n in names)}"
+
+
+def _named(days: Iterable[str]) -> list[str]:
+    return [_WEEKDAYS[int(day)] for day in days]
+
+
+def _date(day: str) -> str:
+    return f"{date.fromisoformat(day):%-d %B}"
+
+
+def _quoted(text: str) -> str:
+    line = " ".join(text.split())
+    return f"“{line if len(line) <= 80 else line[:79].rstrip() + '…'}”"
+
+
+def _task_name(db: sqlite3.Connection, task_id: str) -> str:
+    return _quoted(db.execute("select subject from task where id = ?", (task_id,)).fetchone()[0])

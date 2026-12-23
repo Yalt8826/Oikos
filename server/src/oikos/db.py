@@ -71,6 +71,11 @@ def rows(db: sqlite3.Connection, sql: str, values: Mapping[str, Any] | tuple = (
     return [dict(row) for row in db.execute(sql, values)]
 
 
+def row_at(db: sqlite3.Connection, table: str, *key: str) -> Row | None:
+    found = db.execute(f"select * from {table} where {_where(table)}", key).fetchone()  # noqa: S608
+    return dict(found) if found else None
+
+
 class Writer:
     """Writes rows and records what they were before. Made by write(), one per request."""
 
@@ -81,8 +86,7 @@ class Writer:
         self.action = uuid.uuid4().hex
 
     def get(self, table: str, *key: str) -> Row | None:
-        found = self.db.execute(f"select * from {table} where {_where(table)}", key).fetchone()  # noqa: S608
-        return dict(found) if found else None
+        return row_at(self.db, table, *key)
 
     def insert(self, table: str, values: Row) -> Row:
         """Adds the row, or returns the one already there: sending it twice saves it once."""
@@ -115,7 +119,8 @@ class Writer:
         self._record(table, key, "delete", before)
 
     def undo(self, action: str) -> None:
-        """Puts back every row the action wrote, unless one of them has changed again since."""
+        """Puts back every row the action wrote, unless one of them is no longer as it left it.
+        Something changed and changed back is, so changes can be undone one after the other."""
         changes = rows(self.db, "select * from change where action = ? order by id desc", (action,))
         if not changes:
             raise UndoRefused("That change is too old to undo.")
@@ -123,10 +128,14 @@ class Writer:
             raise UndoRefused("That was already undone.")
         for change in changes:
             later = self.db.execute(
-                "select 1 from change where tbl = ? and key = ? and id > ? and action <> ?",
+                """select before from change where tbl = ? and key = ? and id > ? and action <> ?
+                   order by id limit 1""",
                 (change["tbl"], change["key"], change["id"], action),
             ).fetchone()
-            if later:
+            if later is None:
+                continue
+            left = json.loads(later["before"]) if later["before"] else None
+            if left != self.get(change["tbl"], *json.loads(change["key"])):
                 raise UndoRefused("It has been changed again since, so it was left as it is.")
         for change in changes:
             table, key = change["tbl"], tuple(json.loads(change["key"]))

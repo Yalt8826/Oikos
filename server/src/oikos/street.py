@@ -88,7 +88,15 @@ def edit_task(w: Writer, task_id: str, values: Row) -> Row:
 
 def delete_task(w: Writer, task_id: str) -> None:
     w.remove("task", task_id)
+    let_go(w, task_id, gone=True)
+
+
+def let_go(w: Writer, task_id: str, *, gone: bool) -> None:
+    """For a task that was deleted or repeats no longer: no habit follows it, and once it is gone
+    no timer runs on it."""
     _unlink(w, task_id)
+    if not gone:
+        return
     for session in rows(
         w.db, "select id from session where task_id = ? and ended_at is null", (task_id,)
     ):
