@@ -25,11 +25,11 @@ export function NewVersion() {
     }
   }
   return (
-    <section className="new-version" aria-label="New version">
+    <section className="card new-version" aria-label="New version">
       <p role="status">
         {state === 'failed' ? "The download didn't work." : `A new version is ready: ${newer.version}`}
       </p>
-      <button type="button" onClick={() => void update()} disabled={state === 'downloading'}>
+      <button type="button" className="outlined" onClick={() => void update()} disabled={state === 'downloading'}>
         {state === 'downloading' ? 'Downloading' : state === 'failed' ? 'Try again' : 'Update'}
       </button>
     </section>

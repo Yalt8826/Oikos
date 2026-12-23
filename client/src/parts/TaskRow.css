@@ -1,0 +1,88 @@
+.task-row {
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+}
+.task-row button:not(.outlined) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.task-row .tick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  width: 38px;
+  min-height: 48px;
+  margin-left: -6px;
+  padding: 0 0 0 6px;
+}
+.task-row .words {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 9px 0;
+  line-height: 1.3;
+}
+.task-row .words > span {
+  display: block;
+}
+.task-row .subject {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.task-row .tick[aria-pressed='true'] + .words .subject {
+  color: var(--text-quiet);
+}
+.task-row .meta {
+  margin-top: 2px;
+  font: 400 13px/1.4 var(--figures);
+  color: var(--text-quiet);
+}
+.task-row:has([data-mark='stuck']) .meta,
+.unsaved .meta {
+  color: var(--problem);
+}
+.task-row .empty-box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0 12px 0 2px;
+  border: 1.7px solid var(--edge);
+  border-radius: 6px;
+}
+
+.tick-box .frame {
+  fill: none;
+  stroke: var(--frame);
+  stroke-width: 1.7;
+}
+.tick-box .filled rect {
+  fill: var(--own);
+}
+.tick-box .filled path,
+.tick-box .waiting {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.tick-box .filled {
+  opacity: 0;
+  transition: opacity var(--mark);
+}
+.tick-box[data-mark='done'] .filled {
+  opacity: 1;
+}
+.tick-box[data-mark='queued'] .frame {
+  stroke: var(--own);
+  stroke-dasharray: 4 3;
+}
+.tick-box[data-mark='queued'] .waiting {
+  stroke: var(--own);
+}
+.tick-box[data-mark='stuck'] :is(.frame, .waiting) {
+  stroke: var(--problem);
+}

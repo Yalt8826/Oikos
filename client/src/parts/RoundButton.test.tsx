@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Kiosk } from './Kiosk'
+import { RoundButton } from './RoundButton'
 
 const onTap = vi.fn()
 const onHold = vi.fn()
@@ -11,7 +11,7 @@ beforeEach(() => {
   render(
     <>
       <button onClick={underneath}>Notes</button>
-      <Kiosk label="Tick Gym" icon="tick" tag="Gym" onTap={onTap} onHold={onHold} />
+      <RoundButton of="habits" label="Tick Gym" icon="tick" tag="Gym" onTap={onTap} onHold={onHold} />
     </>,
   )
 })
@@ -21,51 +21,51 @@ afterEach(() => {
   vi.useRealTimers()
   vi.clearAllMocks()
 })
-const kiosk = () => screen.getByRole('button', { name: /Tick Gym/ })
+const round = () => screen.getByRole('button', { name: /Tick Gym/ })
 const row = () => screen.getByRole('button', { name: 'Notes' })
 
 test('a tap does the action and does not open the switcher', () => {
-  fireEvent.pointerDown(kiosk(), { button: 0 })
+  fireEvent.pointerDown(round(), { button: 0 })
   vi.advanceTimersByTime(140)
-  fireEvent.pointerUp(kiosk())
+  fireEvent.pointerUp(round())
   // Acting this early would open a sheet under the click that is still to come, and close it again.
   expect(onTap).not.toHaveBeenCalled()
-  fireEvent.click(kiosk())
+  fireEvent.click(round())
   vi.advanceTimersByTime(1000)
   expect(onTap).toHaveBeenCalledTimes(1)
   expect(onHold).not.toHaveBeenCalled()
 })
 
 test('Shift and Enter opens the switcher from a keyboard', () => {
-  fireEvent.keyDown(kiosk(), { key: 'Enter', shiftKey: true })
+  fireEvent.keyDown(round(), { key: 'Enter', shiftKey: true })
   expect(onHold).toHaveBeenCalledTimes(1)
   expect(onTap).not.toHaveBeenCalled()
 })
 
 test('holding opens the switcher, and letting go does nothing more', () => {
-  fireEvent.pointerDown(kiosk(), { button: 0 })
+  fireEvent.pointerDown(round(), { button: 0 })
   vi.advanceTimersByTime(200)
   expect(onHold).toHaveBeenCalledTimes(1)
-  fireEvent.pointerUp(kiosk())
+  fireEvent.pointerUp(round())
   fireEvent.click(row()) // the browser taps what the sheet put under the finger
   expect(onTap).not.toHaveBeenCalled()
   expect(underneath).not.toHaveBeenCalled()
 })
 
 test('the next real tap works', () => {
-  fireEvent.pointerDown(kiosk(), { button: 0 })
+  fireEvent.pointerDown(round(), { button: 0 })
   vi.advanceTimersByTime(900)
-  fireEvent.pointerUp(kiosk()) // a long hold makes no tap of its own
+  fireEvent.pointerUp(round()) // a long hold makes no tap of its own
   vi.advanceTimersByTime(100)
   fireEvent.click(row())
   expect(underneath).toHaveBeenCalledTimes(1)
 })
 
-test('sliding off the Kiosk before it fills cancels', () => {
-  fireEvent.pointerDown(kiosk(), { button: 0 })
+test('sliding off the button before it fills cancels', () => {
+  fireEvent.pointerDown(round(), { button: 0 })
   vi.advanceTimersByTime(140)
-  fireEvent.pointerLeave(kiosk())
-  fireEvent.pointerUp(kiosk())
+  fireEvent.pointerLeave(round())
+  fireEvent.pointerUp(round())
   vi.advanceTimersByTime(1000)
   expect(onHold).not.toHaveBeenCalled()
   expect(onTap).not.toHaveBeenCalled()

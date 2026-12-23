@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import './Kiosk.css'
+import type { Owner } from './GreekKey'
+import { Icon } from './Icon'
+import './RoundButton.css'
 
-/** Longer than a normal tap, shorter than Android's own long press. Kiosk.css times its colour to it. */
+/** Longer than a normal tap, shorter than Android's own long press. RoundButton.css times its ring to it. */
 const HOLD_MS = 200
 
 type Props = {
+  of: Owner
   /** What a tap does. Read out, not shown. */
   label: string
   icon: 'add' | 'tick'
@@ -15,10 +18,8 @@ type Props = {
   disabled?: boolean
 }
 
-const ICONS = { add: 'M32 18v28M18 32h28', tick: 'M19 33l9 9 17-19' }
-
 /** The one navigation control: tap does this screen's action, hold opens the switcher. */
-export function Kiosk({ label, icon, tag, onTap, onHold, disabled = false }: Props) {
+export function RoundButton({ of, label, icon, tag, onTap, onHold, disabled = false }: Props) {
   const [holding, setHolding] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
@@ -32,7 +33,7 @@ export function Kiosk({ label, icon, tag, onTap, onHold, disabled = false }: Pro
   return (
     <button
       type="button"
-      className="kiosk"
+      className={`round-button of-${of}`}
       data-holding={holding}
       aria-label={`${label}. Hold to switch screens`}
       aria-disabled={disabled}
@@ -58,12 +59,12 @@ export function Kiosk({ label, icon, tag, onTap, onHold, disabled = false }: Pro
       }}
     >
       {tag && <span className="tag">{tag}</span>}
-      <span className="window">
-        <span className="fill" />
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <path d={ICONS[icon]} />
-        </svg>
+      <span className="disc">
+        <Icon name={icon} size={28} weight={2.2} />
       </span>
+      <svg className="ring" viewBox="0 0 74 74" aria-hidden="true">
+        <circle cx="37" cy="37" r="34.5" pathLength="1" />
+      </svg>
     </button>
   )
 }

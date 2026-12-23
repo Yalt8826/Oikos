@@ -1,0 +1,140 @@
+.habit {
+  padding: 9px 0 15px;
+  /* A tick or a scroll in one never touches the others. */
+  contain: layout style;
+}
+.habit .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+}
+.habit .head > button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.habit .words {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  text-align: left;
+}
+.habit .icon {
+  flex: none;
+  color: var(--own);
+}
+.habit .words > span,
+.habit .words > span > span {
+  display: block;
+  min-width: 0;
+}
+.habit .name {
+  overflow: hidden;
+  font: 650 18px/1.25 var(--title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.habit .status {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text-quiet);
+}
+.habit[data-mark='stuck'] .status {
+  color: var(--problem);
+}
+
+/* The button and its stamp are both always there, so only opacity and scale change. */
+.habit .tick {
+  display: grid;
+  flex: none;
+  align-items: center;
+  justify-items: end;
+  min-height: 44px;
+  padding: 0;
+}
+.habit .tick > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--mark),
+    transform var(--mark);
+}
+.habit .todo {
+  display: grid;
+  place-items: center;
+}
+.habit .stamp {
+  padding: 3px 8px;
+  border: 1.8px solid var(--own);
+  border-radius: 3px;
+  color: var(--own);
+  font: 600 13px/1.4 var(--figures);
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: rotate(-2deg) scale(1.35);
+}
+.habit:is([data-mark='done'], [data-mark='queued']) .stamp {
+  opacity: 1;
+  transform: rotate(-2deg);
+}
+.habit:is([data-mark='done'], [data-mark='queued']) .todo {
+  opacity: 0;
+}
+.habit[data-mark='queued'] .stamp {
+  border-style: dashed;
+}
+.habit .tick:active .todo {
+  background: var(--rule);
+}
+
+.habit .labels {
+  position: relative;
+  height: 19px;
+  margin: 7px 3px 0;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--text-quiet);
+}
+.habit .labels span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.habit .days {
+  display: block;
+  width: 100%;
+}
+.habit .empty {
+  fill: none;
+  stroke: var(--edge);
+}
+.habit .ticked,
+.habit .today {
+  fill: var(--own);
+}
+.habit .today {
+  opacity: 0;
+  transition: opacity var(--mark);
+}
+.habit[data-mark='done'] .today {
+  opacity: 1;
+}
+/* Half there while it waits for a connection. */
+.habit[data-mark='queued'] .today {
+  opacity: 0.45;
+  transition: opacity var(--saved);
+}
+.habit .ring {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.6;
+}
+.habit[data-mark='stuck'] .ring {
+  stroke: var(--problem);
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { store } from '../app'
-import { Choices, Field, SheetActions } from '../lit/Form'
+import { Choices, Field, SheetActions } from '../parts/Form'
 import { addDays, dateName, weekdayOf, type Day } from '../street/days'
 import type { Habit, Task, TaskChange } from '../street/ops'
 
@@ -26,8 +26,8 @@ export function TaskSheet({ today, habits, task, due: firstDue, onClose, onDelet
   const [picking, setPicking] = useState(due !== today && due !== tomorrow)
   const [days, setDays] = useState(task?.repeat_days ?? '')
   const [repeat, setRepeat] = useState<Repeat>(!days ? 'never' : days === EVERY_DAY ? 'daily' : 'some')
-  const wasLit = habits.find(({ task_id }) => task && task_id === task.id)?.id ?? null
-  const [lights, setLights] = useState<string | null>(wasLit)
+  const wasFor = habits.find(({ task_id }) => task && task_id === task.id)?.id ?? null
+  const [countsFor, setCountsFor] = useState<string | null>(wasFor)
 
   const repeat_days = repeat === 'never' ? null : repeat === 'daily' ? EVERY_DAY : days
   const ready = subject.trim() !== '' && repeat_days !== '' && due !== ''
@@ -44,11 +44,11 @@ export function TaskSheet({ today, habits, task, due: firstDue, onClose, onDelet
     if (values.due !== task.due) change.due = values.due
     if (values.repeat_days !== task.repeat_days) change.repeat_days = values.repeat_days
     if (Object.keys(change).length) void store.change({ do: 'edit-task', id: task.id, change }, values.subject)
-    if (repeat_days !== null && lights !== wasLit) {
+    if (repeat_days !== null && countsFor !== wasFor) {
       const link = (id: string, task_id: string | null) =>
         void store.change({ do: 'edit-habit', id, change: { task_id } }, habits.find((h) => h.id === id)?.name ?? '')
-      if (wasLit) link(wasLit, null)
-      if (lights) link(lights, task.id)
+      if (wasFor) link(wasFor, null)
+      if (countsFor) link(countsFor, task.id)
     }
     onClose()
   }
@@ -63,11 +63,11 @@ export function TaskSheet({ today, habits, task, due: firstDue, onClose, onDelet
         if (ready) save()
       }}
     >
+      <h2>{task ? 'Edit task' : 'New task'}</h2>
       <Field
-        label={task ? 'Edit task' : 'New task'}
+        label="What needs doing?"
         value={subject}
         onChange={setSubject}
-        placeholder="What needs doing?"
         maxLength={200}
         autoComplete="off"
         enterKeyHint="done"
@@ -120,10 +120,10 @@ export function TaskSheet({ today, habits, task, due: firstDue, onClose, onDelet
       )}
       {task && repeat !== 'never' && habits.length > 0 && (
         <Choices
-          label="Lights a habit"
+          label="Counts for a habit"
           options={[{ value: null, label: 'None' }, ...habits.map(({ id, name }) => ({ value: id, label: name }))]}
-          chosen={(id) => id === lights}
-          onChoose={setLights}
+          chosen={(id) => id === countsFor}
+          onChoose={setCountsFor}
         />
       )}
       <SheetActions

@@ -5,9 +5,27 @@
   margin: 0 auto;
 }
 
+/* Room for the round button under the last row. */
+.screen {
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: calc(118px + env(safe-area-inset-bottom));
+  overflow-x: clip;
+  animation: arrive var(--settle);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.screen.habits > :is(.card, .dashed) {
+  width: calc(100% - 2 * var(--gutter));
+  margin: 12px var(--gutter) 0;
+}
+
 .undo {
   position: fixed;
-  bottom: calc(118px + env(safe-area-inset-bottom));
+  bottom: calc(100px + env(safe-area-inset-bottom));
   left: 50%;
   z-index: 1;
   display: flex;
@@ -16,7 +34,9 @@
   gap: 12px;
   width: min(100vw - 40px, 440px);
   padding-left: 16px;
-  background: var(--sky-low);
+  border: 1px solid var(--frame);
+  border-radius: var(--round);
+  background: var(--ground);
   transform: translateX(-50%);
   animation: arrive var(--settle);
 }
@@ -32,7 +52,9 @@
   padding: 0 18px;
   border: 0;
   background: none;
-  color: var(--light);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
   font: 600 16px var(--body);
 }
 

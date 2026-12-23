@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { store } from '../app'
-import { Choices, Field, SheetActions } from '../lit/Form'
+import { Choices, Field, SheetActions } from '../parts/Form'
 import type { Habit, HabitChange, Task } from '../street/ops'
 
 type Props = {
   tasks: readonly Task[]
   /** Nothing: a new habit. */
   habit?: Habit | undefined
-  onName: (name: string) => void
   onClose: () => void
   onDelete: (habit: Habit) => void
 }
 
 const TIMES = [1, 2, 3, 4, 5, 6, 7].map((value) => ({ value, label: String(value) }))
 
-export function HabitSheet({ tasks, habit, onName, onClose, onDelete }: Props) {
+export function HabitSheet({ tasks, habit, onClose, onDelete }: Props) {
   const repeating = tasks.filter(({ repeat_days }) => repeat_days !== null)
   const [name, setName] = useState(habit?.name ?? '')
   const [perWeek, setPerWeek] = useState(habit?.per_week ?? 7)
@@ -43,13 +42,11 @@ export function HabitSheet({ tasks, habit, onName, onClose, onDelete }: Props) {
         if (ready) save()
       }}
     >
+      <h2>{habit ? 'Edit habit' : 'New habit'}</h2>
       <Field
         label="Name"
         value={name}
-        onChange={(value) => {
-          setName(value)
-          onName(value)
-        }}
+        onChange={setName}
         placeholder="Gym, reading, sleep by one"
         maxLength={60}
         autoComplete="off"
@@ -58,7 +55,7 @@ export function HabitSheet({ tasks, habit, onName, onClose, onDelete }: Props) {
       />
       <Choices label="Times a week" options={TIMES} chosen={(n) => n === perWeek} onChoose={setPerWeek} />
       <Choices
-        label="How it lights up"
+        label="How it gets ticked"
         options={[
           { value: 'me', label: 'I tick it' },
           { value: 'task', label: 'A task does' },
@@ -76,7 +73,7 @@ export function HabitSheet({ tasks, habit, onName, onClose, onDelete }: Props) {
               chosen={(id) => id === taskId}
               onChoose={setTaskId}
             />
-            <p className="hint">Ticking the task lights the window. It is one tick for both.</p>
+            <p className="hint">One tick for both: ticking the task ticks the habit.</p>
           </div>
         ) : (
           <p className="hint">There is no repeating task yet. Add one on Today first.</p>
@@ -95,7 +92,7 @@ export function HabitSheet({ tasks, habit, onName, onClose, onDelete }: Props) {
         }
         main={
           <button type="submit" disabled={!ready}>
-            {habit ? 'Save' : 'Build it'}
+            {habit ? 'Save' : 'Add habit'}
           </button>
         }
       />

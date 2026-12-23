@@ -1,4 +1,4 @@
-import type { Weeks } from '../lit/kit'
+import type { Weeks } from '../parts/grid'
 import { addDays, dateName, mondayOf, monthName, weekdayName, weekdayOf, type Day } from './days'
 import type { Habit, Street, Task } from './ops'
 
@@ -81,70 +81,75 @@ export function dayFrom(day: Day, today: Day): string {
   return dateName(day)
 }
 
-/** The last weeks of a habit as windows. Days still to come are null. */
+/** The last weeks of a habit, day by day. Days still to come are null. */
 export function weeksOf(habit: Pick<Habit, 'days'>, today: Day, count: number): Weeks {
-  const lit = new Set(habit.days)
+  const ticked = new Set(habit.days)
   const first = addDays(mondayOf(today), -7 * (count - 1))
   return Array.from({ length: count }, (_, week) =>
     Array.from({ length: 7 }, (_, weekday) => {
       const day = addDays(first, week * 7 + weekday)
-      return day > today ? null : lit.has(day)
+      return day > today ? null : ticked.has(day)
     }),
   )
 }
 
-/** Month names for the cornice, at the first week that starts in that month. */
+/** Month names, each at the first week that starts in that month. */
 export function monthsOf(today: Day, count: number): { week: number; label: string }[] {
   const first = addDays(mondayOf(today), -7 * (count - 1))
   return Array.from({ length: count }, (_, week) => ({ week, label: monthName(addDays(first, week * 7)) }))
     .filter(({ week, label }, _, all) => week > 0 && label !== all[week - 1]?.label)
 }
 
-export type Streak = { litToday: boolean; thisWeek: number; running: number }
+/** '7 Dec', '14 Dec', 'This week' */
+export function weekLabels(today: Day, count: number): { week: number; label: string }[] {
+  return Array.from({ length: count }, (_, week) => {
+    const monday = addDays(mondayOf(today), -7 * (count - 1 - week))
+    return { week, label: week === count - 1 ? 'This week' : `${Number(monday.slice(8))} ${monthName(monday)}` }
+  })
+}
+
+export type Streak = { tickedToday: boolean; thisWeek: number; running: number }
 
 /**
  * Seven a week counts days in a row; fewer counts weeks in a row that reached the target. A day or
  * week that is not over yet never breaks a streak.
  */
 export function streakOf(habit: Pick<Habit, 'days' | 'per_week'>, today: Day): Streak {
-  const lit = new Set(habit.days)
-  const litToday = lit.has(today)
+  const ticked = new Set(habit.days)
+  const tickedToday = ticked.has(today)
   const countWeek = (monday: Day) =>
-    Array.from({ length: 7 }, (_, n) => addDays(monday, n)).filter((day) => lit.has(day)).length
+    Array.from({ length: 7 }, (_, n) => addDays(monday, n)).filter((day) => ticked.has(day)).length
   const monday = mondayOf(today)
   const thisWeek = countWeek(monday)
 
   let running = 0
   if (habit.per_week === 7) {
-    for (let day = litToday ? today : addDays(today, -1); lit.has(day); day = addDays(day, -1)) running++
+    for (let day = tickedToday ? today : addDays(today, -1); ticked.has(day); day = addDays(day, -1)) running++
   } else {
     if (thisWeek >= habit.per_week) running++
     for (let week = addDays(monday, -7); countWeek(week) >= habit.per_week; week = addDays(week, -7)) running++
   }
-  return { litToday, thisWeek, running }
+  return { tickedToday, thisWeek, running }
 }
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
 
-/** The line under a habit's name. short: on Today, where the building is narrow. */
-export function streakLine(habit: Pick<Habit, 'days' | 'per_week'>, today: Day, short = false): string {
-  const { litToday, thisWeek, running } = streakOf(habit, today)
+/** The line under a habit's name. */
+export function streakLine(habit: Pick<Habit, 'days' | 'per_week'>, today: Day): string {
+  const { tickedToday, thisWeek, running } = streakOf(habit, today)
   if (habit.per_week === 7) {
-    if (litToday) return `${plural(running, 'day')} running`
-    if (running === 0 || short) return 'Not yet today'
+    if (tickedToday) return `${plural(running, 'day')} running`
+    if (running === 0) return 'Not yet today'
     return `${plural(running, 'day')}, tick to keep it`
   }
   const week = `${thisWeek} of ${habit.per_week}`
-  if (short || running === 0) return `${week} this week`
+  if (running === 0) return `${week} this week`
   return `${week}, ${plural(running, 'week')} running`
 }
 
-/** 'Gym is lit. Reading is still dark.' for one or two habits, a count for more. */
+/** '1 of 3 ticked today' */
 export function habitsLine(habits: readonly Habit[], today: Day): string {
-  const lit = habits.filter(({ days }) => days.includes(today))
-  if (habits.length === 0) return 'Nothing built yet.'
-  if (lit.length === habits.length) return habits.length === 1 ? 'Lit for today.' : 'All lit for today.'
-  if (lit.length === 0 && habits.length > 1) return 'Nothing lit yet today.'
-  if (habits.length > 2) return `${lit.length} of ${habits.length} lit today`
-  return habits.map(({ name, days }) => `${name} is ${days.includes(today) ? 'lit' : 'still dark'}.`).join(' ')
+  if (habits.length === 0) return 'No habits yet'
+  const ticked = habits.filter(({ days }) => days.includes(today)).length
+  return ticked === habits.length ? 'All ticked today' : `${ticked} of ${habits.length} ticked today`
 }

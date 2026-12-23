@@ -13,7 +13,7 @@ export type Habit = {
   id: string
   name: string
   per_week: number
-  /** The repeating task that lights it, if any. */
+  /** The repeating task it follows, if any. */
   task_id: string | null
   position: number
   actor: string
@@ -92,14 +92,14 @@ export function apply(street: Street, op: Op): Street {
       if (street.habits.some(({ id }) => id === op.habit.id)) return street
       const position = street.next_position
       const habit: Habit = { ...op.habit, position, actor: 'human', days: [] }
-      const habits = [...street.habits, lightPastDays(street, habit)]
+      const habits = [...street.habits, tickPastDays(street, habit)]
       return { ...street, habits, next_position: position + 1 }
     }
     case 'edit-habit':
       return {
         ...street,
         habits: street.habits.map((habit) =>
-          habit.id === op.id ? lightPastDays(street, { ...habit, ...op.change }) : habit,
+          habit.id === op.id ? tickPastDays(street, { ...habit, ...op.change }) : habit,
         ),
       }
     case 'delete-habit':
@@ -112,7 +112,7 @@ export function apply(street: Street, op: Op): Street {
   }
 }
 
-/** Ticks a task and the habit it lights: there is only one tick. */
+/** Ticks a task and the habit that follows it: there is only one tick. */
 function tickTask(street: Street, taskId: string, day: Day, on: boolean): Street {
   const task = street.tasks.find(({ id }) => id === taskId)
   if (!task) return street
@@ -135,12 +135,12 @@ function setLit(
 ): readonly Habit[] {
   return habits.map((habit) => {
     if (!which(habit) || habit.days.includes(day) === on) return habit
-    const days = on ? [...habit.days, day].sort() : habit.days.filter((lit) => lit !== day)
+    const days = on ? [...habit.days, day].sort() : habit.days.filter((ticked) => ticked !== day)
     return { ...habit, days }
   })
 }
 
-function lightPastDays(street: Street, habit: Habit): Habit {
+function tickPastDays(street: Street, habit: Habit): Habit {
   if (!habit.task_id) return habit
   const past = street.done.filter(({ task_id }) => task_id === habit.task_id).map(({ day }) => day)
   return { ...habit, days: [...new Set([...habit.days, ...past])].sort() }

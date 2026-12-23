@@ -1,0 +1,33 @@
+/** Line drawings on a 24-unit square. docs/design/01-FOUNDATIONS.md, Drawing. */
+const SHAPES = {
+  today: 'M3 21V6h16v8H8v-3.5h6',
+  tasks: 'M5 21V9M19 21V9M9.5 11v7M14.5 11v7M3 5h18v4H3zM3 21h18',
+  habits:
+    'M12 21c-5-3-8-6.5-8-10a6 6 0 0 1 3-5M12 21c5-3 8-6.5 8-10a6 6 0 0 0-3-5M12 21V9M12 9c-2-1.5-2-4 0-6 2 2 2 4.5 0 6z',
+  food: 'M5 3h14v4c0 3-2 4-4 4H9C7 11 5 10 5 7zM12 11v10M8 21h8',
+  notes: 'M5 4h14v16H5zM9 4v16M12 9h4M12 13h4',
+  laurel:
+    'M4 20c8-2 12-8 13-16M8 15c-2-1-2.5-3-2-5 2 .5 3 2 3 4M12 11c-2-1-2.5-3-2-5 2 .5 3 2 3 4',
+  add: 'M12 5v14M5 12h14',
+  tick: 'M5 12.5l4.7 4.7L19 7.5',
+  out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
+} as const
+export type IconName = keyof typeof SHAPES
+
+type Props = { name: IconName; size?: number; weight?: number }
+
+/** Always beside words or inside a labelled button, so it is never read out. */
+export function Icon({ name, size = 20, weight = 1.8 }: Props) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d={SHAPES[name]}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={weight}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

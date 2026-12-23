@@ -1,36 +1,33 @@
 # 02 — Motion
 
-Motion answers actions or marks system events. It never decorates idle surfaces: no twinkling
-windows, no drifting sky. With `prefers-reduced-motion`, everything below becomes an instant change.
+Motion answers actions or marks system events. It never decorates idle surfaces. With
+`prefers-reduced-motion`, everything below becomes an instant change.
 
 ## Durations & easing
 | Token | Value | Use |
 |---|---|---|
-| `instant` | 80ms ease-out | tap feedback, button press |
-| `lights-on` | 140ms ease-out | a window lighting |
-| `settle` | 160ms ease-out | row insert, screen enter |
-| `awning` | 200ms ease-out | Kiosk sheet opening or closing |
-| `blind` | 240ms ease-in-out | queued → synced |
-| `hold` | 200ms linear | Kiosk hold progress |
+| — | 80ms ease-out | the round button giving way under a finger |
+| `mark` | 140ms ease-out | a tick, a stamp, today's square |
+| `settle` | 160ms ease-out | screen enter, the thin title bar |
+| `sheet-moves` | 200ms ease-out | a sheet opening or closing |
+| `saved` | 240ms ease-in-out | queued → synced |
+| — | 200ms linear | the ring while the round button is held |
 
-## Signature moments (5, budgeted)
-1. **The light comes on** — tick: the window fills with `light` over 140ms, one light haptic. On
-   Habits, today's window on the building and the "Done today" sign light together.
-2. **The lamp goes on** — session start: the diner strip fills left to right, 200ms, once. After that
-   only the digits change; seconds never animate.
-3. **The blind goes up** — a queued item syncs: the blind rises over 240ms and the window is fully lit.
-4. **The estimate arrives** — mint dashes become a lit pane, the totals change once. No count-up.
-5. **The kiosk opens** — hold: the round window fills with `awning` from below over 200ms; let go early
-   and it empties, nothing opens. On completion the sheet rises under its awning.
-   On PC there is no hold: a click or shortcut opens the sheet in place, 200ms fade.
+## Signature moments
+1. **The stamp comes down** — tick a habit: "Ticked today" lands from 1.35 times its size, slightly
+   crooked, as the square for today fills. One light haptic.
+2. **The box fills** — tick a task: 140ms. The habit that counts it is stamped at the same moment.
+3. **The ring closes** — hold the round button: a line runs round it in 200ms and the sheet rises.
+   Let go early and it is gone, nothing opens.
+4. **Saved** — a queued tick syncs: its dashes become solid. No sound, no message.
+5. **The estimate arrives** — a dashed "Estimating" becomes numbers, the totals change once. No
+   count-up. (Phase 4)
 
-A blind that comes loose (didn't save) and an estimate that turns late change instantly. Trouble is
-never animated for attention.
+Trouble is never animated for attention. Only the timer's digits change while a session runs.
 
 ## Budget & gate
-- Max 2 animated elements at once; animate `opacity` and `transform` only
-- A building's windows are **two SVG paths** (lit, unlit), not one node per day; today's window is
+- Animate `opacity` and `transform` only. The ring's line is the one exception, on 74px for 130ms
+- A habit's squares are **two SVG paths** (ticked, empty), not one node per day; today's square is
   its own element so a tick never redraws the rest
 - Queue drain is one grouped change, never one animation per item
 - Cold Today render ≤400ms to interactive; habit scroll ≥55fps (`adb shell` dumpsys framestats)
-- Gate: the end of Phase 1 includes a reduced-motion pass and the framestats check

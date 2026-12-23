@@ -1,0 +1,20 @@
+.greek-key {
+  display: flex;
+  height: 11px;
+  overflow: hidden;
+}
+/* Whole keys only, so a colour never changes in the middle of one. */
+.greek-key svg {
+  flex: none;
+  width: 25%;
+  width: round(up, 25%, 18px);
+}
+.greek-key svg:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.greek-key path {
+  fill: none;
+  stroke: var(--own);
+  stroke-width: 1.4;
+}

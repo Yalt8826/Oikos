@@ -1,18 +1,17 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Awning } from './Awning'
+import { GreekKey, type Owner } from './GreekKey'
 import './Sheet.css'
 
 type Props = {
   open: boolean
   label: string
+  of: Owner
   onClose: () => void
-  /** Stands on the awning. */
-  above?: ReactNode
   children: ReactNode
 }
 
-/** Slides up under its awning. Stays in the page while closed, so opening it builds nothing. */
-export function Sheet({ open, label, onClose, above, children }: Props) {
+/** Slides up under its band. Stays in the page while closed, so opening it builds nothing. */
+export function Sheet({ open, label, of, onClose, children }: Props) {
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -32,9 +31,8 @@ export function Sheet({ open, label, onClose, above, children }: Props) {
   return (
     <div className="sheet" data-open={open} inert={!open}>
       <div className="scrim" onClick={onClose} />
-      <div className="panel" ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
-        {above && <div className="above">{above}</div>}
-        <Awning stripes={13} width={30} height={41} />
+      <div className={`panel of-${of}`} ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+        <GreekKey of={of} />
         <div className="inside">{children}</div>
       </div>
     </div>

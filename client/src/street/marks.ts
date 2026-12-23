@@ -1,10 +1,10 @@
-import type { Light } from '../lit/Building'
+import type { Mark } from '../parts/HabitCard'
 import type { Day } from './days'
 import type { Op } from './ops'
 import type { Queued } from './storage'
 import type { View } from './store'
 
-/** The newest unsent tick for a task or habit on a day. A habit lit by a task shares its tick. */
+/** The newest unsent tick for a task or habit on a day. A habit that follows a task shares its tick. */
 export function tickInQueue(
   queue: readonly Queued[],
   ids: { task?: string | null; habit?: string | null },
@@ -18,7 +18,7 @@ export function tickInQueue(
 }
 
 /** While the connection works, a tick is on its way for a moment only, so it simply shows as done. */
-export function lightOf(done: boolean, unsent: Queued | undefined, view: Pick<View, 'lostSince'>): Light {
+export function markOf(done: boolean, unsent: Queued | undefined, view: Pick<View, 'lostSince'>): Mark {
   if (unsent?.refused !== undefined) return 'stuck'
   if (!done) return 'open'
   return unsent && view.lostSince ? 'queued' : 'done'

@@ -1,74 +1,34 @@
 /* docs/design/01-FOUNDATIONS.md. The only file in src/ allowed to hold colour values;
    src/tokens.test.ts checks that. */
 :root {
-  --ground: #091a1b;
-  --panel: #102f2f;
-  --sky-top: #0b2325;
-  --sky-low: #1f504c;
-  --far: #17403e;
-  --street: #2a5a55;
-  --line: #17393a;
-  --text: #edf3e6;
-  --text-quiet: #a3bdb4;
-  --light: #f7eba6;
-  --ink: #13201a;
-  --ink-quiet: #4c4a25;
-  --agent: #a9e5cb;
-  --awning: #a8432f;
-  --awning-cream: #f3e3c4;
-  --on-awning: #fff3e2;
-  --frame: #6f948c;
+  --ground: #000000;
+  --text: #f4efe0;
+  --text-quiet: #b3ad9f;
+  --frame: #8f8a7d;
+  --edge: #4a463d;
+  --rule: #2e2b25;
+  --ink: #000000;
 
-  --today: #ffffff;
-  --mullion-lit: #7c7440;
-  --mullion-dark: #41655f;
-  --frame-quiet: #35605a;
-  --scrim: rgb(4 14 14 / 74%);
+  /* One for each page. Set through the .of- classes in base.css, never picked directly. */
+  --tasks: #f0c24e;
+  --habits: #a3c262;
+  --food: #f58a4e;
+  --notes: #74bbf5;
 
-  --wall-1: #54261f;
-  --shade-1: #3e1a17;
-  --cornice-1: #6b3329;
-  --unlit-1: #33130f;
-  --quiet-1: #e8c9bc;
+  --problem: #ff7384;
 
-  --wall-2: #0c2b2b;
-  --shade-2: #0a2222;
-  --cornice-2: #1a4a47;
-  --unlit-2: #174440;
-  --quiet-2: #b4ccc3;
+  --shadow: rgb(0 0 0 / 80%);
+  --scrim: rgb(0 0 0 / 72%);
 
-  --wall-3: #43233f;
-  --shade-3: #321830;
-  --cornice-3: #5b3355;
-  --unlit-3: #2a1228;
-  --quiet-3: #e0c6db;
-
-  --wall-4: #4b3817;
-  --shade-4: #372911;
-  --cornice-4: #644c22;
-  --unlit-4: #2a1f0b;
-  --quiet-4: #e6d5ac;
-
-  /* Scenery: the front door on Login */
-  --door: #8a3324;
-  --door-panel: #722819;
-  --door-edge: #531a10;
-  --door-field: #2b0f0a;
-  --door-text: #ffe9da;
-  --door-frame: #1a4a47;
-  --iron: #06100f;
-  --halo: #123a39;
-  --halo-near: #1c4d4b;
-  --step: #2f5c57;
-  --pavement: #1f4744;
-
-  --title: 'Sofia Sans Condensed Variable', sans-serif;
-  --body: 'Sofia Sans Variable', sans-serif;
-  --gutter: 20px;
+  --title: 'Fraunces Variable', Georgia, serif;
+  --body: 'Source Sans 3 Variable', sans-serif;
+  --figures: 'IBM Plex Mono', monospace;
+  --gutter: 16px;
+  --round: 10px;
 
   /* docs/design/02-MOTION.md */
-  --lights-on: 140ms ease-out;
+  --mark: 140ms ease-out;
   --settle: 160ms ease-out;
-  --blind: 240ms ease-in-out;
-  --awning-moves: 200ms ease-out;
+  --saved: 240ms ease-in-out;
+  --sheet-moves: 200ms ease-out;
 }

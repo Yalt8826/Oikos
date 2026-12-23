@@ -1,0 +1,60 @@
+.header {
+  position: relative;
+  padding-top: calc(28px + env(safe-area-inset-top));
+}
+.header .top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 var(--gutter) 7px;
+  padding-bottom: 9px;
+  border-bottom: 2.5px solid var(--text);
+}
+.header h1 {
+  font: 650 31px/1.1 var(--title);
+  letter-spacing: -0.02em;
+}
+.header .note {
+  font: 400 13px/1.3 var(--figures);
+  color: var(--text-quiet);
+  white-space: nowrap;
+}
+/* In the space above the title, so losing the connection never moves the page under a finger. */
+.header .trouble {
+  position: absolute;
+  top: calc(6px + env(safe-area-inset-top));
+  left: var(--gutter);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Takes no room itself, so showing it never moves the page. */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--settle);
+}
+.top-bar[data-shown='true'] {
+  opacity: 1;
+}
+.top-bar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(52px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--gutter) 0;
+  border-bottom: 1px solid var(--edge);
+  background: var(--ground);
+}
+.top-bar strong {
+  font: 650 21px/1 var(--title);
+}
+.top-bar span {
+  font: 400 13px/1 var(--figures);
+  color: var(--text-quiet);
+}

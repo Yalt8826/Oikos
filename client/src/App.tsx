@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { buzz, store, useBack, useKeepingUp, usePlace, useToday, useView } from './app'
-import { PreviewBuilding } from './lit/Building'
-import { Kiosk } from './lit/Kiosk'
-import { lookOf } from './lit/kit'
-import { Sheet } from './lit/Sheet'
+import type { Owner } from './parts/GreekKey'
+import { RoundButton } from './parts/RoundButton'
+import { Sheet } from './parts/Sheet'
 import { Habits, tickHabit } from './screens/Habits'
 import { Login } from './screens/Login'
 import { Today } from './screens/Today'
@@ -23,6 +22,9 @@ type Shown =
   | { sheet: 'habit'; habit?: Habit }
 
 const LABELS: Record<Shown['sheet'], string> = { places: 'Switch screens', task: 'Task', habit: 'Habit' }
+const OWNERS: Record<Shown['sheet'], Owner> = { places: 'home', task: 'tasks', habit: 'habits' }
+
+const ALL_TICKED = 'All ticked'
 
 export function App() {
   const view = useView()
@@ -40,9 +42,7 @@ function Street() {
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
   const [shown, setShown] = useState<{ number: number; what: Shown }>({ number: 0, what: { sheet: 'places' } })
-  const [newName, setNewName] = useState('')
   const show = useCallback((what: Shown) => {
-    setNewName('')
     setShown(({ number }) => ({ number: number + 1, what }))
     setOpen(true)
   }, [])
@@ -69,13 +69,14 @@ function Street() {
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
-  const kiosk =
+  const round =
     place === 'today'
-      ? { label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
+      ? { of: 'home' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
       : street.habits.length === 0
-        ? { label: 'New habit', icon: 'add' as const, onTap: () => show({ sheet: 'habit' }) }
+        ? { of: 'habits' as const, label: 'New habit', icon: 'add' as const, onTap: () => show({ sheet: 'habit' }) }
         : {
-            label: next ? `Tick ${next.name}` : 'All lit',
+            of: 'habits' as const,
+            label: next ? `Tick ${next.name}` : ALL_TICKED,
             icon: 'tick' as const,
             tag: next?.name,
             onTap: () => next && tickHabit(view, next, today),
@@ -116,9 +117,9 @@ function Street() {
             </button>
           </div>
         )}
-        <Kiosk
-          {...kiosk}
-          disabled={kiosk.label === 'All lit'}
+        <RoundButton
+          {...round}
+          disabled={round.label === ALL_TICKED}
           onHold={() => {
             buzz('medium')
             show({ sheet: 'places' })
@@ -128,18 +129,14 @@ function Street() {
       <Sheet
         open={open}
         label={LABELS[what.sheet]}
+        of={OWNERS[what.sheet]}
         onClose={close}
-        above={
-          what.sheet === 'habit' && !what.habit && (
-            <PreviewBuilding name={newName || 'New habit'} look={lookOf(street.next_position)} />
-          )
-        }
       >
         {what.sheet === 'places' && (
           <Switcher
             key={number}
             here={place}
-            lines={{ today: doneLine(tasksToday(street, today)), habits: habitsLine(street.habits, today) }}
+            lines={{ today: doneLine(tasksToday(street, today)) || 'No tasks today', habits: habitsLine(street.habits, today) }}
             unsaved={view.queue.length}
             onGo={(to) => {
               close()
@@ -164,7 +161,6 @@ function Street() {
             key={number}
             tasks={street.tasks}
             habit={what.habit}
-            onName={setNewName}
             onClose={close}
             onDelete={({ id, name }) => remove({ do: 'delete-habit', id }, name)}
           />

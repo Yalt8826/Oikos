@@ -1,20 +1,20 @@
 import { memo, type ReactNode } from 'react'
-import type { Light } from './Building'
-import { TickWindow } from './TickWindow'
+import type { Mark } from './HabitCard'
+import { TickBox } from './TickBox'
 import './TaskRow.css'
 
 type Props = {
   subject: string
   meta: ReactNode
-  light: Light
+  mark: Mark
   onTick: () => void
   onOpen: () => void
   /** Shown at the right, for a tick that didn't save. */
   action?: ReactNode
 }
 
-export const TaskRow = memo(function TaskRow({ subject, meta, light, onTick, onOpen, action }: Props) {
-  const ticked = light === 'done' || light === 'queued'
+export const TaskRow = memo(function TaskRow({ subject, meta, mark, onTick, onOpen, action }: Props) {
+  const ticked = mark === 'done' || mark === 'queued'
   return (
     <li className="task-row">
       <button
@@ -24,7 +24,7 @@ export const TaskRow = memo(function TaskRow({ subject, meta, light, onTick, onO
         aria-pressed={ticked}
         aria-label={ticked ? `${subject} is done, tap to undo` : `Mark ${subject} done`}
       >
-        <TickWindow light={light} />
+        <TickBox mark={mark} />
       </button>
       <button type="button" className="words" onClick={onOpen} aria-label={`Change ${subject}`}>
         <span className="subject">{subject}</span>
@@ -39,7 +39,7 @@ export const TaskRow = memo(function TaskRow({ subject, meta, light, onTick, onO
 export function ComingRow({ subject, meta, onOpen }: Pick<Props, 'subject' | 'meta' | 'onOpen'>) {
   return (
     <li className="task-row coming">
-      <span className="empty-window" aria-hidden="true" />
+      <span className="empty-box" aria-hidden="true" />
       <button type="button" className="words" onClick={onOpen} aria-label={`Change ${subject}`}>
         <span className="subject">{subject}</span>
         <span className="meta">{meta}</span>

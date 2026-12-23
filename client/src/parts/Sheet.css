@@ -14,7 +14,7 @@
   inset: 0;
   background: var(--scrim);
   opacity: 0;
-  transition: opacity var(--awning-moves);
+  transition: opacity var(--sheet-moves);
   will-change: opacity;
 }
 .sheet[data-open='true'] .scrim {
@@ -26,34 +26,25 @@
   display: flex;
   flex-direction: column;
   max-width: 480px;
-  max-height: 100%;
+  max-height: calc(100% - env(safe-area-inset-top));
   margin: 0 auto;
-  background: var(--panel);
+  border-top: 2.5px solid var(--text);
+  background: var(--ground);
   outline: none;
   transform: translateY(100%);
-  transition: transform var(--awning-moves);
+  transition: transform var(--sheet-moves);
   will-change: transform;
 }
 .sheet[data-open='true'] .panel {
   transform: none;
 }
-/* Over the top edge of what scrolls below it. */
-.sheet .panel > .awning {
-  position: relative;
+.sheet .panel > .greek-key {
   flex: none;
-  display: block;
-  width: 100%;
-}
-.sheet .above {
-  position: absolute;
-  bottom: calc(100% - 1px);
-  left: 50%;
-  width: 62%;
-  transform: translateX(-50%);
+  margin-top: 7px;
 }
 .sheet .inside {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 14px 24px calc(18px + env(safe-area-inset-bottom));
+  padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
 }

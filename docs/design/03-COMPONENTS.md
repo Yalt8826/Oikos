@@ -1,90 +1,91 @@
 # 03 — Components (state matrices first)
 
+They live in `client/src/parts/`.
+
 ## Domain states (global)
 | State | When | Drawn as | Words | Way forward |
 |---|---|---|---|---|
-| QUEUED | written offline, awaiting sync | blind half down | "will sync when online" | none needed |
-| STUCK | the server refused it | blind hanging loose | "This tick didn't save" | Retry; after a second refusal, Discard too |
-| PENDING | with an agent | `agent` dashes | "Hygeia is estimating" | none needed |
-| LATE | pending for over 2 hours | `agent` dashes | "Hygeia hasn't answered for 2 hours" | Ask again, or Type it in |
-| CARRIED | one-time, due before today | meta text only | "From yesterday" | none needed |
+| QUEUED | written offline, awaiting sync | the same mark in dashes | "will sync when online" | none needed |
+| STUCK | the server refused it | `problem` outline, exclamation mark | "This tick didn't save" | Retry; after a second refusal, Discard too |
+| PENDING | with an agent | dashed tag in the page's colour | "Estimating", "Hygeia is estimating 1" | none needed |
+| LATE | pending for over 2 hours | dashed tag | "Hygeia hasn't answered for 2 hours" | Ask again, or Type it in |
+| CARRIED | one-time, due before today | words only | "From yesterday" | none needed |
 
-No connection at all: the line under the title on every screen says "No connection since 18:10,
-2 things waiting". State is never colour alone, and never red.
+No connection at all: a line above the title on every screen says "No connection since 18:10, 2 things
+waiting". It has its own space, so the page never moves when the connection comes or goes. State is never colour alone.
+
+What an agent wrote carries its name in semibold ivory: "Added by **Noesis**".
+
+## Header and band
+The title at the left, a short note at the right in the typewriter face (the date, `1 of 3 today`),
+a 2.5px ivory line, the Greek key. Scrolled away, a 52px bar keeps title and note.
+
+## Section
+On home: icon and heading in the page's colour, a quiet note at the right ("2 to go"), then a card.
+
+## Tally (home)
+One tile for each page: `1/4 tasks`, `1/3 habits`, later `1,650 kcal` and `4 notes`. The number wears
+the page's colour, so the tally is also the key to the colours. A tap opens that page; tasks have
+none and are right below.
 
 ## TaskRow
-The tick is a 26×34 window in a 44×48 target.
-| State | Window | Text |
+The tick is a 24px box in a 38×48 target that reaches the edge of the card.
+| State | Box | Text |
 |---|---|---|
-| open | `frame` outline, dark | title `text`, meta `text-quiet` |
-| done | filled `light` with mullions | unchanged — no strikethrough, no dimming |
-| queued | blind half down | meta ends "will sync when online" |
-| stuck | blind hanging loose | meta "This tick didn't save", Retry at the right |
-| lights a habit | per its own state | meta names it: "Every day. Lights Reading" |
-| agent-updated | per its own state | the agent's phrase in `agent`: "Noesis added Q7, Q11" |
+| open | `frame` outline | name `text`, line `text-quiet` |
+| done | filled gold, black tick | name `text-quiet`, no strikethrough |
+| queued | gold dashes, gold tick | line ends "Ticked, will sync when online" |
+| stuck | `problem` outline, exclamation mark | "This tick didn't save" in `problem`, Retry at the right |
+| counts for a habit | per its own state | line names it: "Every day. Counts for Reading" |
+| session running | per its own state | the timer at the right, in gold (Phase 3) |
+| coming (tomorrow, later) | `edge` outline, cannot be ticked | per its repeat |
 
-## SessionStrip (Today, only while a session runs)
-A `light` strip that runs off the right edge: title, subtask count, timer, 48px Stop. Tap the title
-for Task detail. With no session running the strip is absent and the rows move up.
-
-## Building (one per habit; see 01 §Building kit)
-Roof, cornice (months on Habits only), windows, ground floor. The whole ground floor is the button.
-| State | Ground floor on Habits | Today's window |
+## HabitCard
+Laurel, name, streak; the tick at the right; then the squares (01 §Habit squares). Tapping the name
+opens Edit habit on Habits, and Habits itself from home.
+| State | At the right | Today's square |
 |---|---|---|
-| to do | outlined sign "Tick today" | white outline, dark |
-| done | filled sign "Done today" (tap again to undo) | white outline, lit |
-| queued | filled sign with blind, "Will sync" | white outline, blind half down |
+| to do | outlined button "Tick" | ring, empty |
+| done | stamp "TICKED TODAY" (tap again to undo) | ring, filled |
+| queued | dashed stamp "WILL SYNC" | ring, half as strong |
+| stuck | outlined button "Retry" | `problem` ring |
 
-A habit lit by a task has one tick, shown in both places: "Tick today" here ticks the task, and
-ticking the task lights the window. On PC the ground floor says so ("Same tick as Read 30 pages").
+A habit that follows a task has one tick, shown in both places. Order is creation order.
 
-Order on the street is creation order. On Today the first two buildings show; more scroll sideways.
-
-## Diner (Food)
-Kcal on the roof sign, protein on the fascia, one pane per meal. Counted = lit pane; pending = mint
-dashes; queued = blind. Pending and late meals never count towards the totals; typed-in ones do. Dish silhouettes come from a
-fixed set (bowl, plate, glass and toast); unknown meals use the bowl. More than four meals: the pane
-row scrolls, newest at the right.
-
-## NoteRow
-The newest note stands in the lamplight on `light`. Older notes are plain rows: text, then author and
-time. Agent names in `agent`, yours in `text`.
-
-## Kiosk (the only nav control; replaces the Seal's look, keeps its behaviour)
-A round lit window, 64px, bottom center, in a 6px `ground` ring. Its icon says what a tap does; on
-Habits a small tag above it names the habit. Smaller, rounder and quicker to hold since 2026-12-23,
-after Yashas's first use; the mockups still show the earlier 168×90 counter with an awning.
+## Round button (the only navigation on the phone)
+60px, bottom center, in the page's colour (ivory on home), a black line icon that says what a tap
+does. Its shadow is in its own colour, since a dark one cannot be seen on black; a second, dark one
+keeps it clear of rows scrolling under it. On Habits a small tag above it names the habit.
 | State | Deltas |
 |---|---|
-| idle | `light`, icon in `ink`: plus to add, tick on Habits |
-| holding | fills with `awning` from below; the hold counts at 200ms |
-| nothing left to tick | `sky-low`, tick in `light`, no tag; holding still works |
-| open (held) | awning spans the full width, `panel` sheet below, screen behind dimmed 74%: a "Capture anything" field first (saves to Notes), then the places |
+| idle | plus on Today, tick on Habits, cup on Food, pencil on Notes, play on Task detail |
+| holding | 95% size, an ivory ring runs round it; the hold counts at 200ms |
+| nothing left to tick | outline and icon in olive on black, no tag; holding still works |
 | hidden | Login; Task detail with a session running (the Stop bar takes its place) |
 
-Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit›, or
-"All lit" (disabled) when none are left · Task detail = Start.
+Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
+detail = Start. Until notes and meals exist (Phases 3 and 4), Today opens New task directly.
 Food changes to Photo only if the photo test passes (PLAN §Phase 4).
-Close any sheet by picking, tapping outside, or system back.
 
 ## Sheets
-All share the striped awning on top, a `panel` body, one filled main button and a plain Close.
+Black, an ivory line on top, the band in the colour of what is being changed, a title in the same
+colour, one filled main button and a plain Close. Close by picking, tapping outside, or system back.
 | Sheet | Opens from | Contents |
 |---|---|---|
-| Capture | Kiosk on Today; `N` on PC | text, then Note, Meal or Task files it; "Add a photo" makes it a meal. Task goes on to New task |
-| Switcher | holding the Kiosk | "Capture anything" field, four places with one line of status each, Sign out |
-| Log a meal | Kiosk on Food | what you ate, optional photo, Log meal |
-| New task | Capture → Task; "Add for tomorrow" | name; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
-| Edit task | Edit on Task detail | name; Repeats, with weekday buttons for Some days; Lights a habit; Save and Delete. One-time tasks show When as well |
+| Capture | the round button on Today; `N` on PC | text, then Note, Meal or Task files it; "Add a photo" makes it a meal. Task goes on to New task |
+| Switch screens | holding the round button | "Capture anything" field, the places with icon, colour and one line of status, Sign out |
+| Log a meal | the round button on Food | what you ate, optional photo, Log meal |
+| New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
+| Edit task | tapping its name (from Phase 3, Edit on Task detail) | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | Log a past session | "Log one" on Task detail | When, How long (steps of 5 min), Note |
-| New habit | "Build a new habit" | name, times a week 1–7, I tick it / A task does; the building it will get stands on the awning |
+| New habit | "New habit" | name, times a week 1–7, I tick it / A task does |
 
-Notes, meals and habits are changed the same way: tap the row or the building's name and its sheet
-opens filled in, with Delete at the bottom left. Delete acts at once and shows "Deleted. Undo" for
-8 seconds; nothing asks "are you sure?".
+Notes, meals and habits are changed the same way: tap the name and its sheet opens filled in, with
+Delete at the bottom left. Delete acts at once and shows "Deleted. Undo" for 8 seconds; nothing asks
+"are you sure?".
 
-Choices are 46px buttons: chosen = filled `light` with `ink` text, others = `frame` outline.
+Choices are 46px buttons: chosen = filled with the sheet's colour, others = `frame` outline.
 
 ## Loading, empty, error
-loading: nothing (<300ms) · empty: one `text-quiet` sentence ("No meals yet today") with an unlit
-scene · error: one plain sentence beside what failed, with a Retry text button. Never a modal.
+loading: nothing (<300ms) · empty: one `text-quiet` sentence in the card ("No tasks today. Tap + to
+write one.") · error: one plain sentence beside what failed, with a Retry button. Never a modal.

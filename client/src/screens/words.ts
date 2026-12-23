@@ -2,11 +2,11 @@ import { dayFrom, repeats, type TodayTask } from '../street/views'
 import type { Day } from '../street/days'
 import type { Habit, Task } from '../street/ops'
 
-/** 'Every day. Lights Reading' */
+/** 'Every day. Counts for Reading' */
 export function taskLine(task: Task, habits: readonly Habit[]): string {
   if (task.repeat_days === null) return ''
-  const lit = habits.filter(({ task_id }) => task_id === task.id).map(({ name }) => name)
-  return repeats(task.repeat_days) + (lit.length ? `. Lights ${lit.join(' and ')}` : '')
+  const linked = habits.filter(({ task_id }) => task_id === task.id).map(({ name }) => name)
+  return repeats(task.repeat_days) + (linked.length ? `. Counts for ${linked.join(' and ')}` : '')
 }
 
 export function todayLine({ task, carriedFrom }: TodayTask, habits: readonly Habit[], today: Day): string {

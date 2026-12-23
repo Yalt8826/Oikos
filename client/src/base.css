@@ -18,11 +18,48 @@ body {
 }
 
 h1,
+h2,
 p {
   margin: 0;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  touch-action: manipulation;
 }
 
 :focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 3px;
+}
+
+/* Whose colour a page, a section or a sheet wears. Home has none of its own. */
+.of-home {
+  --own: var(--text);
+}
+.of-tasks {
+  --own: var(--tasks);
+}
+.of-habits {
+  --own: var(--habits);
+}
+.of-food {
+  --own: var(--food);
+}
+.of-notes {
+  --own: var(--notes);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

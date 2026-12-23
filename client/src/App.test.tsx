@@ -66,11 +66,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-test('ticking a task lights its habit, in one request', async () => {
+test('ticking a task ticks its habit, in one request', async () => {
   await start()
-  expect(await screen.findByText('23 December, 0 of 2 done')).toBeTruthy()
+  expect(await screen.findByText('0/2', { selector: '.of-tasks *' })).toBeTruthy()
   fireEvent.click(await button('Mark Read 30 pages done'))
-  expect(screen.getByText('23 December, 1 of 2 done')).toBeTruthy()
+  expect(screen.getByText('1/2', { selector: '.of-tasks *' })).toBeTruthy()
   expect(await button('Reading: 1 day running. Open Habits')).toBeTruthy()
   await waitFor(() => expect(wrote).toMatchObject([{ method: 'PUT', path: `/tasks/task-read/done/${WEDNESDAY}` }]))
 })
@@ -88,19 +88,19 @@ test('a new task is on the list at once, and the sheet is empty the next time', 
   const sheet = screen.getByRole('dialog', { name: 'Task' })
   const save = within(sheet).getByRole<HTMLButtonElement>('button', { name: 'Add task' })
   expect(save.disabled).toBe(true)
-  fireEvent.change(within(sheet).getByLabelText('New task'), { target: { value: '  Call the bank ' } })
+  fireEvent.change(within(sheet).getByLabelText('What needs doing?'), { target: { value: '  Call the bank ' } })
   fireEvent.click(save)
   expect(await button('Mark Call the bank done')).toBeTruthy()
   await waitFor(() => expect(wrote[0]?.body).toMatchObject({ subject: 'Call the bank', due: WEDNESDAY, repeat_days: null }))
   fireEvent.click(await button(/^Add task\. Hold/))
-  expect(within(sheet).getByLabelText<HTMLInputElement>('New task').value).toBe('')
+  expect(within(sheet).getByLabelText<HTMLInputElement>('What needs doing?').value).toBe('')
 })
 
 test('some days: the chosen weekdays are sent', async () => {
   await start()
   fireEvent.click(await button('Add for tomorrow'))
   const sheet = within(screen.getByRole('dialog', { name: 'Task' }))
-  fireEvent.change(sheet.getByLabelText('New task'), { target: { value: 'Run' } })
+  fireEvent.change(sheet.getByLabelText('What needs doing?'), { target: { value: 'Run' } })
   fireEvent.click(sheet.getByRole('button', { name: 'Some days' }))
   expect(sheet.getByRole('button', { name: 'Thursday' }).getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(sheet.getByRole('button', { name: 'Monday' }))
@@ -130,25 +130,35 @@ test('a refused tick says so, offers Retry, and Discard after a second no', asyn
   await waitFor(() => expect(screen.queryByText("This tick didn't save")).toBeNull())
 })
 
-test('Habits: the Kiosk ticks the next dark habit until all are lit', async () => {
+test('a refused habit tick shows on its card, and in the list once it can be discarded', async () => {
+  await start()
+  refuse = true
+  fireEvent.click(await button('Tick Gym for today'))
+  fireEvent.click(await button("The tick for Gym didn't save. Try again"))
+  const list = await screen.findByRole('list', { name: "Didn't save" })
+  fireEvent.click(within(list).getByRole('button', { name: 'Discard' }))
+  expect(await button('Tick Gym for today')).toBeTruthy()
+})
+
+test('Habits: the round button ticks the next habit until none are left', async () => {
   await start()
   fireEvent.click(await button(/^Gym.*Open Habits$/))
   expect(location.pathname).toBe('/habits')
   fireEvent.click(await button('Tick Gym. Hold to switch screens'))
   fireEvent.click(await button('Tick Reading. Hold to switch screens'))
-  expect(await screen.findByText('All lit for today.')).toBeTruthy()
+  expect(await screen.findByText('2 of 2 today', { selector: '.note' })).toBeTruthy()
   await waitFor(() => expect(street.done).toEqual([{ task_id: 'task-read', day: WEDNESDAY }]))
 })
 
-test('the first day invites, and a new habit gets its building', async () => {
+test('the first day invites, and a new habit is there at once', async () => {
   street = EMPTY
   await start()
-  expect(await screen.findByText('No tasks today')).toBeTruthy()
-  fireEvent.click(await button('Build your first habit'))
+  expect(await screen.findByText(/^No tasks today/, { selector: '.nothing' })).toBeTruthy()
+  fireEvent.click(await button('Add your first habit'))
   const sheet = within(screen.getByRole('dialog', { name: 'Habit' }))
   fireEvent.change(sheet.getByLabelText('Name'), { target: { value: 'Gym' } })
   fireEvent.click(sheet.getByRole('button', { name: '4' }))
-  fireEvent.click(sheet.getByRole('button', { name: 'Build it' }))
+  fireEvent.click(sheet.getByRole('button', { name: 'Add habit' }))
   expect(await button('Gym: 0 of 4 this week. Open Habits')).toBeTruthy()
   await waitFor(() => expect(wrote[0]?.body).toMatchObject({ name: 'Gym', per_week: 4, task_id: null }))
 })

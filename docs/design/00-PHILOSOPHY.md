@@ -1,40 +1,42 @@
-# 00 — Philosophy: LIT WINDOWS
+# 00 — Philosophy: ALMANAC ON BLACK
 
-**Central claim: doing something turns a light on.** Oikos means house. The app is your street at
-night: each habit is a building, each day a window, and the windows you see lit are the days you
-showed up. An unlit window is not a failure mark; it is simply dark.
+**Central claim: a well-kept book, printed on black.** Every day has its page: the date at the top,
+a ruled line, what is to be done, what was done. Ink is ivory, and each part of life has one colour.
 
-**Dark because the idea needs it.** Light can only mean something against a night. This is why the
-theme is dark-only: in daylight a lit window says nothing.
+**Colour is a place.** Tasks are gold, habits olive, food clay, notes blue. Nothing else is ever
+coloured, so a colour always says which page a thing belongs to. Home has no colour of its own: it
+is ivory, and each section on it wears the colour of its page.
 
-## Why the earlier dark versions failed
-- Almanac was a paper metaphor inverted: sheet on ground was 1.1:1, so everything read as one brown.
-- All five earlier mockups shared one wireframe (title, stat strip, capture box, boxed rows), so
-  no screen had a focal point. Lit windows gives every screen one picture made of its own data.
+## Why the earlier versions gave way
+- **Almanac in brown** (the first dark one): sheet on ground was 1.1:1, so everything read as one
+  brown. On pure black nothing depends on two dark shades being told apart: lines make the sheets.
+- **Lit windows** (built for v0.1, used for real, replaced 2026-12-23): the buildings took a third of the screen,
+  and Yashas wanted something more professional, closer to paper.
+- **A 3D ring for the button**: tried the same day and dropped. Everything here is flat and drawn in line.
 
 ## Physical references
-1. **Apartment blocks at night** — a contribution heatmap that people already know how to read.
-2. **A corner diner after dark** (Hopper's palette: bottle green, brick, pale lemon) — the one lit
-   place on the street is where something is happening now.
-3. **The street kiosk** — a striped awning over a lit counter. The one place you go to do things.
+1. **An almanac or account book** — a masthead, ruled entries, totals under a heavier line.
+2. **A date stamp** — a habit done today is stamped, slightly crooked, as by hand.
+3. **Greek pottery** — the key pattern under every title, line-drawn temple, cup and laurel.
 
 ## Principles
-1. **Light means done or happening.** `light` is spent only on ticked things, the running session,
-   today's newest note, counted meals, and the action to press next. Never as decoration.
-2. **One big light per screen.** Lit area stays under a fifth of the screen. The running session is
-   the exception (its window and Stop bar), because it is the only thing you should be looking at.
-3. **Agents have their own light.** Anything an agent wrote or still owes you is `agent` mint.
-4. **Waiting is a half-drawn blind.** Queued offline = blind half down. With an agent = mint dashes.
-   Neither is ever red; nothing has gone wrong.
-5. **The picture is the data.** If a drawn thing does not change when the data changes, question it.
-6. **Say it in words.** Sentence case, plain phrases ("will sync when online"). No capitals-only labels.
-7. **Big numerals, quiet everything else.** Timers and totals are read from arm's length.
+1. **One colour for each page.** On a page, only its own colour and ivory appear. On home a colour
+   is only ever inside the section it belongs to.
+2. **Colour is spent on what is done or can be done:** ticks, stamps, squares, totals, the main
+   button. Names, sentences and lines stay ivory and grey.
+3. **Lines, not fills.** A sheet is an outline on black. No lighter panels to tell apart.
+4. **Red means a problem and nothing else.** Something did not save. Waiting is never red.
+5. **Waiting is dashed.** Queued offline or with an agent: the same shape, in dashes.
+6. **Never colour alone.** Every colour comes with a word or an icon, every state with a sentence.
+7. **Say it in words.** Sentence case, plain phrases ("will sync when online"). The stamp is the
+   only thing in capitals, because stamps are.
+8. **Figures line up.** Times, dates and totals are set in a typewriter face.
 
 ## Non-adoption list
-No light theme in v1 · no glow, blur or drop shadow (light is a flat colour) · no gradients except
-the sky and the session window · no emojis, no icon fonts · no monospace · no rounded cards ·
-no tab bar (the Kiosk navigates) · no skeletons for <300ms loads · no heatmap intensity levels.
+No light theme in v1 · no paper grain (pure black has none) · no gradients · no 3D · no emojis, no
+icon fonts · no tab bar (the round button navigates) · no skeletons for <300ms loads · no levels in
+the habit squares · no shadow except the one that lifts the round button off the page.
 
 ## The test
-Hand the phone to Yashas after a gym session, screen smudged, 20% battery: he can tick Gym, see its
-window light, and read today's protein total — without reading a single sentence.
+Hand the phone to Yashas after a gym session, screen smudged, 20% battery: he can tick Gym, see it
+stamped, and read today's protein total — without reading a single sentence.

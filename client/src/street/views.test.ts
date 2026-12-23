@@ -84,42 +84,39 @@ describe('the lists', () => {
 })
 
 describe('streaks', () => {
-  const line = (more: Partial<Habit>, short = false) => views.streakLine(habit(more), TODAY, short)
+  const line = (more: Partial<Habit>) => views.streakLine(habit(more), TODAY)
 
-  test('seven a week counts days, and today only counts once it is lit', () => {
+  test('seven a week counts days, and today only counts once it is ticked', () => {
     expect(line({ days: back(0, 1, 2) })).toBe('3 days running')
     expect(line({ days: back(0) })).toBe('1 day running')
     expect(line({ days: back(1, 2, 3, 4, 5) })).toBe('5 days, tick to keep it')
     expect(line({ days: back(2, 3) })).toBe('Not yet today')
-    expect(line({ days: back(1, 2) }, true)).toBe('Not yet today')
   })
 
   test('fewer a week counts weeks that reached the target; a rest day costs nothing', () => {
     const lastTwoWeeks = ['2026-12-14', '2026-12-16', '2026-12-19', '2026-12-08', '2026-12-10', '2026-12-13']
     expect(line({ per_week: 3, days: lastTwoWeeks })).toBe('0 of 3, 2 weeks running')
     expect(line({ per_week: 3, days: [...lastTwoWeeks, ...back(0, 1, 2)] })).toBe('3 of 3, 3 weeks running')
-    expect(line({ per_week: 3, days: [...lastTwoWeeks, ...back(0)] }, true)).toBe('1 of 3 this week')
     expect(line({ per_week: 4, days: lastTwoWeeks })).toBe('0 of 4 this week')
   })
 
   test('the summary names two habits and counts more', () => {
     const gym = habit({ days: [TODAY] })
     const reading = habit({ id: 'h2', name: 'Reading' })
-    expect(views.habitsLine([gym, reading], TODAY)).toBe('Gym is lit. Reading is still dark.')
-    expect(views.habitsLine([gym, reading, reading], TODAY)).toBe('1 of 3 lit today')
-    expect(views.habitsLine([gym, gym], TODAY)).toBe('All lit for today.')
-    expect(views.habitsLine([reading, reading], TODAY)).toBe('Nothing lit yet today.')
-    expect(views.habitsLine([reading], TODAY)).toBe('Reading is still dark.')
+    expect(views.habitsLine([], TODAY)).toBe('No habits yet')
+    expect(views.habitsLine([gym, reading, reading], TODAY)).toBe('1 of 3 ticked today')
+    expect(views.habitsLine([gym, gym], TODAY)).toBe('All ticked today')
   })
 })
 
-test('windows end today, with the days to come left out', () => {
+test('squares end today, with the days to come left out', () => {
   const weeks = views.weeksOf(habit({ days: back(0, 2, 7) }), TODAY, 2)
   expect(weeks).toEqual([
     [false, false, true, false, false, false, false],
     [true, false, true, null, null, null, null],
   ])
   expect(views.monthsOf(TODAY, 26).map(({ label }) => label)).toEqual(['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
+  expect(views.weekLabels(TODAY, 3).map(({ label }) => label)).toEqual(['7 Dec', '14 Dec', 'This week'])
 })
 
 test('days and repeats in words', () => {
@@ -153,7 +150,7 @@ describe('changes made on the phone match what the server does', () => {
     for (const op of ends) expect(run(ticked, op).habits[0]).toMatchObject({ task_id: null, days: [TODAY] })
   })
 
-  test('linking a task lights the days it was done', () => {
+  test('linking a task ticks the days it was done', () => {
     const street: Street = { ...linked, habits: [habit({ days: ['2026-12-20'] })], done: [{ task_id: 'read', day: TODAY }] }
     const now = run(street, { do: 'edit-habit', id: 'h1', change: { task_id: 'read' } })
     expect(now.habits[0]?.days).toEqual(['2026-12-20', TODAY])
