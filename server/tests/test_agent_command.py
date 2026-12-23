@@ -165,6 +165,22 @@ def test_the_timer_and_work_on_another_day(run: Run, data: sqlite3.Connection) -
     assert "in the future" in run(*early, "--at", "17:45", fails=True)
 
 
+def test_a_night_after_the_day_was_ended_by_hand(run: Run, data: sqlite3.Connection) -> None:
+    data.execute(
+        "insert into day_end values ('2026-12-22', '2026-12-22T19:40:00Z', 'human', 'whenever')"
+    )
+    run("add-task", "Thesis")
+    thesis = id_of(run("tasks"), "Thesis")
+    for at in ("01:05", "01:30"):  # it was ended at 01:10
+        refused = at == "01:05"
+        said = run("log-session", thesis, "--minutes", "20", "--at", at, fails=refused)
+        assert ("in the future" in said) == refused
+    assert rows(data, "select day, started_at from session") == [
+        {"day": "2026-12-23", "started_at": "2026-12-22T20:00:00Z"}
+    ]
+    assert "Ended by hand at 01:10" in run("summary", "yesterday")
+
+
 def test_longer_text_comes_from_standard_input(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
     run("add-task", "Thesis")
     thesis = id_of(run("tasks"), "Thesis")

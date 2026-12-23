@@ -156,7 +156,7 @@ class Data:
         return f"for {name}" if name else ""
 
     def day(self, given: str | None, *, coming: bool = False) -> date:
-        """A day by name or date. Days run 04:00 to 04:00 and the server knows which it is."""
+        """A day by name or date. Which one is today, the server knows."""
         text = (given or "today").lower()
         steps = {"yesterday": -1, "today": 0, "tomorrow": 1}
         if text in steps:
@@ -238,6 +238,9 @@ def show_day(given: argparse.Namespace) -> None:
     day = data.day(getattr(given, "day", None))
     found = ask("GET", f"/summary?day={day}")[0]
     print(_date(day) + (" (today)" if day == data.today else ""))
+    if found.get("ended_at"):
+        at = f"{datetime.fromisoformat(found['ended_at']).astimezone():%H:%M}"
+        print(f"Ended by hand at {at}, when work stopped")
 
     done = sum(task["done"] for task in found["tasks"])
     print(f"\nTasks, {done} of {len(found['tasks'])} done")
@@ -563,9 +566,13 @@ def moment(data: Data, day: date, at: str | None) -> datetime | None:
         clock = datetime.strptime(at, "%H:%M").time()
     except ValueError:
         raise Problem(f"{at} is not a time. Use one like 16:40.") from None
-    # Hours before 04:00 still belong to the day that began the morning before.
-    on = day + timedelta(days=1) if clock.hour < 4 else day
-    return datetime.combine(on, clock).astimezone()
+    then = datetime.combine(day, clock).astimezone()
+    if clock.hour >= 4:
+        return then
+    # Hours before 04:00 still belong to the day before, unless that was ended by hand by then.
+    ended = {row["day"]: row["ended_at"] for row in data.state.get("day_ends", [])}
+    before = ended.get(str(day - timedelta(days=1)))
+    return then if before and _utc(then) >= before else then + timedelta(days=1)
 
 
 def _utc(when: datetime) -> str:

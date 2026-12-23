@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from .days import day_of
+from .days import day_of, ends
 from .db import Row, UndoRefused, Writer, row_at, rows, timestamp
 from .notes import tags_of
 from .street import let_go
@@ -52,6 +52,8 @@ def last_change(db: sqlite3.Connection) -> int:
 
 def undo(w: Writer, action: str) -> None:
     """Takes back everything one action wrote, and nothing that came after it."""
+    if rows(w.db, "select 1 from change where action = ? and tbl = 'day_end'", (action,)):
+        raise UndoRefused("A day that was ended stays ended.")
     last, undone = _follow(w.db, action)
     w.undo(action if undone else last)
     # The rest of the data may have moved on. Nothing may lean on a task that is not there.
@@ -94,7 +96,7 @@ def _told(db: sqlite3.Connection, action: str, zone: ZoneInfo) -> Row:
     main = next((c for c in written if (c["tbl"], c["op"]) == ("session", "insert")), written[0])
     before = json.loads(main["before"]) if main["before"] else {}
     after = _after(db, main) or {}
-    today = day_of(datetime.fromisoformat(main["at"]), zone).isoformat()
+    today = day_of(datetime.fromisoformat(main["at"]), zone, ends(db)).isoformat()
     return {
         "what": _WORDS[main["tbl"]](db, main["op"], before, after, today),
         # An estimate is what was asked for: worth listing, not worth announcing.
@@ -229,7 +231,12 @@ def _meal(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) 
     return f"{verb} the meal {name}"
 
 
+def _day_end(_: sqlite3.Connection, _op: str, _before: Row, after: Row, _today: str) -> str:
+    return f"Ended {_date(after['day'])}"
+
+
 _WORDS: dict[str, Any] = {
+    "day_end": _day_end,
     "task": _task,
     "task_done": _tick,
     "habit": _habit,

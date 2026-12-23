@@ -5,10 +5,16 @@ from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+)
 
-from . import history, meals, notes, street
-from .days import day_of
+from . import days, history, meals, notes, street
 from .db import UndoRefused, Writer, write
 from .request import Actor, Db, Now
 
@@ -58,8 +64,12 @@ class HabitEdit(Body):
     task_id: Id | None = None
 
 
-def today(request: Request, now: Now) -> date:
-    return day_of(now, request.app.state.settings.zone)
+class DayEnd(Body):
+    ended_at: AwareDatetime
+
+
+def today(request: Request, db: Db, now: Now) -> date:
+    return days.day_of(now, request.app.state.settings.zone, days.ends(db))
 
 
 Today = Annotated[date, Depends(today)]
@@ -98,11 +108,18 @@ def state(request: Request, db: Db, actor: Actor, today: Today, now: Now) -> dic
     by_agents = history.changes(db, now, zone, agents_only=True)
     return {
         **street.everything(db, today),
+        "day_ends": days.listed(db),
         "notebook": notes.notebook(db),
         "meals": meals.meals(db, today),
         "food_days": meals.past_days(db, today),
         "changes": by_agents,
     }
+
+
+@router.put("/days/{day}/end")
+def end_day(day: Day, body: DayEnd, request: Request, w: Write) -> dict[str, Any]:
+    """The next day begins at once. There is no way back."""
+    return days.end_day(w, day, body.ended_at, request.app.state.settings.zone)
 
 
 @router.post("/tasks")

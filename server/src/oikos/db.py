@@ -24,6 +24,7 @@ KEYS: dict[str, tuple[str, ...]] = {
     "quote": ("id",),
     "note": ("id",),
     "meal": ("id",),
+    "day_end": ("day",),
 }
 
 Row = dict[str, Any]

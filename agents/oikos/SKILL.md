@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's tasks, habits, notes, meals: read and change."
-version: 1.4.0
+version: 1.5.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -117,6 +117,8 @@ the app. If you log or change one yourself, estimate it straight away: nobody el
 ## Good to know
 
 - A day runs from 04:00 to 04:00: at 01:30 it is still the day before, in the app and for this command.
+  After midnight Yashas can end the day in the app, and the next one begins at once. `summary DAY` then says
+  when that was: the time work stopped, not the time of falling asleep. You cannot end a day.
 - Subtasks are the steps of one task. Ticking them all does not tick the task, and the ticks stay when
   the task repeats: they track the work, not the day.
 - A one-time task that is not done moves on to the next day by itself. Do not make it again.

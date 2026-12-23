@@ -32,7 +32,7 @@ async def every_night(settings: Settings) -> None:
 
 def nightly(settings: Settings, now: datetime) -> Path | None:
     """The first call of a day makes its copy; the others do nothing."""
-    target = settings.backup_dir / f"night-{day_of(now, settings.zone)}.db"
+    target = settings.backup_dir / f"night-{day_of(now, settings.zone, {})}.db"
     if target.exists():
         return None
     back_up(settings, target)

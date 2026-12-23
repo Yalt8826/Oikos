@@ -6,14 +6,15 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from .days import day_of
+from .days import day_of, ends
 from .db import Row, rows
 from .meals import meals
 from .notes import notebook
 
 
 def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) -> dict[str, Any]:
-    iso, today = day.isoformat(), day_of(now, zone)
+    ended = ends(db)
+    iso, today = day.isoformat(), day_of(now, zone, ended)
     sessions = [
         {**session, "minutes": _minutes(session, now)}
         for session in rows(
@@ -38,11 +39,12 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
     )
 
     def of_day(written: Row) -> bool:
-        return day_of(datetime.fromisoformat(written["written_at"]), zone) == day
+        return day_of(datetime.fromisoformat(written["written_at"]), zone, ended) == day
 
     return {
         "day": iso,
         "today": today.isoformat(),
+        "ended_at": ended.get(iso),
         "tasks": _tasks(db, day, today),
         "habits": _habits(db, day),
         "sessions": sessions,

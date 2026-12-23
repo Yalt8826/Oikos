@@ -36,7 +36,7 @@ def done(http: TestClient) -> list[str]:
     ],
 )
 def test_the_day_ends_at_four(local: tuple[int, ...], day: date) -> None:
-    assert day_of(datetime(*local, tzinfo=INDIA).astimezone(UTC), INDIA) == day
+    assert day_of(datetime(*local, tzinfo=INDIA).astimezone(UTC), INDIA, {}) == day
 
 
 def test_at_half_past_one_the_app_is_still_told_yesterday(http: TestClient) -> None:
