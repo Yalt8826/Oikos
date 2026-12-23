@@ -117,6 +117,19 @@ as wide as the field, rows of 50px with a `rule` line between them. The chosen r
 has its ↳, one that is done is `text-quiet`. It opens below the field where there is room, otherwise above, and
 scrolls after about six rows. Esc, the back button and a tap beside it close the list and nothing else.
 
+## Phone widgets
+They live in `client/android/`. Black, a 1px `edge` outline, the corners Android gives its own widgets, the app's
+faces and tick boxes. A tick shows at once. Dashed and red mean the same as in the app.
+| Widget | Made for | Shows | A tap |
+|---|---|---|---|
+| Today | 4 × 3 cells | the weekday, "3 of 8", the band, today's tasks as on Today; scrolls up and down | the box ticks; the name opens the task; the plus opens New task; the title opens Today |
+| Habits | 4 × 2 | side by side: name, "3 of 4" or "9 days", box, a square for each day of the last weeks. Three fit; from the fourth on they scroll sideways, and a bit of the next one shows. One or two fill the width with more weeks | anywhere on a habit ticks today, another takes it back |
+| Quick add | 1 × 1 | a stack of three cards: Task in front, Meal behind it | Task opens New task. Pulled down it shows Meal, pushed up Note; a tap then opens that sheet, with the keyboard up. Back to Task after every change of the data |
+
+Pulled narrower than about three cells, Today and Habits become short lists; on Today what is still to do comes first.
+Instead of a list there may be one sentence and one button: "Nothing for today" with "2 tasks tomorrow" and Add a
+task, "No habits yet" and Add a habit, "Sign in to see your day" and Open OIKOS.
+
 ## Loading, empty, error
 loading: nothing (<300ms) · empty: one `text-quiet` sentence in the card ("No tasks today. Tap + to
 write one.") · error: one plain sentence beside what failed, with a Retry button. Never a modal.

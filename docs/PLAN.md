@@ -291,6 +291,9 @@ web screens. Ticks use the same requests as the app, which are safe to send twic
    `feat(android): today widget`
 5. **Add task:** a small action button that opens the New task sheet: `feat(android): add task widget`
 
+Chosen 2026-12-24: Today A, Habits B, Add task A. At Yashas's wish the habits scroll sideways, the tasks up and
+down, and the button also logs a meal or writes a note. How it works: ADR-005.
+
 **Limits:** almost no animation, and changes made on the PC or by agents can take 15 to 30 minutes
 to show.
 **Done when** a tick made on the home screen in airplane mode is saved once after reconnecting, the

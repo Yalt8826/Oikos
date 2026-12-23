@@ -37,11 +37,13 @@ in three small things that cost nothing to keep: the Greek key, the stamp, and t
 | `../PLAN.md` | what the app does, the data model, the build order |
 | `../adr/001-stack.md` | stack decision (FastAPI + SQLite + React) |
 | `../adr/003-phone-app.md` | why the phone app is built with Capacitor, and the smoothness test |
+| `../adr/005-widgets.md` | how the widgets get their data and send ticks, and what Android does not allow |
 | `../adr/002-agents-and-hosting.md` | how agents reach the data, undo, deploys, backups |
 | `../HOSTING.md` | what is installed on olympus, and how to undo it |
 
 **Mockup to build from:** `mockups/almanac-black.html` (every phone screen, two sheets, Today on a
 PC). It is static, and its tasks, meals, notes and histories are sample data.
-**Phone widgets:** `mockups/widgets.html`, two or three versions of each and their states. Not chosen yet.
+**Phone widgets:** `mockups/widgets.html`, two or three versions of each and their states. Built from it: Today A,
+Habits B and Add task A, chosen 2026-12-24 (03 §Phone widgets).
 Historical, do not take values from them: lit-windows, lit-windows-pc (v0.1), hearth, iron, ledger,
 almanac, almanac-prototype.
