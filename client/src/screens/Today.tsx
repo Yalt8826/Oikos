@@ -14,6 +14,7 @@ import { onDay, spell, totalOf } from '../street/sessions'
 import type { Queued } from '../street/storage'
 import type { View } from '../street/store'
 import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
+import { subtasksLine } from '../street/subtasks'
 import { firstWords } from '../writing'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
@@ -133,7 +134,11 @@ export function Today(props: Props) {
             {tasks.map((item) => {
               const { task, done } = item
               const spent = totalOf(timedToday.filter((s) => s.task_id === task.id), 0)
-              const line = joinLines(todayLine(item, habits, today), spent >= 60 ? `${capital(spell(spent))} today` : '')
+              const line = joinLines(
+                todayLine(item, habits, today),
+                subtasksLine(street, task.id),
+                spent >= 60 ? `${capital(spell(spent))} today` : '',
+              )
               return (
                 <TickableTask key={task.id} {...{ view, task, done, line }} day={today} onOpen={() => onTask(task)} />
               )

@@ -1,17 +1,23 @@
 import { useState } from 'react'
 import { SheetActions, Writing } from '../parts/Form'
+import { SubtaskPicker } from '../parts/SubtaskPicker'
+import type { Subtask } from '../street/ops'
 
 type Props = {
   /** What it says now. Nothing: a new note. */
   was?: string | undefined
   maxLength: number
-  onSave: (text: string) => void
+  /** For a note on a task: its steps, and the one it is for. */
+  subtasks?: readonly Subtask[]
+  subtask?: string | null | undefined
+  onSave: (text: string, subtask: string | null) => void
   onClose: () => void
   onDelete: () => void
 }
 
-export function NoteSheet({ was, maxLength, onSave, onClose, onDelete }: Props) {
+export function NoteSheet({ was, maxLength, subtasks = [], subtask: wasFor = null, onSave, onClose, onDelete }: Props) {
   const [text, setText] = useState(was ?? '')
+  const [subtask, setSubtask] = useState(wasFor)
   const isNew = was === undefined
   const ready = text.trim() !== ''
   return (
@@ -19,7 +25,7 @@ export function NoteSheet({ was, maxLength, onSave, onClose, onDelete }: Props) 
       onSubmit={(event) => {
         event.preventDefault()
         if (!ready) return
-        onSave(text.trim())
+        onSave(text.trim(), subtask)
         onClose()
       }}
     >
@@ -32,6 +38,7 @@ export function NoteSheet({ was, maxLength, onSave, onClose, onDelete }: Props) 
         maxLength={maxLength}
         data-autofocus={isNew || undefined}
       />
+      <SubtaskPicker subtasks={subtasks} chosen={subtask} onChoose={setSubtask} />
       <SheetActions
         quiet={
           <button type="button" onClick={isNew ? onClose : onDelete}>

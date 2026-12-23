@@ -84,7 +84,7 @@ says what the icon cannot: the next habit, "New session", "New note", or the dig
 | hidden | Login; the session page (the Stop bar takes its place) |
 
 Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
-page = New session or New note, by tab. Settings = Add a quote.
+page = New subtasks, New session or New note, by tab. Settings = Add a quote.
 Food changes to Photo only if the photo test passes (PLAN §Phase 4).
 
 ## Sheets
@@ -99,8 +99,10 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Note | the action button on Notes; a note there | the text |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
-| Edit session | a session on the task page | minutes, note; for a timer that was left running |
-| Edit note | a note on the task page | the text |
+| New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |
+| Edit subtask | Edit on a subtask's page | the name; Save and Delete |
+| Edit session | a session on the task page | minutes, which subtask it was for, note; for a timer that was left running |
+| Edit note | a note on the task page | the text, which subtask it is for |
 | Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty) |
 | New habit | "New habit" | name, times a week 1–7, I tick it / A task does |
 

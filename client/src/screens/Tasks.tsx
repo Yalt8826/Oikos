@@ -5,11 +5,12 @@ import { ComingRow } from '../parts/TaskRow'
 import type { Day } from '../street/days'
 import { waiting } from '../street/marks'
 import type { Task } from '../street/ops'
-import { sessionsOf, spell, totalOf } from '../street/sessions'
+import { sessionsOf } from '../street/sessions'
 import type { View } from '../street/store'
+import { subtasksLine } from '../street/subtasks'
 import { allTasks, dayFrom } from '../street/views'
 import { TickableTask } from './TickableTask'
-import { agentName, capital, dueLine, joinLines, lostLine, taskLine } from './words'
+import { agentName, capital, dueLine, joinLines, lostLine, taskLine, workedLine } from './words'
 
 type Props = { view: View; today: Day; onTask: (task: Task) => void }
 
@@ -23,13 +24,7 @@ export function Tasks({ view, today, onTask }: Props) {
   const shown = all ? finished : finished.slice(0, FIRST_SHOWN)
   const open = once.filter(({ done }) => !done).length
 
-  /** '42 sessions, 28 h 39 min', kept on one line. */
-  const worked = (task: Task) => {
-    const sessions = sessionsOf(street, task.id).filter(({ ended_at }) => ended_at !== null)
-    if (sessions.length === 0) return ''
-    const words = `${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}, ${spell(totalOf(sessions, 0))}`
-    return words.replaceAll(' ', '\u00a0')
-  }
+  const worked = (task: Task) => joinLines(subtasksLine(street, task.id), workedLine(sessionsOf(street, task.id)))
 
   return (
     <main className="screen of-tasks">

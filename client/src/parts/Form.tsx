@@ -35,6 +35,30 @@ export function Writing({ label, hideLabel, onChange, ...area }: WritingProps) {
   )
 }
 
+type SelectProps = {
+  label: string
+  value: string
+  options: readonly { value: string; label: string }[]
+  onChange: (value: string) => void
+}
+
+/** One of a list that may be long. The phone shows the list its own way. */
+export function Select({ label, value, options, onChange }: SelectProps) {
+  const id = useId()
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 type Option<T> = { value: T; label: string; say?: string }
 type ChoicesProps<T> = {
   label: string

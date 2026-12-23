@@ -16,22 +16,25 @@ export function secondsOf({ started_at, ended_at }: Pick<Session, 'started_at' |
 export const totalOf = (sessions: readonly Session[], now: number) =>
   sessions.reduce((sum, session) => sum + secondsOf(session, now), 0)
 
-/** The sessions of a task, newest first. */
-export const sessionsOf = (street: Street, taskId: string): Session[] =>
+/** The sessions of a task, or only those for one of its subtasks, newest first. */
+export const sessionsOf = (street: Street, taskId: string, subtaskId?: string): Session[] =>
   street.sessions
-    .filter(({ task_id }) => task_id === taskId)
+    .filter((session) => isOf(session, taskId, subtaskId))
     .sort((a, b) => b.started_at.localeCompare(a.started_at))
+
+const isOf = (row: Session | Note, taskId: string, subtaskId?: string) =>
+  row.task_id === taskId && (subtaskId === undefined || row.subtask_id === subtaskId)
 
 export const onDay = (sessions: readonly Session[], day: Day) => sessions.filter((session) => session.day === day)
 
 export type Written = { at: string; text: string } & ({ note: Note } | { session: Session })
 
-/** Everything written on a task, in a session or outside one, newest first. */
-export function writtenOn(street: Street, taskId: string): Written[] {
+/** Everything written on a task or one of its subtasks, in a session or outside one, newest first. */
+export function writtenOn(street: Street, taskId: string, subtaskId?: string): Written[] {
   const notes = street.notes
-    .filter(({ task_id }) => task_id === taskId)
+    .filter((note) => isOf(note, taskId, subtaskId))
     .map((note): Written => ({ at: note.written_at, text: note.text, note }))
-  const inSessions = sessionsOf(street, taskId)
+  const inSessions = sessionsOf(street, taskId, subtaskId)
     .filter(({ note }) => note !== '')
     .map((session): Written => ({ at: session.ended_at ?? session.started_at, text: session.note, session }))
   return [...notes, ...inSessions].sort((a, b) => b.at.localeCompare(a.at))

@@ -35,3 +35,15 @@
 .log [data-running='true'] strong {
   color: var(--own);
 }
+.log .step {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--own);
+}
+.log .step .icon {
+  flex: none;
+}

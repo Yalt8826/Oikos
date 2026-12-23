@@ -1,20 +1,29 @@
 import { useState } from 'react'
 import { store } from '../app'
 import { Field, SheetActions, Writing } from '../parts/Form'
+import { SubtaskPicker } from '../parts/SubtaskPicker'
 import { startOf, timeOf } from '../screens/words'
 import type { Day } from '../street/days'
-import type { Session, SessionChange } from '../street/ops'
+import type { Session, SessionChange, Subtask } from '../street/ops'
 import { secondsOf, stamp } from '../street/sessions'
 
-type Props = { session: Session; about: string; today: Day; onClose: () => void; onDelete: () => void }
+type Props = {
+  session: Session
+  about: string
+  subtasks: readonly Subtask[]
+  today: Day
+  onClose: () => void
+  onDelete: () => void
+}
 
 const DAY_OF_MINUTES = 24 * 60
 
 /** For a timer that was left running, and for a note that needs another word. */
-export function SessionSheet({ session, about, today, onClose, onDelete }: Props) {
+export function SessionSheet({ session, about, subtasks, today, onClose, onDelete }: Props) {
   const was = String(Math.round(secondsOf(session, 0) / 60))
   const [minutes, setMinutes] = useState(was)
   const [note, setNote] = useState(session.note)
+  const [subtask, setSubtask] = useState(session.subtask_id ?? null)
   const ready = /^\d+$/.test(minutes) && Number(minutes) <= DAY_OF_MINUTES
 
   const save = () => {
@@ -23,6 +32,7 @@ export function SessionSheet({ session, about, today, onClose, onDelete }: Props
       change.ended_at = stamp(new Date(Date.parse(session.started_at) + Number(minutes) * 60_000))
     }
     if (note.trim() !== session.note) change.note = note.trim()
+    if (subtask !== (session.subtask_id ?? null)) change.subtask_id = subtask
     if (Object.keys(change).length) void store.change({ do: 'edit-session', id: session.id, change }, about)
     onClose()
   }
@@ -48,6 +58,7 @@ export function SessionSheet({ session, about, today, onClose, onDelete }: Props
         autoComplete="off"
       />
       {!ready && minutes !== '' && <p className="hint">A session can be up to 24 hours, 1440 minutes.</p>}
+      <SubtaskPicker subtasks={subtasks} chosen={subtask} onChoose={setSubtask} />
       <Writing label="Note" value={note} onChange={setNote} maxLength={5000} />
       <SheetActions
         quiet={

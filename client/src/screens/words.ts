@@ -1,6 +1,7 @@
 import { dayFrom, repeats, type TodayTask } from '../street/views'
 import { dayOf, type Day } from '../street/days'
 import type { Change, Habit, Page, Session, Task } from '../street/ops'
+import { spell, totalOf } from '../street/sessions'
 
 /** 'Every day. Counts for Reading' */
 export function taskLine(task: Task, habits: readonly Habit[]): string {
@@ -45,6 +46,17 @@ export function pagesLine(notebook: readonly Page[], today: Day): string {
   const when = day === today ? 'today' : dayFrom(day, today)
   return notebook.length === 1 ? `1 note, from ${when}` : `${notebook.length} notes, the last from ${when}`
 }
+
+/** '42 sessions, 28 h 39 min', kept on one line. The one that runs is not counted yet. */
+export function workedLine(sessions: readonly Session[]): string {
+  const past = sessions.filter(({ ended_at }) => ended_at !== null)
+  if (past.length === 0) return ''
+  const words = `${past.length} ${past.length === 1 ? 'session' : 'sessions'}, ${spell(totalOf(past, 0))}`
+  return words.replaceAll(' ', '\u00a0')
+}
+
+/** 'Done today', 'Done yesterday', 'Done 12 December' */
+export const doneOn = (day: Day, today: Day) => `Done ${day === today ? 'today' : dayFrom(day, today)}`
 
 export const joinLines = (...parts: string[]) => parts.filter(Boolean).join('. ')
 

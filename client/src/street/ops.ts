@@ -9,6 +9,15 @@ export type Task = {
   repeat_days: string | null
   actor: string
 }
+/** A step of a task. Its tick stays when the task repeats: it tracks the work, not the day. */
+export type Subtask = {
+  id: string
+  task_id: string
+  name: string
+  /** The day it was ticked; null while it is open. */
+  done_on: Day | null
+  actor: string
+}
 export type Habit = {
   id: string
   name: string
@@ -23,6 +32,8 @@ export type Habit = {
 export type Session = {
   id: string
   task_id: string
+  /** The step it was for; null for the task as a whole. */
+  subtask_id: string | null
   /** The day it was started on. */
   day: Day
   started_at: string
@@ -32,7 +43,14 @@ export type Session = {
   actor: string
 }
 /** Written on a task outside a session. */
-export type Note = { id: string; task_id: string; text: string; written_at: string; actor: string }
+export type Note = {
+  id: string
+  task_id: string
+  subtask_id: string | null
+  text: string
+  written_at: string
+  actor: string
+}
 /** In the notebook: it belongs to no task. */
 export type Page = { id: string; text: string; written_at: string; actor: string }
 export type Meal = {
@@ -86,6 +104,8 @@ export type Change = {
 /** The data as /api/state gives it. */
 export type Street = {
   tasks: readonly Task[]
+  /** The steps of tasks, in the order they were written. */
+  subtasks: readonly Subtask[]
   done: readonly { task_id: string; day: Day }[]
   habits: readonly Habit[]
   /** Where the next habit is built; places are never reused. */
@@ -106,9 +126,11 @@ export type Street = {
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
 export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
-export type SessionChange = Partial<{ ended_at: string; note: string }>
+export type SessionChange = Partial<{ ended_at: string; note: string; subtask_id: string | null }>
 
 /** Everything the app can change. Each one is safe to send twice. */
+type Started = Pick<Session, 'id' | 'task_id' | 'subtask_id' | 'day' | 'started_at'>
+
 export type Op =
   | { do: 'add-task'; task: Pick<Task, 'id' | 'subject' | 'due' | 'repeat_days'> }
   | { do: 'edit-task'; id: string; change: TaskChange }
@@ -118,11 +140,16 @@ export type Op =
   | { do: 'edit-habit'; id: string; change: HabitChange }
   | { do: 'delete-habit'; id: string }
   | { do: 'tick-habit'; id: string; day: Day; on: boolean }
-  | { do: 'start-session'; session: Pick<Session, 'id' | 'task_id' | 'day' | 'started_at'> }
+  | { do: 'add-subtask'; subtask: Pick<Subtask, 'id' | 'task_id' | 'name'> }
+  | { do: 'edit-subtask'; id: string; name: string }
+  /** Day: when it was done; null takes the tick away. */
+  | { do: 'tick-subtask'; id: string; day: Day | null }
+  | { do: 'delete-subtask'; id: string }
+  | { do: 'start-session'; session: Started }
   | { do: 'edit-session'; id: string; change: SessionChange }
   | { do: 'delete-session'; id: string }
   | { do: 'add-note'; note: Omit<Note, 'actor'> }
-  | { do: 'edit-note'; id: string; text: string }
+  | { do: 'edit-note'; id: string; text: string; subtask_id?: string | null }
   | { do: 'delete-note'; id: string }
   | { do: 'add-page'; page: Omit<Page, 'actor'> }
   | { do: 'edit-page'; id: string; text: string }
@@ -140,6 +167,7 @@ export type Op =
 
 export const EMPTY: Street = {
   tasks: [],
+  subtasks: [],
   done: [],
   habits: [],
   next_position: 0,
@@ -170,6 +198,14 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'DELETE', path: `/habits/${op.id}` }
     case 'tick-habit':
       return { method: op.on ? 'PUT' : 'DELETE', path: `/habits/${op.id}/ticks/${op.day}` }
+    case 'add-subtask':
+      return { method: 'POST', path: '/subtasks', body: op.subtask }
+    case 'edit-subtask':
+      return { method: 'PATCH', path: `/subtasks/${op.id}`, body: { name: op.name } }
+    case 'tick-subtask':
+      return { method: 'PATCH', path: `/subtasks/${op.id}`, body: { done_on: op.day } }
+    case 'delete-subtask':
+      return { method: 'DELETE', path: `/subtasks/${op.id}` }
     case 'start-session':
       return { method: 'POST', path: '/sessions', body: op.session }
     case 'edit-session':
@@ -179,7 +215,7 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
     case 'add-note':
       return { method: 'POST', path: '/task-notes', body: op.note }
     case 'edit-note':
-      return { method: 'PATCH', path: `/task-notes/${op.id}`, body: { text: op.text } }
+      return { method: 'PATCH', path: `/task-notes/${op.id}`, body: noteChange(op) }
     case 'delete-note':
       return { method: 'DELETE', path: `/task-notes/${op.id}` }
     case 'add-page':
@@ -225,6 +261,7 @@ export function apply(street: Street, op: Op): Street {
       return {
         ...street,
         tasks: street.tasks.filter(({ id }) => id !== op.id),
+        subtasks: street.subtasks.filter(({ task_id }) => task_id !== op.id),
         done: street.done.filter(({ task_id }) => task_id !== op.id),
         sessions: street.sessions.filter(({ task_id }) => task_id !== op.id),
         notes: street.notes.filter(({ task_id }) => task_id !== op.id),
@@ -253,6 +290,15 @@ export function apply(street: Street, op: Op): Street {
       if (habit?.task_id) return tickTask(street, habit.task_id, op.day, op.on)
       return { ...street, habits: setLit(street.habits, (h) => h.id === op.id, op.day, op.on) }
     }
+    case 'add-subtask':
+      if (street.subtasks.some(({ id }) => id === op.subtask.id)) return street
+      return { ...street, subtasks: [...street.subtasks, { ...op.subtask, done_on: null, actor: 'human' }] }
+    case 'edit-subtask':
+      return { ...street, subtasks: changed(street.subtasks, op.id, { name: op.name }) }
+    case 'tick-subtask':
+      return { ...street, subtasks: changed(street.subtasks, op.id, { done_on: op.day }) }
+    case 'delete-subtask':
+      return { ...street, subtasks: without(street.subtasks, op.id) }
     case 'start-session':
       return startSession(street, op.session)
     case 'edit-session':
@@ -263,7 +309,7 @@ export function apply(street: Street, op: Op): Street {
       if (street.notes.some(({ id }) => id === op.note.id)) return street
       return { ...street, notes: [...street.notes, { ...op.note, actor: 'human' }] }
     case 'edit-note':
-      return { ...street, notes: changed(street.notes, op.id, { text: op.text }) }
+      return { ...street, notes: changed(street.notes, op.id, noteChange(op)) }
     case 'delete-note':
       return { ...street, notes: without(street.notes, op.id) }
     case 'add-page':
@@ -304,12 +350,17 @@ export function apply(street: Street, op: Op): Street {
 
 const UNCOUNTED = { kcal: null, protein: null, carbs: null, fat: null, basis: '', counted_by: null }
 
+const noteChange = ({ text, subtask_id }: { text: string; subtask_id?: string | null }) => ({
+  text,
+  ...(subtask_id === undefined ? {} : { subtask_id }),
+})
+
 const changed = <T extends { id: string }>(rows: readonly T[], id: string, change: Partial<NoInfer<T>>) =>
   rows.map((row) => (row.id === id ? { ...row, ...change } : row))
 const without = <T extends { id: string }>(rows: readonly T[], id: string) => rows.filter((row) => row.id !== id)
 
 /** Of two timers, the one that began first ends where the other begins. */
-function startSession(street: Street, started: Pick<Session, 'id' | 'task_id' | 'day' | 'started_at'>): Street {
+function startSession(street: Street, started: Started): Street {
   if (street.sessions.some(({ id }) => id === started.id)) return street
   const session: Session = { ...started, ended_at: null, note: '', actor: 'human' }
   const sessions = street.sessions.map((other) => {

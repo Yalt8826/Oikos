@@ -11,6 +11,7 @@ import { Login } from './screens/Login'
 import { Notes } from './screens/Notes'
 import { SessionPage } from './screens/SessionPage'
 import { Settings } from './screens/Settings'
+import { SubtaskPage } from './screens/SubtaskPage'
 import { TaskPage } from './screens/TaskPage'
 import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
@@ -21,13 +22,15 @@ import { MealSheet, NewMealSheet } from './sheets/MealSheet'
 import { NoteSheet } from './sheets/NoteSheet'
 import { QuoteSheet } from './sheets/QuoteSheet'
 import { SessionSheet } from './sheets/SessionSheet'
+import { NewSubtasksSheet, SubtaskSheet } from './sheets/SubtaskSheet'
 import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { addDays, type Day } from './street/days'
-import type { Habit, Meal, Note, Op, Page, Quote, Session, Task } from './street/ops'
+import type { Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
 import { runningSession } from './street/sessions'
 import { UNDO_MS } from './street/store'
+import { subtasksOf } from './street/subtasks'
 import { habitsLine, tasksLine, tasksToday } from './street/views'
 import { startTimer, tickHabit } from './timer'
 import { logMeal, savePage, saveTaskNote } from './writing'
@@ -39,7 +42,9 @@ type Shown =
   | { sheet: 'task'; task?: Task; subject?: string; due?: Day }
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'session'; session: Session; about: string }
-  | { sheet: 'note'; note?: Note; task: Task }
+  | { sheet: 'note'; note?: Note; task: Task; subtask?: string | undefined }
+  | { sheet: 'new-subtasks'; task: Task }
+  | { sheet: 'subtask'; subtask: Subtask }
   | { sheet: 'page'; page?: Page }
   | { sheet: 'new-meal'; text?: string }
   | { sheet: 'meal'; meal: Meal }
@@ -52,6 +57,8 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   habit: { label: 'Habit', of: 'habits' },
   session: { label: 'Session', of: 'tasks' },
   note: { label: 'Note', of: 'tasks' },
+  'new-subtasks': { label: 'New subtasks', of: 'tasks' },
+  subtask: { label: 'Subtask', of: 'tasks' },
   page: { label: 'Note', of: 'notes' },
   'new-meal': { label: 'Log a meal', of: 'food' },
   meal: { label: 'Meal', of: 'food' },
@@ -79,8 +86,10 @@ function Street() {
   const running = task && timing?.task_id === task.id ? timing : undefined
   // The same for a session that was stopped elsewhere: its task shows its list.
   const part = spot.place !== 'task' || (spot.part === 'now' && !running) ? 'sessions' : spot.part
-  const goTo = (id: string, at: Part) => go({ place: 'task', id, part: at })
-  const openTask = ({ id }: Task) => goTo(id, timing?.task_id === id ? 'now' : 'sessions')
+  const subtask = spot.place === 'task' && task ? subtasksOf(street, task.id).find(({ id }) => id === spot.subtask) : undefined
+  const goTo = (id: string, at: Part, step?: Subtask) => go({ place: 'task', id, part: at, subtask: step?.id })
+  const openTask = ({ id }: Task) =>
+    goTo(id, timing?.task_id === id ? 'now' : subtasksOf(street, id).length > 0 ? 'subtasks' : 'sessions')
 
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
@@ -109,10 +118,11 @@ function Street() {
     useCallback(() => {
       if (open) close()
       else if (part === 'now' && spot.place === 'task') go({ ...spot, part: 'sessions' })
+      else if (subtask && spot.place === 'task') go({ place: 'task', id: spot.id, part: 'subtasks' })
       else if (place !== 'today') go({ place: task || place === 'agents' ? from : 'today' })
       else return false
       return true
-    }, [open, place, part, spot, task, from, close, go]),
+    }, [open, place, part, spot, task, subtask, from, close, go]),
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
@@ -126,19 +136,24 @@ function Street() {
   function actionButton() {
     if (task && part === 'now') return null // the Stop bar is there instead
     if (place === 'agents') return null // each change has its own button
+    if (task && part === 'subtasks' && !subtask) {
+      const onTap = () => show({ sheet: 'new-subtasks', task })
+      return { of: 'tasks' as const, label: 'New subtasks', icon: 'add' as const, tag: 'New subtasks', onTap }
+    }
     if (task && part === 'notes') {
-      const onTap = () => show({ sheet: 'note', task })
+      const onTap = () => show({ sheet: 'note', task, subtask: subtask?.id })
       return { of: 'tasks' as const, label: 'New note', icon: 'write' as const, tag: 'New note', onTap }
     }
-    if (task && running) {
+    // On a step's own page, only its own timer: a new session there is for that step.
+    if (task && running && (!subtask || running.subtask_id === subtask.id)) {
       const tag = <Elapsed since={running.started_at} />
-      const onTap = () => goTo(task.id, 'now')
+      const onTap = () => goTo(task.id, 'now', subtask)
       return { of: 'tasks' as const, label: 'Open the running session', icon: 'play' as const, tag, onTap }
     }
     if (task) {
       const onTap = () => {
-        startTimer(task, today)
-        goTo(task.id, 'now')
+        startTimer(task, today, subtask)
+        goTo(task.id, 'now', subtask)
       }
       return { of: 'tasks' as const, label: 'New session', icon: 'play' as const, tag: 'New session', onTap }
     }
@@ -169,6 +184,12 @@ function Street() {
     }
   }
 
+  const openSession = (session: Session) => {
+    if (!task) return
+    if (session === running) goTo(task.id, 'now', subtask)
+    else show({ sheet: 'session', session, about: task.subject })
+  }
+
   const { number, what } = shown
   return (
     <>
@@ -180,11 +201,25 @@ function Street() {
             task={task}
             session={running}
             today={today}
-            onBack={() => goTo(task.id, 'sessions')}
+            onBack={() => goTo(task.id, 'sessions', subtask)}
             onDiscard={() => {
-              goTo(task.id, 'sessions')
+              goTo(task.id, 'sessions', subtask)
               remove({ do: 'delete-session', id: running.id }, 'the session')
             }}
+          />
+        ) : task && subtask ? (
+          <SubtaskPage
+            key={subtask.id}
+            view={view}
+            task={task}
+            subtask={subtask}
+            today={today}
+            tab={part === 'notes' ? 'notes' : 'sessions'}
+            onTab={(tab) => goTo(task.id, tab, subtask)}
+            onBack={() => goTo(task.id, 'subtasks')}
+            onEdit={() => show({ sheet: 'subtask', subtask })}
+            onSession={openSession}
+            onNote={(note) => show({ sheet: 'note', note, task })}
           />
         ) : task ? (
           <TaskPage
@@ -192,14 +227,14 @@ function Street() {
             view={view}
             task={task}
             today={today}
-            tab={part === 'notes' ? 'notes' : 'sessions'}
+            tab={part === 'now' ? 'sessions' : part}
             onTab={(tab) => goTo(task.id, tab)}
             onBack={() => go({ place: from })}
             backTo={NAMES[from]}
             onEdit={() => show({ sheet: 'task', task })}
-            onSession={(session) =>
-              session === running ? goTo(task.id, 'now') : show({ sheet: 'session', session, about: task.subject })
-            }
+            onNewSubtasks={() => show({ sheet: 'new-subtasks', task })}
+            onSubtask={(step) => goTo(task.id, 'sessions', step)}
+            onSession={openSession}
             onNote={(note) => show({ sheet: 'note', note, task })}
           />
         ) : place === 'food' ? (
@@ -348,6 +383,7 @@ function Street() {
             key={number}
             session={what.session}
             about={what.about}
+            subtasks={subtasksOf(street, what.session.task_id)}
             today={today}
             onClose={close}
             onDelete={() => remove({ do: 'delete-session', id: what.session.id }, 'the session')}
@@ -358,9 +394,24 @@ function Street() {
             key={number}
             was={what.note?.text}
             maxLength={5000}
-            onSave={(text) => saveTaskNote(what.task, what.note, text)}
+            subtasks={subtasksOf(street, what.task.id)}
+            subtask={what.note ? what.note.subtask_id : what.subtask}
+            onSave={(text, step) => saveTaskNote(what.task, what.note, text, step)}
             onClose={close}
             onDelete={() => what.note && remove({ do: 'delete-note', id: what.note.id }, 'the note')}
+          />
+        )}
+        {what.sheet === 'new-subtasks' && <NewSubtasksSheet key={number} task={what.task} onClose={close} />}
+        {what.sheet === 'subtask' && (
+          <SubtaskSheet
+            key={number}
+            subtask={what.subtask}
+            hasWork={[...street.sessions, ...street.notes].some(({ subtask_id }) => subtask_id === what.subtask.id)}
+            onClose={close}
+            onDelete={() => {
+              goTo(what.subtask.task_id, 'subtasks')
+              remove({ do: 'delete-subtask', id: what.subtask.id }, what.subtask.name)
+            }}
           />
         )}
         {what.sheet === 'page' && (

@@ -34,8 +34,14 @@
 .done-line span {
   text-align: right;
 }
+.done-line .of-task {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-.task-page [role='tabpanel'] > .card {
+.task-page [role='tabpanel'] > :is(.card, .dashed) {
+  width: calc(100% - 2 * var(--gutter));
   margin: 18px var(--gutter) 0;
 }
 

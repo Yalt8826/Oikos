@@ -17,6 +17,10 @@ export function tickInQueue(
   })
 }
 
+/** The newest unsent tick of a subtask. */
+export const subtaskTick = (queue: readonly Queued[], id: string) =>
+  queue.findLast(({ op }) => op.do === 'tick-subtask' && op.id === id)
+
 /** While the connection works, a tick is on its way for a moment only, so it simply shows as done. */
 export function markOf(done: boolean, unsent: Queued | undefined, view: Pick<View, 'lostSince'>): Mark {
   if (unsent?.refused !== undefined) return 'stuck'
@@ -38,6 +42,10 @@ const WHAT: Record<Op['do'], string> = {
   'edit-habit': 'This change',
   'delete-habit': 'Deleting this',
   'tick-habit': 'This tick',
+  'add-subtask': 'This new subtask',
+  'edit-subtask': 'This change',
+  'tick-subtask': 'This tick',
+  'delete-subtask': 'Deleting this subtask',
   'start-session': 'This timer',
   'edit-session': 'This session',
   'delete-session': 'Deleting this session',

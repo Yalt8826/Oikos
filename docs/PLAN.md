@@ -101,7 +101,7 @@ email ingest · goals/projects boards · multi-user anything.
 | **Today** | a quote, today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
 | **Agents** | what agents changed in two weeks, with Undo |
 | **Tasks** | every task: to do, repeating, finished lately |
-| **Task page** | every past session, every note, edit/delete; New session opens its own page with the timer and note; later subtasks and logging a past session |
+| **Task page** | every past session, every note, edit/delete; subtasks, each with its own sessions and notes; New session opens its own page with the timer and note; later logging a past session |
 | **Notes** | shared notes feed, author badge (you / agent name), quick-add |
 | **Food** | today's entries (text, optional photo), pending and late entries, kcal/protein totals |
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
@@ -116,7 +116,7 @@ Sheets: capture · log a meal · new/edit task · edit session · edit note · q
 -- day = the 04:00-to-04:00 day the client was in, sent with the write
 task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
-subtask(id, task_id, text, done_at)                              -- actor lets Today say "Noesis added Q7"
+subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
 session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
 task_note(id, task_id, text, written_at)                         -- on a task, outside a session
 quote(id, text, author, day)                                     -- day it was added; shown from the next one
@@ -140,7 +140,7 @@ small-and-ships wins. `change` exists because six agents can edit: it is for und
 ever rebuilt from it.
 
 ## Agent API surface (v1)
-`/api/health` · `/api/app` (the newest phone app) · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`, later `/subtasks`) · `/api/sessions` · `/api/task-notes` · `/api/quotes` ·
+`/api/health` · `/api/app` (the newest phone app) · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`) · `/api/subtasks` · `/api/sessions` · `/api/task-notes` · `/api/quotes` ·
 `/api/notes` · `/api/food` (POST entry; PATCH estimate, by an agent or typed in by you;
 POST ask again) · `/api/habits` (+ `/ticks`) · `/api/summary` (one day, everything) ·
 `/api/changes` (+ `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from
@@ -225,7 +225,7 @@ task page with 40 sessions.
 3. After first use: sessions and notes as lists with the action button (`v0.2.2`), then a page with every
    task: `feat(client): tasks page` (`v0.2.3`)
 
-**Left for later in the same area:** parts (subtasks), and adding a session that was not timed.
+**Left for later in the same area:** adding a session that was not timed. Subtasks came with `v0.4`.
 
 ### Phase 3 — Agents on tasks and habits (`v0.3`)
 1. Create and revoke keys: `feat(server): agent keys`

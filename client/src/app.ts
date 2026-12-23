@@ -70,18 +70,24 @@ export const NAMES: Record<Place, string> = {
   notes: 'Notes',
   settings: 'Settings',
 }
-/** The two lists of a task, and the page of the session that runs now. */
-const PARTS = ['sessions', 'notes', 'now'] as const
+/** The lists of a task, and the page of the session that runs now. */
+const PARTS = ['subtasks', 'sessions', 'notes', 'now'] as const
 export type Part = (typeof PARTS)[number]
 /** Where the app is: one of the places, or a page opened from one of them. */
-export type Spot = { place: Place } | { place: 'agents' } | { place: 'task'; id: string; part: Part }
+export type Spot = { place: Place } | { place: 'agents' } | { place: 'task'; id: string; part: Part; subtask?: string | undefined }
 
 const pathOf = (spot: Spot) =>
-  spot.place === 'today' ? '/' : spot.place === 'task' ? `/task/${spot.id}/${spot.part}` : `/${spot.place}`
+  spot.place === 'today'
+    ? '/'
+    : spot.place === 'task'
+      ? ['/task', spot.id, spot.part, ...(spot.subtask ? [spot.subtask] : [])].join('/')
+      : `/${spot.place}`
 
 function spotNow(): Spot {
-  const [, first, id, last] = location.pathname.split('/')
-  if (first === 'task' && id) return { place: 'task', id, part: PARTS.find((part) => part === last) ?? 'sessions' }
+  const [, first, id, last, subtask] = location.pathname.split('/')
+  if (first === 'task' && id) {
+    return { place: 'task', id, part: PARTS.find((part) => part === last) ?? 'sessions', subtask }
+  }
   if (first === 'agents') return { place: 'agents' }
   return { place: PLACES.find((place) => place === first) ?? 'today' }
 }
@@ -110,7 +116,7 @@ export function usePlace(): [Spot, (spot: Spot) => void, Place] {
       leftAt.current = window.scrollY
       setFrom(spot.place)
     }
-    // Looking at the other list of a task is not a step to come back to.
+    // Looking at another list of a task, or at one of its steps, is not a step to come back to.
     const sameTask = spot.place === 'task' && next.place === 'task'
     history[sameTask ? 'replaceState' : 'pushState'](null, '', pathOf(next))
     setSpot(next)

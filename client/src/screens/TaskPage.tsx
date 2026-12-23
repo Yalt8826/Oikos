@@ -1,30 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { By } from '../parts/By'
 import { Elapsed } from '../parts/Elapsed'
 import { Header } from '../parts/Header'
-import { Section } from '../parts/Section'
-import '../parts/Log.css'
+import { StuckButtons } from '../parts/StuckButtons'
 import { Tabs } from '../parts/Tabs'
+import { TaskRow } from '../parts/TaskRow'
 import { TickBox } from '../parts/TickBox'
-import { dayOf, type Day } from '../street/days'
-import { markOf, tickInQueue, waiting } from '../street/marks'
-import type { Note, Session, Task } from '../street/ops'
-import {
-  runningSession,
-  secondsOf,
-  sessionsOf,
-  spell,
-  totalOf,
-  writtenOn,
-  type Written,
-} from '../street/sessions'
+import type { Day } from '../street/days'
+import { didntSave, markOf, subtaskTick, tickInQueue, waiting } from '../street/marks'
+import type { Note, Session, Subtask, Task } from '../street/ops'
+import { runningSession, sessionsOf, writtenOn, type Written } from '../street/sessions'
 import type { View } from '../street/store'
-import { allTasks, dayFrom, tasksLater, tasksToday } from '../street/views'
-import { tickTask } from '../timer'
-import { agentName, dayTitle, laterLine, lostLine, startOf, taskLine, timeOf } from './words'
+import { subtasksOf } from '../street/subtasks'
+import { allTasks, tasksLater, tasksToday } from '../street/views'
+import { tickSubtask, tickTask } from '../timer'
+import { agentName, doneOn, joinLines, laterLine, lostLine, taskLine, workedLine } from './words'
+import { Notes, Sessions } from './WorkLists'
 import './TaskPage.css'
 
-type Tab = 'sessions' | 'notes'
+type Tab = 'subtasks' | 'sessions' | 'notes'
 type Props = {
   view: View
   task: Task
@@ -34,16 +28,18 @@ type Props = {
   onBack: () => void
   backTo: string
   onEdit: () => void
+  onNewSubtasks: () => void
+  onSubtask: (subtask: Subtask) => void
   onSession: (session: Session) => void
   onNote: (note: Note) => void
 }
 
-const FIRST_SHOWN = 30
-
-/** Two lists: every session of the task, and every note. The action button adds to the one shown. */
-export function TaskPage({ view, task, today, tab, onTab, onBack, backTo, onEdit, onSession, onNote }: Props) {
+/** Its steps, every session and every note. The action button adds to the list that is shown. */
+export function TaskPage(props: Props) {
+  const { view, task, today, tab, onTab, onBack, backTo, onEdit, onNewSubtasks, onSubtask, onSession, onNote } = props
   const { street, lostSince, queue } = view
   const sessions = useMemo(() => sessionsOf(street, task.id), [street, task.id])
+  const subtasks = useMemo(() => subtasksOf(street, task.id), [street, task.id])
   const written = useMemo(() => writtenOn(street, task.id), [street, task.id])
 
   return (
@@ -63,18 +59,21 @@ export function TaskPage({ view, task, today, tab, onTab, onBack, backTo, onEdit
       <DoneLine view={view} task={task} today={today} />
 
       <Tabs
-        label="Sessions or notes"
+        label="Subtasks, sessions or notes"
         tabs={[
+          { name: 'subtasks', title: 'Subtasks', count: subtasks.length },
           { name: 'sessions', title: 'Sessions', count: sessions.length },
           { name: 'notes', title: 'Notes', count: written.length },
         ]}
         chosen={tab}
         onChoose={onTab}
       >
-        {tab === 'sessions' ? (
-          <Sessions sessions={sessions} today={today} busyWith={busyWith(view, task)} onOpen={onSession} />
+        {tab === 'subtasks' ? (
+          <Subtasks {...{ view, subtasks, sessions, written, today, onSubtask }} onNew={onNewSubtasks} />
+        ) : tab === 'sessions' ? (
+          <Sessions {...{ sessions, subtasks, today }} busyWith={busyWith(view, task)} onOpen={onSession} />
         ) : (
-          <Notes written={written} today={today} onNote={onNote} onSession={onSession} />
+          <Notes {...{ written, subtasks, today, onNote, onSession }} />
         )}
       </Tabs>
     </main>
@@ -102,7 +101,7 @@ function DoneLine({ view, task, today }: Pick<Props, 'view' | 'task' | 'today'>)
   const mark = markOf(done, tickInQueue(queue, { task: task.id }, day), view)
   const words = {
     open: 'Mark done',
-    done: past ? `Done ${dayFrom(day, today)}` : 'Done today',
+    done: doneOn(day, today),
     queued: 'Done, will sync when online',
     stuck: "Didn't save, try again",
   }
@@ -130,97 +129,62 @@ function busyWith({ street }: View, task: Task): string | undefined {
   return street.tasks.find(({ id }) => id === other.task_id)?.subject
 }
 
-type SessionsProps = {
-  sessions: Session[]
+type SubtasksProps = {
+  view: View
+  subtasks: readonly Subtask[]
+  sessions: readonly Session[]
+  written: readonly Written[]
   today: Day
-  busyWith: string | undefined
-  onOpen: Props['onSession']
+  onSubtask: (subtask: Subtask) => void
+  onNew: () => void
 }
 
-function Sessions({ sessions, today, busyWith, onOpen }: SessionsProps) {
-  const [all, setAll] = useState(false)
-  const shown = all ? sessions : sessions.slice(0, FIRST_SHOWN)
-  const past = sessions.filter(({ ended_at }) => ended_at !== null)
+function Subtasks({ view, subtasks, sessions, written, today, onSubtask, onNew }: SubtasksProps) {
+  if (subtasks.length === 0) {
+    return (
+      <>
+        <p className="card nothing">No subtasks yet. Split this into steps, each with its own sessions and notes.</p>
+        <button type="button" className="dashed" onClick={onNew}>
+          Add subtasks
+        </button>
+      </>
+    )
+  }
   return (
-    <>
-      {busyWith && <p className="elsewhere">The timer is on {busyWith}. A new session here stops it there.</p>}
-      {sessions.length === 0 ? (
-        <p className="card nothing">No sessions yet. Each one is kept here with its time and its note.</p>
-      ) : (
-        <Section
-          of="tasks"
-          icon="today"
-          title="Previous sessions"
-          note={past.length > 0 ? `${spell(totalOf(past, 0))} in all` : ''}
-        >
-          <ul className="card log">
-            {shown.map((session) => (
-              <li key={session.id}>
-                <SessionRow session={session} today={today} onOpen={() => onOpen(session)} />
-              </li>
-            ))}
-          </ul>
-          {shown.length < sessions.length && (
-            <button type="button" className="dashed" onClick={() => setAll(true)}>
-              Show all {sessions.length}
-            </button>
-          )}
-        </Section>
-      )}
-    </>
-  )
-}
-
-/** The running one is the first row, and leads to its page. */
-function SessionRow({ session, today, onOpen }: { session: Session; today: Day; onOpen: () => void }) {
-  const running = session.ended_at === null
-  return (
-    <button type="button" onClick={onOpen} data-running={running}>
-      <span className="when">
-        <strong>{running ? 'Running now' : startOf(session, today)}</strong>
-        <span className="meta">
-          <By
-            name={agentName(session.actor)}
-            after={session.ended_at === null ? `Started ${timeOf(session.started_at)}` : `Ended ${timeOf(session.ended_at)}`}
-          />
-        </span>
-      </span>
-      <span className="long" data-running={running}>
-        {running ? <Elapsed since={session.started_at} /> : spell(secondsOf(session, 0))}
-      </span>
-      {session.note && <span className="text">{session.note}</span>}
-    </button>
-  )
-}
-
-type NotesProps = { written: Written[]; today: Day; onNote: Props['onNote']; onSession: Props['onSession'] }
-
-function Notes({ written, today, onNote, onSession }: NotesProps) {
-  if (written.length === 0) return <p className="card nothing">No notes yet. Those written in a session show up here too.</p>
-  return (
-    <ul className="card log notes">
-      {written.map((item) => {
-        const session = 'session' in item ? item.session : null
-        const running = session?.ended_at === null
+    <ul className="card">
+      {subtasks.map((subtask) => {
+        const own = sessions.filter(({ subtask_id }) => subtask_id === subtask.id)
+        const notes = written.filter((item) => 'note' in item && item.note.subtask_id === subtask.id).length
+        const running = own.find(({ ended_at }) => ended_at === null)
+        const unsent = subtaskTick(view.queue, subtask.id)
+        const mark = markOf(subtask.done_on !== null, unsent, view)
+        const stuck = mark === 'stuck' && unsent
+        const line = joinLines(
+          subtask.done_on ? doneOn(subtask.done_on, today) : '',
+          workedLine(own),
+          notes > 0 ? `${notes} ${notes === 1 ? 'note' : 'notes'}` : '',
+        )
         return (
-          <li key={session?.id ?? ('note' in item ? item.note.id : '')}>
-            <button
-              type="button"
-              onClick={() => ('note' in item ? onNote(item.note) : onSession(item.session))}
-            >
-              <span className="text">{item.text}</span>
-              <span className="meta">
-                <By
-                  name={'note' in item ? agentName(item.note.actor) : ''}
-                  after={
-                    session
-                      ? `${startOf(session, today)}. ${running ? 'This session' : `Session of ${spell(secondsOf(session, 0))}`}`
-                      : `${dayTitle(dayOf(new Date(item.at)), today)}, ${timeOf(item.at)}`
-                  }
-                />
-              </span>
-            </button>
-          </li>
+          <TaskRow
+            key={subtask.id}
+            subject={subtask.name}
+            meta={stuck ? didntSave(unsent.op) : line}
+            by={stuck ? '' : agentName(subtask.actor)}
+            mark={mark}
+            onTick={() => tickSubtask(view, subtask, today)}
+            onOpen={() => onSubtask(subtask)}
+            action={
+              stuck ? (
+                <StuckButtons item={unsent} />
+              ) : (
+                running && (
+                  <span className="timer">
+                    <Elapsed since={running.started_at} />
+                  </span>
+                )
+              )
+            }
+          />
         )
       })}
     </ul>

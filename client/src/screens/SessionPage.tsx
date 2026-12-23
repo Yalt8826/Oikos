@@ -4,11 +4,13 @@ import { useNow } from '../parts/Elapsed'
 import { Writing } from '../parts/Form'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
+import { SubtaskPicker } from '../parts/SubtaskPicker'
 import type { Day } from '../street/days'
 import { waiting } from '../street/marks'
 import type { Session, Task } from '../street/ops'
 import { digits, onDay, secondsOf, sessionsOf, spell, totalOf } from '../street/sessions'
 import type { View } from '../street/store'
+import { subtasksOf } from '../street/subtasks'
 import { stopTimer } from '../timer'
 import { lostLine, timeOf } from './words'
 import './SessionPage.css'
@@ -40,6 +42,15 @@ export function SessionPage({ view, task, session, today, onBack, onDiscard }: P
         trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
       />
       <Clock session={session} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      <div className="for">
+        <SubtaskPicker
+          subtasks={subtasksOf(street, task.id)}
+          chosen={session.subtask_id}
+          onChoose={(subtask_id) =>
+            void store.change({ do: 'edit-session', id: session.id, change: { subtask_id } }, task.subject)
+          }
+        />
+      </div>
       <SessionNote session={session} about={task.subject} />
       <button
         type="button"

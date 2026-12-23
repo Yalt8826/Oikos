@@ -3,13 +3,15 @@ import type { Day } from './street/days'
 import type { Note, Page, Task } from './street/ops'
 import { stamp } from './street/sessions'
 
-/** A note on a task: a new one, or new words for one that is there. */
-export function saveTaskNote(task: Task, note: Note | undefined, text: string) {
+/** A note on a task or one of its steps: a new one, or new words for one that is there. */
+export function saveTaskNote(task: Task, note: Note | undefined, text: string, subtaskId: string | null) {
   if (note) {
-    if (text !== note.text) void store.change({ do: 'edit-note', id: note.id, text }, task.subject)
-    return
+    const moved = subtaskId !== (note.subtask_id ?? null)
+    if (text === note.text && !moved) return
+    const change = { text, ...(moved ? { subtask_id: subtaskId } : {}) }
+    return void store.change({ do: 'edit-note', id: note.id, ...change }, task.subject)
   }
-  const made = { id: crypto.randomUUID(), task_id: task.id, text, written_at: stamp(new Date()) }
+  const made = { id: crypto.randomUUID(), task_id: task.id, subtask_id: subtaskId, text, written_at: stamp(new Date()) }
   void store.change({ do: 'add-note', note: made }, task.subject)
 }
 

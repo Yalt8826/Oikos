@@ -39,3 +39,7 @@
   font: 600 18px var(--body);
   transform: translateX(-50%);
 }
+
+.session-page .for {
+  margin: 0 var(--gutter);
+}

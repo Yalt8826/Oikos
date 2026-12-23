@@ -36,16 +36,24 @@ with Update, then Downloading, then Android's own question. If it fails: Try aga
 **Purpose:** everything done on a task before, and one tap to work on it again.
 **Worst moment:** next class in 1 minute, must stop with a half-typed note → "Stop and save" is a
 full-width 60px bar pinned at the bottom; the note has been saving itself all along, no dialog.
-**Structure, task:** back, title and Edit → the tick and how it repeats → two tabs, each a list and
+**Structure, task:** back, title and Edit → the tick and how it repeats → three tabs, each a list and
 nothing else:
+- **Subtasks:** its steps in the order they were written, each with its tick, its time and its notes →
+  action button, "New subtasks", one on each line. A task that has steps opens here, others on Sessions.
 - **Sessions:** every previous session, newest first, 30 and then "Show all 124" → action button,
   "New session", which starts the timer and opens the session page.
 - **Notes:** every note, newest first, those of sessions and those written on their own → action
   button, "New note".
-**Structure, session:** back and Discard → digits → Note for this session → Stop bar, which leads
+A session or note that was for a step says so in the task's colour.
+**Structure, subtask:** a tap on a step opens it as a small task: its tick, the name of its task, and its
+own Sessions and Notes. What is started or written there is for that step. Back leads to the steps.
+**Linking:** the running session and the sheets for a session and a note have the field "For": the whole
+task, or one of its steps. It is absent when the task has none. A deleted step leaves its sessions and notes
+with the task. A step's tick stays when the task repeats, and ticking all steps does not tick the task.
+**Structure, session:** back and Discard → digits → For → Note for this session → Stop bar, which leads
 back to the list with this session on top. Going back without stopping leaves it running; Today's
 row then shows the digits and opens it again.
-**Still to come:** parts (subtasks), and adding a session that was not timed.
+**Still to come:** adding a session that was not timed.
 **Not on these screens:** agent chat, charts of time spent.
 
 ### 4. Notes

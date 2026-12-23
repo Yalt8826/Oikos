@@ -25,8 +25,7 @@ export function Tabs<Name extends string>({ label, tabs, chosen, onChoose, child
             aria-selected={name === chosen}
             onClick={() => onChoose(name)}
           >
-            {title}
-            {count > 0 && <small>{count}</small>}
+            {title} {count > 0 && <small>{count}</small>}
           </button>
         ))}
       </div>

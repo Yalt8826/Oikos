@@ -7,6 +7,7 @@ const WEDNESDAY = '2026-12-23'
 const READ = { id: 'task-read', subject: 'Read 30 pages', due: '2026-12-01', repeat_days: '0123456', actor: 'human' }
 const LIVED_IN: Street = {
   tasks: [READ, { id: 'task-eggs', subject: 'Buy eggs', due: '2026-12-22', repeat_days: null, actor: 'human' }],
+  subtasks: [],
   done: [],
   habits: [
     { id: 'habit-gym', name: 'Gym', per_week: 4, task_id: null, position: 0, actor: 'human', days: [] },
@@ -53,6 +54,7 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
       tasks: { do: 'add-task', task: made },
       habits: { do: 'add-habit', habit: made },
       sessions: { do: 'start-session', session: made },
+      subtasks: { do: 'add-subtask', subtask: made },
       'task-notes': { do: 'add-note', note: made },
       quotes: { do: 'add-quote', quote: made },
       notes: { do: 'add-page', page: made },
@@ -63,6 +65,10 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
     const { text } = JSON.parse(String(body)) as { text: string }
     const at = new Date().toISOString()
     street = apply(street, kind === 'notes' ? { do: 'edit-page', id, text } : { do: 'edit-meal', id, text, at })
+  } else if (kind === 'subtasks' && method === 'PATCH') {
+    const change = JSON.parse(String(body)) as { name?: string; done_on?: string | null }
+    if (change.name) street = apply(street, { do: 'edit-subtask', id, name: change.name })
+    if (change.done_on !== undefined) street = apply(street, { do: 'tick-subtask', id, day: change.done_on })
   } else if (path.startsWith('/sessions/') && method === 'PATCH') {
     street = apply(street, { do: 'edit-session', id, change: JSON.parse(String(body)) as SessionChange })
   }
@@ -395,6 +401,74 @@ test('a session started by mistake can be discarded, and that undone', async () 
   expect(await button('Stop and save')).toBeTruthy()
 })
 
+const STEPS = ['Chapter 5', 'Chapter 6'].map((name, n) => ({
+  id: `step-${n + 5}`,
+  task_id: 'task-read',
+  name,
+  done_on: null,
+  actor: 'human',
+}))
+
+/** Repeating, so it is on tomorrow's list as well. */
+const readToday = async () =>
+  within(await screen.findByRole('region', { name: 'Tasks today' })).getByRole('button', { name: 'Open Read 30 pages' })
+
+test('a task is split into steps, one on each line, and they are ticked one by one', async () => {
+  await start()
+  fireEvent.click(await readToday())
+  fireEvent.click(screen.getByRole('tab', { name: /^Subtasks/ }))
+  fireEvent.click(await button(/^New subtasks\. Hold/))
+  const sheet = within(screen.getByRole('dialog', { name: 'New subtasks' }))
+  type(sheet.getByLabelText('Subtasks'), 'Chapter 5\n\n  Chapter 6 \n')
+  fireEvent.click(sheet.getByRole('button', { name: 'Add 2 subtasks' }))
+  fireEvent.click(await button('Mark Chapter 5 done'))
+  expect((await button('Open Chapter 5')).textContent).toBe('Chapter 5Done today')
+  await waitFor(() => expect(street.subtasks).toMatchObject([{ done_on: WEDNESDAY }, { name: 'Chapter 6', done_on: null }]))
+  fireEvent.click(await button(/^Back to/))
+  expect((await readToday()).textContent).toMatch(/1 of 2 subtasks$/)
+})
+
+test("a session started on a step's page is for that step, and can be moved", async () => {
+  street = { ...LIVED_IN, subtasks: STEPS }
+  await start()
+  fireEvent.click(await readToday()) // with steps, they come first
+  fireEvent.click(await button('Open Chapter 5'))
+  fireEvent.click(await button(/^New session\. Hold/))
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ task_id: 'task-read', subtask_id: 'step-5' }))
+  const picker = await screen.findByLabelText<HTMLSelectElement>('For')
+  expect(picker.selectedOptions[0]?.text).toBe('Chapter 5')
+  fireEvent.click(await button('Stop and save'))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Chapter 5' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Sessions 1' })).toBeTruthy()
+  // On the task it says which step it was for; there it is moved to the other one.
+  fireEvent.click(await button('Back to Read 30 pages'))
+  fireEvent.click(screen.getByRole('tab', { name: /^Sessions/ }))
+  fireEvent.click(await button(/Chapter 5/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Session' }))
+  type(sheet.getByLabelText('For'), 'step-6')
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  expect(await button(/Chapter 6/)).toBeTruthy()
+  await waitFor(() => expect(wrote.at(-1)).toMatchObject({ method: 'PATCH', body: { subtask_id: 'step-6' } }))
+})
+
+test('a note is written for a step; without steps there is nothing to pick', async () => {
+  street = { ...LIVED_IN, subtasks: STEPS }
+  history.replaceState(null, '', '/task/task-read/notes/step-6')
+  await start()
+  fireEvent.click(await button(/^New note\. Hold/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
+  type(sheet.getByLabelText('Note'), 'Library copy')
+  fireEvent.click(sheet.getByRole('button', { name: 'Add note' }))
+  expect(await button(/^Library copy/)).toBeTruthy()
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ text: 'Library copy', subtask_id: 'step-6' }))
+  cleanup()
+  street = LIVED_IN
+  history.replaceState(null, '', '/task/task-read/notes')
+  await start()
+  fireEvent.click(await button(/^New note\. Hold/))
+  expect(within(screen.getByRole('dialog', { name: 'Note' })).queryByLabelText('For')).toBeNull()
+})
+
 test('finishing a task stops its timer, from the habit it counts for too', async () => {
   for (const tick of ['Mark Read 30 pages done', 'Tick Reading for today']) {
     street = { ...LIVED_IN, sessions: [session('running', '2026-12-23T12:10:00Z', null)] }
@@ -506,7 +580,7 @@ async function openReading() {
 }
 
 function session(id: string, started_at: string, ended_at: string | null) {
-  return { id, task_id: 'task-read', day: WEDNESDAY, started_at, ended_at, note: '', actor: 'human' }
+  return { id, task_id: 'task-read', subtask_id: null, day: WEDNESDAY, started_at, ended_at, note: '', actor: 'human' }
 }
 
 const BY_NOESIS: Street = {

@@ -1,15 +1,16 @@
 import { buzz, store } from './app'
 import type { Day } from './street/days'
-import { tickInQueue } from './street/marks'
-import type { Habit, Session, Street, Task } from './street/ops'
+import { subtaskTick, tickInQueue } from './street/marks'
+import type { Habit, Session, Street, Subtask, Task } from './street/ops'
 import { runningSession, stamp } from './street/sessions'
 import type { View } from './street/store'
 
 /** Starting one timer stops any other; street/ops.ts and the server see to that. */
-export function startTimer(task: Task, today: Day) {
+export function startTimer(task: Task, today: Day, subtask?: Subtask) {
   buzz('medium')
-  const session = { id: crypto.randomUUID(), task_id: task.id, day: today, started_at: stamp(new Date()) }
-  void store.change({ do: 'start-session', session }, task.subject)
+  const of = { task_id: task.id, subtask_id: subtask?.id ?? null }
+  const session = { id: crypto.randomUUID(), ...of, day: today, started_at: stamp(new Date()) }
+  void store.change({ do: 'start-session', session }, subtask?.name ?? task.subject)
 }
 
 export function stopTimer(session: Session, about: string) {
@@ -33,6 +34,17 @@ export function tickTask({ street, queue }: View, task: Task, done: boolean, tod
   if (unsent?.refused !== undefined) return void store.retry(unsent.key)
   if (!done) stopIfRunning(street, task.id, task.subject)
   void store.change({ do: 'tick-task', id: task.id, day: today, on: !done }, task.subject)
+}
+
+/** The same for a step of a task. It stays ticked, whichever day it is. */
+export function tickSubtask({ street, queue }: View, subtask: Subtask, today: Day) {
+  buzz()
+  const unsent = subtaskTick(queue, subtask.id)
+  if (unsent?.refused !== undefined) return void store.retry(unsent.key)
+  const done = subtask.done_on === null
+  const running = runningSession(street)
+  if (done && running?.subtask_id === subtask.id) stopTimer(running, subtask.name)
+  void store.change({ do: 'tick-subtask', id: subtask.id, day: done ? today : null }, subtask.name)
 }
 
 /** The same for a habit. */

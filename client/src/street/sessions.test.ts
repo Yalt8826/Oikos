@@ -1,13 +1,14 @@
 import { expect, test } from 'vitest'
 import { apply, EMPTY, type Op, type Street } from './ops'
 import { digits, runningSession, secondsOf, sessionsOf, spell, stamp, totalOf, writtenOn } from './sessions'
+import { subtasksLine } from './subtasks'
 
 const DAY = '2026-12-23'
 const at = (time: string) => `${DAY}T${time}:00Z`
 const task = (id: string) => ({ id, subject: id, due: DAY, repeat_days: '0123456', actor: 'human' })
-const start = (id: string, time: string, task_id = 'read'): Op => ({
+const start = (id: string, time: string, task_id = 'read', subtask_id: string | null = null): Op => ({
   do: 'start-session',
-  session: { id, task_id, day: DAY, started_at: at(time) },
+  session: { id, task_id, subtask_id, day: DAY, started_at: at(time) },
 })
 const stop = (id: string, time: string, note = ''): Op => ({
   do: 'edit-session',
@@ -49,7 +50,7 @@ test('notes and session notes are one list, newest first; empty ones are left ou
   const street = after(
     start('a', '09:00'),
     stop('a', '09:45', 'Half of it'),
-    { do: 'add-note', note: { id: 'n', task_id: 'read', text: 'Library copy', written_at: at('10:00') } },
+    { do: 'add-note', note: { id: 'n', task_id: 'read', subtask_id: null, text: 'Library copy', written_at: at('10:00') } },
     start('b', '11:00'),
   )
   expect(writtenOn(street, 'read').map(({ text }) => text)).toEqual(['Library copy', 'Half of it'])
@@ -71,4 +72,27 @@ test.each([
 
 test('moments are written the way the server writes them', () => {
   expect(stamp(new Date('2026-12-23T16:40:07.512+05:30'))).toBe('2026-12-23T11:10:07Z')
+})
+
+test('a step has its own sessions and notes; deleted, it leaves them with the task', () => {
+  const note = { id: 'n', task_id: 'read', subtask_id: null, text: 'Library copy', written_at: at('10:00') }
+  const street = after(
+    { do: 'add-subtask', subtask: { id: 'ch5', task_id: 'read', name: 'Chapter 5' } },
+    { do: 'add-subtask', subtask: { id: 'ch6', task_id: 'read', name: 'Chapter 6' } },
+    start('a', '09:00', 'read', 'ch5'),
+    stop('a', '09:45', 'Half of it'),
+    start('b', '11:00'),
+    { do: 'add-note', note },
+    { do: 'tick-subtask', id: 'ch6', day: DAY },
+  )
+  const texts = (from: Street, step?: string) => writtenOn(from, 'read', step).map(({ text }) => text)
+  expect(sessionsOf(street, 'read', 'ch5').map(({ id }) => id)).toEqual(['a'])
+  expect(texts(street, 'ch5')).toEqual(['Half of it'])
+  const linked = apply(street, { do: 'edit-note', id: 'n', text: 'Library copy', subtask_id: 'ch5' })
+  expect(texts(linked, 'ch5')).toEqual(['Library copy', 'Half of it'])
+  expect(texts(apply(linked, { do: 'edit-note', id: 'n', text: 'Mine' }), 'ch5')).toEqual(['Mine', 'Half of it'])
+  expect(subtasksLine(linked, 'read')).toBe('1 of 2 subtasks')
+  const without = apply(linked, { do: 'delete-subtask', id: 'ch5' })
+  expect(sessionsOf(without, 'read')).toHaveLength(2)
+  expect(subtasksLine(without, 'read')).toBe('1 of 1 subtask')
 })
