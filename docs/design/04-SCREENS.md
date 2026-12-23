@@ -62,15 +62,20 @@ long-press), search (v1.1).
 with the keyboard up; three words are enough; a photo is one more tap. Pending meals are unmistakable
 (a dashed "Estimating"), totals never count them.
 **When Hygeia does not answer:** after 2 hours the entry says so and offers "Ask again" and "Type
-it in" (kcal and protein). If the photo test in Phase 4 passes, the action button opens the camera.
-**Structure:** header → kcal, protein, how many are estimating → meals, newest first (time, kcal,
-protein, or "Estimating") → action button.
+it in" (kcal, protein, carbs). If the photo test in Phase 4 passes, the action button opens the camera.
+**Structure:** header → Today | Previous days.
+- **Today:** kcal, protein, carbs, how many are estimating → meals, newest first (time, kcal, protein, or
+  "Estimating").
+- **Previous days:** a table, newest first, with a day's kcal, protein and carbs in each line. A day whose
+  numbers are not complete says so ("1 not counted"), and that meal is above the table with "Ask again" and
+  "Type it in". A dash: nothing is known. The first 30, then "Show all".
+Logging a meal always leads back to Today.
 **Correcting:** a tap on a meal opens its words and numbers. Numbers typed in stay and no agent
 overwrites them; other words ask for another estimate.
 **An agent's estimate is not announced** on Today like its other changes: it was waited for. It is
 still listed on Agents, with Undo.
-**Not on this screen:** recipe features, history beyond today (v1.1 scroll-back), carbs and fat
-(the sheet of a meal says them), weight logging.
+**Not on this screen:** recipe features, the single meals of a day that is over, fat (the
+sheet of a meal says it), weight logging.
 
 ### 6. Habits
 **Purpose:** tick habits; watch the squares fill.

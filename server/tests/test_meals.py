@@ -154,6 +154,24 @@ def test_the_app_keeps_two_weeks_and_whatever_still_waits(http: TestClient) -> N
     assert [meal["id"] for meal in state(http)["meals"]] == ["meal-dinner"]
 
 
+def test_older_days_are_added_up(http: TestClient) -> None:
+    log(http)
+    log(http, "meal-dinner", "Rajma rice")
+    log(http, "meal-snack", "Curd")
+    log(http, "meal-gone", "Logged twice")
+    http.delete("/api/meals/meal-gone")
+    count(http, 600, protein=20, carbs=90)
+    count(http, 700, "meal-dinner", protein=25)
+    log(http, "meal-early", "Tea", day="2026-12-20")
+    set_clock(http, 2027, 1, 6, 12, 0)
+    newest, oldest = {"day": WEDNESDAY}, {"day": "2026-12-20"}
+    unknown = {"kcal": None, "protein": None, "carbs": None}
+    assert state(http)["food_days"] == [oldest | {"meals": 1, "waiting": 1} | unknown]
+    set_clock(http, 2027, 1, 7, 12, 0)
+    sums = {"meals": 3, "waiting": 1, "kcal": 1300, "protein": 45, "carbs": 90}
+    assert state(http)["food_days"][0] == newest | sums
+
+
 def test_deleting_and_undoing(http: TestClient, tmp_path: Path) -> None:
     log(http, photo=base64.b64encode(JPEG).decode())
     http.delete("/api/meals/meal-lunch")

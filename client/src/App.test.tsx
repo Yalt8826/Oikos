@@ -17,6 +17,7 @@ const LIVED_IN: Street = {
   notes: [],
   notebook: [],
   meals: [],
+  food_days: [],
   quotes: [],
   changes: [],
 }
@@ -204,6 +205,7 @@ test('a meal is logged at once and never guessed at', async () => {
     'Curd and peanuts18:10Estimating',
     'Dal, rice and salad12:10930 kcal36 g protein',
   ])
+  expect(screen.getByText('140 g')).toBeTruthy()
   expect(screen.getByText('930')).toBeTruthy() // the total leaves out the one that waits
   await waitFor(() => expect(wrote).toMatchObject([{ method: 'POST', path: '/meals', body: { text: 'Curd and peanuts', day: WEDNESDAY } }]))
 })
@@ -219,6 +221,33 @@ test('a photo is of a meal: Capture goes on to the meal, with the words', async 
   expect(sheet.getByLabelText('Take a photo').getAttribute('capture')).toBe('environment')
 })
 
+test('previous days: one line each, and what never got its numbers', async () => {
+  const yesterday = { day: '2026-12-22', eaten_at: '2026-12-22T14:00:00Z', asked_at: '2026-12-22T14:00:00Z' }
+  street = {
+    ...LIVED_IN,
+    meals: [
+      MEAL,
+      { ...MEAL, ...yesterday, id: 'meal-1', kcal: 700 },
+      { ...MEAL, ...yesterday, id: 'meal-2', kcal: 650, carbs: null },
+      { ...MEAL, ...yesterday, ...UNCOUNTED, id: 'meal-3', text: 'Curd' },
+    ],
+    food_days: [{ day: '2026-12-08', meals: 3, waiting: 0, kcal: 1980, protein: 88, carbs: null }],
+  }
+  history.replaceState(null, '', '/food')
+  await start()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Previous days' }))
+  const rows = screen.getAllByRole('row').map((row) => [...row.children].map(({ textContent }) => textContent))
+  expect(rows).toEqual([
+    ['Day', 'kcal', 'protein', 'carbs'],
+    ['Yesterday1 not counted', '1,350', '72 g', '140 g'],
+    ['8 December', '1,980', '88 g', '–'],
+  ])
+  expect(screen.getAllByRole('listitem')[0]?.textContent).toMatch(/^CurdYesterday, 19:30No answer/)
+  // What is logged now belongs to today, so that is where it leads.
+  fireEvent.click(await button(/^Log a meal\. Hold/))
+  expect(screen.getByRole('tab', { name: 'Today', hidden: true }).getAttribute('aria-selected')).toBe('true')
+})
+
 test('nobody answered for two hours: ask again, or type it in', async () => {
   street = { ...LIVED_IN, meals: [{ ...MEAL, ...UNCOUNTED }] }
   history.replaceState(null, '', '/food')
@@ -231,9 +260,10 @@ test('nobody answered for two hours: ask again, or type it in', async () => {
   const sheet = within(screen.getByRole('dialog', { name: 'Meal' }))
   type(sheet.getByLabelText('kcal'), '9a00')
   type(sheet.getByLabelText('Protein, g'), '35')
+  type(sheet.getByLabelText('Carbs, g'), '120')
   fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('900 kcal')).toBeTruthy()
-  await waitFor(() => expect(wrote[1]).toMatchObject({ path: '/meals/meal-dal/count', body: { kcal: 900, protein: 35 } }))
+  await waitFor(() => expect(wrote[1]).toMatchObject({ path: '/meals/meal-dal/count', body: { kcal: 900, protein: 35, carbs: 120, fat: null } }))
 })
 
 test('other words are estimated anew, and the sheet says so', async () => {
@@ -242,7 +272,7 @@ test('other words are estimated anew, and the sheet says so', async () => {
   await start()
   fireEvent.click(await button('Open Dal, rice and salad'))
   const sheet = within(screen.getByRole('dialog', { name: 'Meal' }))
-  expect(sheet.getByText(/^Estimated by Hygeia, with 140 g carbs and 22 g fat\. 1 cup of dal/)).toBeTruthy()
+  expect(sheet.getByText(/^Estimated by Hygeia, with 22 g fat\. 1 cup of dal/)).toBeTruthy()
   type(sheet.getByLabelText('What you ate'), 'Dal and rice')
   expect(sheet.getByText('With other words it is estimated anew.')).toBeTruthy()
   fireEvent.click(sheet.getByRole('button', { name: 'Save' }))

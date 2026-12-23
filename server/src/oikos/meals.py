@@ -29,6 +29,18 @@ def meals(db: sqlite3.Connection, today: date) -> list[dict[str, Any]]:
     return [{**meal, "photo": bool(meal["photo"])} for meal in found]
 
 
+def past_days(db: sqlite3.Connection, today: date) -> list[Row]:
+    """What was eaten on each day before those that meals() has in full, the newest first. A sum is
+    null when nothing is known of it."""
+    return rows(
+        db,
+        """select day, count(*) as meals, sum(counted_by is null) as waiting, sum(kcal) as kcal,
+                  sum(protein) as protein, sum(carbs) as carbs
+           from meal where deleted_at is null and day < ? group by day order by day desc""",
+        ((today - RECENT).isoformat(),),
+    )
+
+
 def add_meal(w: Writer, values: Row, photo: str | None, photos: Path) -> Row:
     existing = w.get("meal", values["id"])
     if existing:

@@ -4,6 +4,7 @@ import { Elapsed } from '../parts/Elapsed'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import '../parts/Log.css'
+import { Tabs } from '../parts/Tabs'
 import { TickBox } from '../parts/TickBox'
 import { dayOf, type Day } from '../street/days'
 import { markOf, tickInQueue, waiting } from '../street/marks'
@@ -44,7 +45,6 @@ export function TaskPage({ view, task, today, tab, onTab, onBack, backTo, onEdit
   const { street, lostSince, queue } = view
   const sessions = useMemo(() => sessionsOf(street, task.id), [street, task.id])
   const written = useMemo(() => writtenOn(street, task.id), [street, task.id])
-  const counts = { sessions: sessions.length, notes: written.length }
 
   return (
     <main className="screen task-page of-tasks">
@@ -62,30 +62,21 @@ export function TaskPage({ view, task, today, tab, onTab, onBack, backTo, onEdit
       />
       <DoneLine view={view} task={task} today={today} />
 
-      <div className="tabs" role="tablist" aria-label="Sessions or notes">
-        {(['sessions', 'notes'] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`tab-${name}`}
-            aria-controls="tab-panel"
-            aria-selected={name === tab}
-            onClick={() => onTab(name)}
-          >
-            {name === 'sessions' ? 'Sessions' : 'Notes'}
-            {counts[name] > 0 && <small>{counts[name]}</small>}
-          </button>
-        ))}
-      </div>
-
-      <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
+      <Tabs
+        label="Sessions or notes"
+        tabs={[
+          { name: 'sessions', title: 'Sessions', count: sessions.length },
+          { name: 'notes', title: 'Notes', count: written.length },
+        ]}
+        chosen={tab}
+        onChoose={onTab}
+      >
         {tab === 'sessions' ? (
           <Sessions sessions={sessions} today={today} busyWith={busyWith(view, task)} onOpen={onSession} />
         ) : (
           <Notes written={written} today={today} onNote={onNote} onSession={onSession} />
         )}
-      </div>
+      </Tabs>
     </main>
   )
 }

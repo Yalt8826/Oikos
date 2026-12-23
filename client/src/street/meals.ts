@@ -1,5 +1,5 @@
 import type { Day } from './days'
-import type { Meal, Street } from './ops'
+import type { FoodDay, Meal, Street } from './ops'
 
 /** An agent that has not answered by then is taken to be down. */
 const LATE_MS = 2 * 3600_000
@@ -10,9 +10,28 @@ export const mealsOf = (street: Street, day: Day) =>
 
 /** What is known so far. Meals that still wait are counted, never guessed. */
 export function totals(meals: readonly Meal[]) {
-  const sum = (of: 'kcal' | 'protein') => meals.reduce((all, meal) => all + (meal[of] ?? 0), 0)
-  return { kcal: sum('kcal'), protein: sum('protein'), waiting: meals.filter((meal) => meal.kcal === null).length }
+  const sum = (of: 'kcal' | 'protein' | 'carbs') => {
+    const known = meals.flatMap((meal) => meal[of] ?? [])
+    return known.length > 0 ? known.reduce((all, n) => all + n, 0) : null
+  }
+  const waiting = meals.filter((meal) => meal.kcal === null).length
+  return { kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), waiting }
 }
+
+/** Every day before today on which something was logged, the newest first. */
+export function pastDays(street: Street, today: Day): FoodDay[] {
+  const older = new Set(street.food_days.map(({ day }) => day))
+  const recent = new Set(street.meals.map(({ day }) => day).filter((day) => day < today && !older.has(day)))
+  const added = [...recent].map((day) => {
+    const meals = mealsOf(street, day)
+    return { day, meals: meals.length, ...totals(meals) }
+  })
+  return [...added, ...street.food_days].sort((a, b) => b.day.localeCompare(a.day))
+}
+
+/** Meals of earlier days that never got their numbers, the newest first. */
+export const leftOver = (street: Street, today: Day) =>
+  street.meals.filter((meal) => meal.day < today && meal.kcal === null).sort((a, b) => b.eaten_at.localeCompare(a.eaten_at))
 
 export function stateOf(meal: Meal, now: number): 'counted' | 'waiting' | 'late' {
   if (meal.kcal !== null) return 'counted'
@@ -24,7 +43,7 @@ export const justAsked = (meal: Meal, now: number) => now - Date.parse(meal.aske
 
 const grouped = new Intl.NumberFormat('en-US')
 /** '1,650' */
-export const figure = (n: number) => grouped.format(n)
+export const figure = (n: number | null) => grouped.format(n ?? 0)
 
 /** '1,650 kcal, 96 g protein', 'Nothing logged today' */
 export function mealsLine(meals: readonly Meal[]): string {

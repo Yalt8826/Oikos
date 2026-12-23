@@ -53,6 +53,15 @@ export type Meal = {
   asked_at: string
   actor: string
 }
+/** What was eaten on one day. A sum is null when nothing is known of it. */
+export type FoodDay = {
+  day: Day
+  meals: number
+  waiting: number
+  kcal: number | null
+  protein: number | null
+  carbs: number | null
+}
 export type Quote = {
   id: string
   text: string
@@ -86,7 +95,10 @@ export type Street = {
   notes: readonly Note[]
   /** Those that belong to no task, the oldest first. */
   notebook: readonly Page[]
+  /** Of the last two weeks, and any older one that still waits. */
   meals: readonly Meal[]
+  /** The days before those, added up by the server. The newest first. */
+  food_days: readonly FoodDay[]
   quotes: readonly Quote[]
   /** What agents did, the newest first. */
   changes: readonly Change[]
@@ -135,6 +147,7 @@ export const EMPTY: Street = {
   notes: [],
   notebook: [],
   meals: [],
+  food_days: [],
   quotes: [],
   changes: [],
 }

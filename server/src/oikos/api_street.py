@@ -96,7 +96,12 @@ Write = Annotated[Writer, Depends(writer, scope="function")]
 def state(request: Request, db: Db, actor: Actor, today: Today, now: Now) -> dict[str, Any]:
     zone = request.app.state.settings.zone
     by_agents = history.changes(db, now, zone, agents_only=True)
-    return {**street.everything(db, today), "meals": meals.meals(db, today), "changes": by_agents}
+    return {
+        **street.everything(db, today),
+        "meals": meals.meals(db, today),
+        "food_days": meals.past_days(db, today),
+        "changes": by_agents,
+    }
 
 
 @router.post("/tasks")

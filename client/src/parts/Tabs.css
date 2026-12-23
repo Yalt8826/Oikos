@@ -1,0 +1,25 @@
+/* Two lists on one page, one of them shown. */
+.tabs {
+  display: flex;
+  margin: 4px var(--gutter) 0;
+  border-bottom: 1px solid var(--edge);
+}
+.tabs button {
+  flex: 1;
+  min-height: 48px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  background: none;
+  color: var(--text-quiet);
+  font: 600 16px var(--body);
+}
+.tabs button[aria-selected='true'] {
+  border-color: var(--own);
+  color: var(--text);
+}
+.tabs small {
+  margin-left: 8px;
+  font: 400 13px var(--figures);
+  color: var(--text-quiet);
+}

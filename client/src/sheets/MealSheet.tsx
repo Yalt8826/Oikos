@@ -93,12 +93,17 @@ type Props = { meal: Meal; queue: readonly Queued[]; onClose: () => void; onDele
 
 /** The words and the numbers. Typing numbers in ends the waiting; other words start it again. */
 export function MealSheet({ meal, queue, onClose, onDelete }: Props) {
-  const was = { kcal: meal.kcal?.toString() ?? '', protein: meal.protein?.toString() ?? '' }
+  const was = {
+    kcal: meal.kcal?.toString() ?? '',
+    protein: meal.protein?.toString() ?? '',
+    carbs: meal.carbs?.toString() ?? '',
+  }
   const [text, setText] = useState(meal.text)
   const [kcal, setKcal] = useState(was.kcal)
   const [protein, setProtein] = useState(was.protein)
-  const ready = text.trim() !== '' && (kcal !== '' || protein === '')
-  const typed = kcal !== was.kcal || protein !== was.protein
+  const [carbs, setCarbs] = useState(was.carbs)
+  const typed = kcal !== was.kcal || protein !== was.protein || carbs !== was.carbs
+  const ready = text.trim() !== '' && (kcal !== '' || !typed)
   const recount = text.trim() !== meal.text && !typed && meal.counted_by !== 'human'
   const by = meal.counted_by ? agentName(meal.counted_by) : ''
 
@@ -107,8 +112,8 @@ export function MealSheet({ meal, queue, onClose, onDelete }: Props) {
     if (text.trim() !== meal.text) {
       void store.change({ do: 'edit-meal', id: meal.id, text: text.trim(), at: stamp(new Date()) }, about)
     }
-    if (typed && kcal !== '') {
-      const count = { kcal: Number(kcal), protein: protein === '' ? null : Number(protein), carbs: meal.carbs, fat: meal.fat }
+    if (typed) {
+      const count = { kcal: Number(kcal), protein: gramsOf(protein), carbs: gramsOf(carbs), fat: meal.fat }
       void store.change({ do: 'count-meal', id: meal.id, count }, about)
     }
     onClose()
@@ -125,17 +130,18 @@ export function MealSheet({ meal, queue, onClose, onDelete }: Props) {
       <Writing label="What you ate" value={text} onChange={setText} maxLength={1000} />
       {meal.photo && <Photo id={meal.id} queue={queue} />}
       <div className="numbers">
-        <Field label="kcal" value={kcal} onChange={(v) => setKcal(digitsOf(v, 5))} inputMode="numeric" placeholder="Estimating" autoComplete="off" />
+        <Field label="kcal" value={kcal} onChange={(v) => setKcal(digitsOf(v, 5))} inputMode="numeric" autoComplete="off" />
         <Field label="Protein, g" value={protein} onChange={(v) => setProtein(digitsOf(v, 4))} inputMode="numeric" autoComplete="off" />
+        <Field label="Carbs, g" value={carbs} onChange={(v) => setCarbs(digitsOf(v, 4))} inputMode="numeric" autoComplete="off" />
       </div>
       {by && !typed && !recount && (
         <p className="hint">
           Estimated by {by}
-          {meal.carbs !== null && meal.fat !== null && `, with ${meal.carbs} g carbs and ${meal.fat} g fat`}.
-          {meal.basis && ` ${meal.basis}`}
+          {meal.fat !== null && `, with ${meal.fat} g fat`}.{meal.basis && ` ${meal.basis}`}
         </p>
       )}
-      {recount && <p className="hint">With other words it is estimated anew.</p>}
+      {meal.kcal === null && !typed && <p className="hint">Waits for an estimate. Numbers you type in end that.</p>}
+      {recount && meal.kcal !== null && <p className="hint">With other words it is estimated anew.</p>}
       <SheetActions
         quiet={
           <button type="button" onClick={onDelete}>
@@ -152,6 +158,7 @@ export function MealSheet({ meal, queue, onClose, onDelete }: Props) {
   )
 }
 
+const gramsOf = (value: string) => (value === '' ? null : Number(value))
 const digitsOf = (value: string, most: number) => value.replace(/\D/g, '').slice(0, most)
 
 function Photo({ id, queue }: { id: string; queue: readonly Queued[] }) {

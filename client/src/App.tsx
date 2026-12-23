@@ -116,6 +116,12 @@ function Street() {
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
+  /** A new meal is one of today's, so Food starts over there, whichever days it was showing. */
+  const [mealsBegun, setMealsBegun] = useState(0)
+  const logOne = () => {
+    setMealsBegun((n) => n + 1)
+    show({ sheet: 'new-meal' })
+  }
   const action = actionButton()
   function actionButton() {
     if (task && part === 'now') return null // the Stop bar is there instead
@@ -143,7 +149,7 @@ function Street() {
       return { of: 'tasks' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
     }
     if (place === 'food') {
-      return { of: 'food' as const, label: 'Log a meal', icon: 'food' as const, onTap: () => show({ sheet: 'new-meal' }) }
+      return { of: 'food' as const, label: 'Log a meal', icon: 'food' as const, onTap: logOne }
     }
     if (place === 'notes') {
       return { of: 'notes' as const, label: 'New note', icon: 'write' as const, onTap: () => show({ sheet: 'page' }) }
@@ -198,6 +204,7 @@ function Street() {
           />
         ) : place === 'food' ? (
           <Food
+            key={mealsBegun}
             view={view}
             today={today}
             onNew={() => show({ sheet: 'new-meal' })}
