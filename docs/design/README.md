@@ -42,5 +42,6 @@ in three small things that cost nothing to keep: the Greek key, the stamp, and t
 
 **Mockup to build from:** `mockups/almanac-black.html` (every phone screen, two sheets, Today on a
 PC). It is static, and its tasks, meals, notes and histories are sample data.
+**Phone widgets:** `mockups/widgets.html`, two or three versions of each and their states. Not chosen yet.
 Historical, do not take values from them: lit-windows, lit-windows-pc (v0.1), hearth, iron, ledger,
 almanac, almanac-prototype.
