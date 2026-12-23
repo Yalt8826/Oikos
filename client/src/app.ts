@@ -11,13 +11,15 @@ import { Store } from './street/store'
 
 /** In the phone app the screens come with the app, so the server's address has to be spelled out. */
 export const onPhone = Capacitor.isNativePlatform()
+/** The app on a PC, client/pc. Its window hands requests on to the server, so they stay on this address. */
+const inWindow = location.protocol === 'app:'
 export const SERVER = onPhone ? (import.meta.env.VITE_SERVER ?? 'https://oikos.yalt8826.com') : ''
 
 export const store = new Store({
   storage: deviceStorage(),
   ask: askServer(SERVER),
   askFile: askServerFile(SERVER),
-  keep: onPhone ? 'token' : 'cookie',
+  keep: onPhone || inWindow ? 'token' : 'cookie',
 })
 
 export function useView() {

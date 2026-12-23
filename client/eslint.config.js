@@ -9,4 +9,5 @@ export default defineConfig([
   tseslint.configs.strict,
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }] } },
   reactHooks.configs.flat.recommended,
+  { files: ['pc/*.js'], languageOptions: { globals: { Response: 'readonly', URL: 'readonly' } } },
 ])

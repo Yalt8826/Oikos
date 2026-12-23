@@ -17,7 +17,7 @@ long-lived servers run on **olympus**. The live copy does not run from the mount
   the API). Service worker owns the offline queue (capture, ticks, session start/stop).
 - **Phone (replaced by ADR-003):** Bubblewrap TWA (new signing keystore, ADR-002 and PLAN §Decided), `web+oikos` scheme,
   package `com.yalt8826.oikos`, first-party login session cookie.
-- **PC:** the same PWA, installable from Chrome/Edge (standalone window, taskbar icon);
+- **PC (replaced by ADR-004):** the same PWA, installable from Chrome/Edge (standalone window, taskbar icon);
   wide layouts from 1024px, a centered phone column below that (04 §Desktop). No Electron/Tauri.
 - **Transport:** cloudflared ingress `oikos.yalt8826.com` → caddy dispatch → uvicorn
   (loopback only). TLS via Cloudflare.

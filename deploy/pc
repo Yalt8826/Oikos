@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Installs the OIKOS app on this PC, or updates it. No sudo, and nothing outside your home folder:
+#
+#   ~/.local/share/oikos-pc/app/       the app, with the screens inside
+#   ~/.local/share/oikos-pc/profile/   its login and its copy of the data, which an update leaves alone
+#   ~/.local/share/applications/       its entry in the launcher, and its icon under icons/
+#
+#   deploy/pc             build from the working folder and install
+#   deploy/pc --remove    take the app away; asks before it deletes the profile
+#
+# It runs on the Electron that pacman installs and keeps up to date.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+home=$data/oikos-pc
+entry=$data/applications/oikos.desktop
+icon=$data/icons/hicolor/scalable/apps/oikos.svg
+big_icon=$data/icons/hicolor/512x512/apps/oikos.png
+
+case ${1:-} in
+--remove)
+    rm -rf "$home/app" "$entry" "$icon" "$big_icon"
+    echo "The app is gone."
+    if [ -d "$home/profile" ]; then
+        read -rp "Also delete its login and anything it has not sent yet? Type yes: " answer
+        if [ "$answer" = yes ]; then rm -rf "$home/profile"; fi
+    fi
+    exit
+    ;;
+'') ;;
+*) sed -n '2,13p' "$0" >&2; exit 2 ;;
+esac
+
+(cd client && pnpm install --frozen-lockfile --silent && pnpm build) >/dev/null
+
+mkdir -p "$home" "$(dirname "$entry")" "$(dirname "$icon")" "$(dirname "$big_icon")"
+chmod 700 "$home"
+rm -rf "$home/app.new" "$home/app.old"
+mkdir "$home/app.new"
+cp client/pc/{main.js,screens.js,package.json,oikos} "$home/app.new/"
+cp -r client/dist "$home/app.new/screens"
+chmod +x "$home/app.new/oikos"
+# Swapped in whole, so an app that is open never sees half of an update.
+if [ -d "$home/app" ]; then mv "$home/app" "$home/app.old"; fi
+mv "$home/app.new" "$home/app"
+rm -rf "$home/app.old"
+
+cp client/public/icons/icon.svg "$icon"
+cp client/public/icons/icon-512.png "$big_icon"
+sed "s#@APP@#$home/app#" client/pc/oikos.desktop >"$entry"
+update-desktop-database "$data/applications" 2>/dev/null || true
+echo "Installed $(git describe --tags --always --dirty). If OIKOS is open, close and open it to get the new version."

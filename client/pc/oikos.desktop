@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OIKOS
+Comment=Today's tasks, habits, food and notes
+Exec=@APP@/oikos
+Icon=oikos
+Terminal=false
+Categories=Office;
+StartupWMClass=oikos

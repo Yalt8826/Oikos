@@ -1,0 +1,28 @@
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test } from 'vitest'
+import { screenAt } from './screens.js'
+
+const folder = mkdtempSync(join(tmpdir(), 'oikos-'))
+const root = join(folder, 'screens')
+mkdirSync(join(root, 'assets'), { recursive: true })
+writeFileSync(join(root, 'index.html'), 'the page')
+writeFileSync(join(root, 'assets', 'a.js'), 'code')
+writeFileSync(join(folder, 'secret.js'), 'not for the page')
+
+const textAt = async (path) => (await screenAt(root, path))?.body.toString()
+
+test("the page's own addresses all get the page, files get themselves", async () => {
+  expect(await textAt('/')).toBe('the page')
+  expect(await textAt('/task/task-1/sessions')).toBe('the page')
+  expect(await textAt('/assets/a.js')).toBe('code')
+  expect((await screenAt(root, '/'))?.headers['Content-Security-Policy']).toContain("default-src 'self'")
+})
+
+test('nothing outside the screens is ever handed out', async () => {
+  expect(await textAt('/assets/gone.js')).toBeUndefined()
+  for (const path of ['/../secret.js', '/%2e%2e/secret.js', '/assets/..%2f..%2fsecret.js']) {
+    expect(await textAt(path)).toBeUndefined()
+  }
+})

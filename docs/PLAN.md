@@ -87,8 +87,8 @@ in ~2–3 weekends.
 - **Change history:** every write saves the previous version for 90 days, so it can be undone.
 - Phone: **a real Android app** (ADR-003), package `com.yalt8826.oikos`, with the screens inside it.
   It reaches the server at `oikos.yalt8826.com` through the Cloudflare tunnel, for data only.
-- PC: the same screens in the browser, from the same address and the same code, laid out
-  wide (design/04 §Desktop).
+- PC: **an app with its own window** (ADR-004), with the same screens inside it, laid out wide
+  (design/04 §Desktop). The same address also shows them in any browser.
 
 ## OUT of v1 (explicit)
 Weekly review · vault adapters · push notifications · agent console UI ·
@@ -152,7 +152,7 @@ The agents' command covers the same ground: `today`, `summary`, `tasks`, `add-ta
 
 ## Stack (ADR-001, accepted)
 **FastAPI + SQLite (WAL) + React (Vite/TS). The server gives a PC browser the built
-screens; the phone has them inside a Capacitor app (ADR-003).**
+screens; the phone has them inside a Capacitor app (ADR-003), the PC inside an Electron window (ADR-004).**
 - Same shape as v1's working parts; zero new paradigms; olympus-proven.
 - Alternatives rejected for v1: React Native (the Nov `mobile/` attempt stalled —
   iteration speed on the web wins; RN stays possible post-v1 via the same API),
@@ -264,12 +264,13 @@ typed in.
 1. Wide layouts for all six screens: `feat(client): PC layouts`
 2. Keyboard shortcuts, dropping a photo: `feat(client): PC input`
 3. Full pass on speed, contrast and reduced motion: `fix: v1 polish`
+4. An app with its own window, not only a page in the browser (ADR-004): `feat(pc): app`
 
 **Done when** everything the phone can do works with keyboard and mouse, and a tick here shows on
 the phone when it is next opened.
 **Where it is** (23 December 2026): begun while the photo test of Phase 4 collects meals, because Yashas asked
-for it. Steps 1–3 are built and tested in a browser at 1920×1080, 1360×768 and 1024×768, with keys and mouse.
-Left: using it for real, and a tick made on the PC seen on the phone.
+for it. Step 4 was added the same day, also at Yashas's wish. Steps 1–3 are built and tested in a browser at 1920×1080, 1360×768 and 1024×768, with keys and mouse;
+step 4 was tested as an installed app, with and without a connection. Left: using it for real, and a tick made on the PC seen on the phone.
 
 ### Phase 6 — Phone widgets (`v1.1`)
 Drawn in native Android code inside the same app (ADR-003), because a widget cannot show the app's

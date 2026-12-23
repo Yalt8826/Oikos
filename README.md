@@ -1,13 +1,13 @@
 # OIKOS
 
-A small, personal life app: today's tasks, notes, a food log and habits. An Android app and a PC
-browser use the same home server.
+A small, personal life app: today's tasks, notes, a food log and habits. An Android app, a PC
+app and any browser use the same home server.
 
 - What it does and the build order: [docs/PLAN.md](docs/PLAN.md)
 - How it looks: [docs/design/README.md](docs/design/README.md)
 - What is installed on olympus: [docs/HOSTING.md](docs/HOSTING.md)
 - Decisions: [stack](docs/adr/001-stack.md), [agents and hosting](docs/adr/002-agents-and-hosting.md),
-  [phone app](docs/adr/003-phone-app.md)
+  [phone app](docs/adr/003-phone-app.md), [PC app](docs/adr/004-pc-app.md)
 
 ## Work on it
 Needs [uv](https://docs.astral.sh/uv/), Node 24 or newer, and pnpm.
@@ -30,6 +30,15 @@ deploy/deploy v0.1      # a tag or commit; also how to go back
 
 Run on athena. It builds from git, runs every check, uploads to `~/oikos` on olympus, backs up the
 database and restarts the server. If the new version does not answer, it puts the old one back.
+
+## Install the PC app
+```sh
+deploy/pc               # build it and install it for this user, or update it
+deploy/pc --remove
+```
+
+It needs Electron from pacman (`electron43`). Like the phone app it has the screens inside it, so a change
+to `client/` reaches it only by running this again. `client/pc/` is the window.
 
 ## Build the Android app
 ```sh

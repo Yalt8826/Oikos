@@ -17,6 +17,7 @@ html {
 @media (min-width: 1024px) {
   html {
     scroll-padding-top: 112px;
+    scrollbar-color: var(--edge) transparent;
   }
 }
 

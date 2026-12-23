@@ -1,0 +1,9 @@
+#!/bin/sh
+# Starts the app with the newest Electron that pacman has installed.
+here=$(dirname "$(readlink -f "$0")")
+electron=$(ls /usr/bin/electron[0-9]* 2>/dev/null | sort -V | tail -1)
+if [ -z "$electron" ]; then
+    notify-send -u critical OIKOS "Electron is missing. Install it with: sudo pacman -S electron43"
+    exit 1
+fi
+exec "$electron" "$here" "$@"

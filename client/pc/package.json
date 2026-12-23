@@ -1,0 +1,8 @@
+{
+  "name": "oikos",
+  "productName": "OIKOS",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "desktopName": "oikos.desktop"
+}
