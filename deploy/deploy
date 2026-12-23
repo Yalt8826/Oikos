@@ -27,7 +27,8 @@ else
     echo "Uploading to $host"
     ssh "$host" "mkdir -p '$home/releases/$version'"
     rsync -a --delete --exclude .venv --exclude __pycache__ --exclude '.*_cache' --exclude tests \
-        --relative "$work/./server" "$work/./client/dist" "$work/./deploy" "$host:$home/releases/$version/"
+        --relative "$work/./server" "$work/./client/dist" "$work/./deploy" "$work/./agents" \
+        "$host:$home/releases/$version/"
     # Written last: it marks the upload as complete.
     echo "OIKOS_VERSION=$version" | ssh "$host" "cat > '$home/releases/$version/release.env'"
 fi

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Connects the Hermes agents to OIKOS. Run on athena, after deploy/deploy.
+#
+#   deploy/agents connect noesis    gives it the skill, and a new key on both machines
+#   deploy/agents update            the newest skill, for every agent that has it
+#   deploy/agents cut-off noesis    its key stops working at once
+#   deploy/agents list              the keys: when made, last used, revoked
+#
+# Hermes' own sync carries the skill from olympus to athena. Keys never travel that way.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+host=${OIKOS_DEPLOY_HOST:-olympus}
+release=oikos/current
+skill=skills/productivity/oikos
+
+agent() { [[ ${1:-} =~ ^[a-z]+$ ]] || { echo "Which agent? Like: noesis" >&2; exit 2; }; }
+# Only ever replaces the oikos folder itself.
+give_skill() {
+    ssh "$host" "test -d .hermes/profiles/$1 && mkdir -p .hermes/profiles/$1/$skill &&
+        rsync -a --delete $release/agents/oikos/ .hermes/profiles/$1/$skill/"
+    echo "$1 has the skill."
+}
+
+case "${1:-}" in
+    connect)
+        agent "${2:-}"
+        give_skill "$2"
+        key=$(ssh "$host" "$release/deploy/admin add-key $2" 2>/dev/null)
+        ssh "$host" "python3 $release/deploy/agent_env.py $2 http://127.0.0.1:8000" <<<"$key"
+        python3 deploy/agent_env.py "$2" https://oikos.yalt8826.com <<<"$key"
+        echo "$2 has its key, on $host and here. It is read when the agent next starts."
+        ;;
+    update)
+        for each in $(ssh "$host" "cd .hermes/profiles && ls -d */$skill 2>/dev/null | cut -d/ -f1"); do
+            give_skill "$each"
+        done
+        ;;
+    cut-off)
+        agent "${2:-}"
+        ssh "$host" "$release/deploy/admin revoke-key $2"
+        ssh "$host" "python3 $release/deploy/agent_env.py $2 --remove"
+        python3 deploy/agent_env.py "$2" --remove
+        ;;
+    list) ssh "$host" "$release/deploy/admin keys" ;;
+    *) sed -n '2,9s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac
