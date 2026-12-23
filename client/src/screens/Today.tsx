@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
-import { newFromAgents } from '../app'
+import { newFromAgents, useWide } from '../app'
 import { By } from '../parts/By'
+import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
@@ -37,11 +38,14 @@ type Props = {
   onNotes: () => void
   onNewQuote: () => void
   onAgents: () => void
+  onCapture: () => void
 }
 
+/** The day on one page. On a PC all of it is in view, so there it needs no tally. */
 export function Today(props: Props) {
   const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
-  const { onFood, onNewMeal, onNotes } = props
+  const { onFood, onNewMeal, onNotes, onCapture } = props
+  const wide = useWide()
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
   const tomorrow = useMemo(() => tasksTomorrow(street, today), [street, today])
@@ -56,22 +60,23 @@ export function Today(props: Props) {
   const onCard = ({ op, refusals = 0 }: Queued) => op.do === 'tick-habit' && refusals < 2
   const stuck = queue.filter((item) => item.refused !== undefined && !inRows.has(item.key) && !onCard(item))
   const { habits, notebook } = street
-  const newest = notebook.at(-1)
+  const newest = notebook.slice(wide ? -3 : -1).toReversed()
   const meals = mealsOf(street, today)
   const eaten = totals(meals)
   const tasksDone = tasks.filter(({ done }) => done).length
   const habitsDone = habits.filter(({ days }) => days.includes(today)).length
   const carried = tasks.filter(({ carriedFrom, done }) => carriedFrom && !done).length
 
-  return (
-    <main className="screen today">
-      <Header
-        of="home"
-        title={weekdayName(today)}
-        note={dateName(today)}
-        trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
-      />
-
+  const header = (
+    <Header
+      of="home"
+      title={weekdayName(today)}
+      note={dateName(today)}
+      trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
+    />
+  )
+  const quoteOfTheDay = (
+    <>
       {quote && (
         <figure className="quote">
           <blockquote>{quote.text}</blockquote>
@@ -83,7 +88,10 @@ export function Today(props: Props) {
           Add your first quote
         </button>
       )}
-
+    </>
+  )
+  const notices = (
+    <>
       <NewVersion />
       {stuck.length > 0 && (
         <ul className="card unsaved" aria-label="Didn't save">
@@ -100,7 +108,135 @@ export function Today(props: Props) {
       )}
 
       {news.length > 0 && <ToAgents changes={news} onOpen={onAgents} />}
+    </>
+  )
+  const tasksToDo = (
+    <Section of="tasks" icon="tasks" title="Tasks" note={carried ? `${carried} from before` : ''} label="Tasks today">
+      {tasks.length > 0 && (
+        <ul className="card">
+          {tasks.map((item) => {
+            const { task, done } = item
+            const spent = totalOf(timedToday.filter((s) => s.task_id === task.id), 0)
+            const line = joinLines(
+              todayLine(item, habits, today),
+              subtasksLine(street, task.id),
+              spent >= 60 ? `${capital(spell(spent))} today` : '',
+            )
+            return (
+              <TickableTask key={task.id} {...{ view, task, done, line }} day={today} onOpen={() => onTask(task)} />
+            )
+          })}
+        </ul>
+      )}
+      {tasks.length === 0 && loaded && <p className="card nothing">No tasks today. Tap + to write one.</p>}
+    </Section>
+  )
+  const habitCards = (
+    <Section
+      of="habits"
+      icon="habits"
+      title="Habits"
+      note={habits.length === 0 ? '' : habitsDone === habits.length ? 'All ticked' : `${habits.length - habitsDone} to go`}
+    >
+      {habits.length > 0 && (
+        <div className="card">
+          <HabitCards view={view} today={today} on={wide ? 'half-year' : 'three-weeks'} onOpen={onHabits} />
+        </div>
+      )}
+      {habits.length === 0 && loaded && (
+        <button type="button" className="dashed" onClick={onNewHabit}>
+          Add your first habit
+        </button>
+      )}
+    </Section>
+  )
+  const foodAndNotes = (
+    <>
+      {loaded && (
+        <Section of="food" icon="food" title="Food" note={eaten.waiting > 0 ? `${eaten.waiting} estimating` : ''}>
+          {meals.length > 0 ? (
+            <button type="button" className="newest-note" onClick={onFood}>
+              <span className="text">{meals.map(({ text }) => firstWords(text)).join(', ')}</span>
+              <span className="meta">{mealsLine(meals)}</span>
+            </button>
+          ) : (
+            <button type="button" className="dashed" onClick={onNewMeal}>
+              Log a meal
+            </button>
+          )}
+        </Section>
+      )}
 
+      {newest.length > 0 && (
+        <Section of="notes" icon="notes" title="Notes" note={notebook.length > 1 ? `The newest of ${notebook.length}` : ''}>
+          {newest.map((page) => (
+            <button key={page.id} type="button" className="newest-note" onClick={onNotes}>
+              <span className="text">{page.text}</span>
+              <span className="meta">
+                <By name={agentName(page.actor)} after={writtenLine(page, today)} />
+              </span>
+            </button>
+          ))}
+        </Section>
+      )}
+    </>
+  )
+  const comingUp = (
+    <>
+      <Section of="home" icon="today" title={weekdayName(addDays(today, 1))} note="Tomorrow" label="Tomorrow">
+        {tomorrow.length > 0 && (
+          <ul className="card">
+            {tomorrow.map((task) => (
+              <ComingRow
+                key={task.id}
+                subject={task.subject}
+                meta={taskLine(task, habits) || 'Once'}
+                by={agentName(task.actor)}
+                onOpen={() => onTask(task)}
+              />
+            ))}
+          </ul>
+        )}
+        <button type="button" className="dashed" onClick={onAddTomorrow}>
+          Add for tomorrow
+        </button>
+      </Section>
+
+      {later > 0 && (
+        <button type="button" className="more" onClick={onTasks}>
+          {later} more later. See all tasks
+        </button>
+      )}
+    </>
+  )
+
+  if (wide) {
+    return (
+      <main className="screen today">
+        {header}
+        <Columns>
+          <>
+            {notices}
+            {tasksToDo}
+            {comingUp}
+          </>
+          {habitCards}
+          <>
+            {quoteOfTheDay}
+            {foodAndNotes}
+            <button type="button" className="capture" onClick={onCapture}>
+              Capture anything
+            </button>
+          </>
+        </Columns>
+      </main>
+    )
+  }
+  return (
+    <main className="screen today">
+      {header}
+      {quoteOfTheDay}
+      {notices}
       {loaded && (
         <div className="tally">
           <button
@@ -127,95 +263,10 @@ export function Today(props: Props) {
           </button>
         </div>
       )}
-
-      <Section of="tasks" icon="tasks" title="Tasks" note={carried ? `${carried} from before` : ''} label="Tasks today">
-        {tasks.length > 0 && (
-          <ul className="card">
-            {tasks.map((item) => {
-              const { task, done } = item
-              const spent = totalOf(timedToday.filter((s) => s.task_id === task.id), 0)
-              const line = joinLines(
-                todayLine(item, habits, today),
-                subtasksLine(street, task.id),
-                spent >= 60 ? `${capital(spell(spent))} today` : '',
-              )
-              return (
-                <TickableTask key={task.id} {...{ view, task, done, line }} day={today} onOpen={() => onTask(task)} />
-              )
-            })}
-          </ul>
-        )}
-        {tasks.length === 0 && loaded && <p className="card nothing">No tasks today. Tap + to write one.</p>}
-      </Section>
-
-      <Section
-        of="habits"
-        icon="habits"
-        title="Habits"
-        note={habits.length === 0 ? '' : habitsDone === habits.length ? 'All ticked' : `${habits.length - habitsDone} to go`}
-      >
-        {habits.length > 0 && (
-          <div className="card">
-            <HabitCards view={view} today={today} on="today" onOpen={onHabits} />
-          </div>
-        )}
-        {habits.length === 0 && loaded && (
-          <button type="button" className="dashed" onClick={onNewHabit}>
-            Add your first habit
-          </button>
-        )}
-      </Section>
-
-      {loaded && (
-        <Section of="food" icon="food" title="Food" note={eaten.waiting > 0 ? `${eaten.waiting} estimating` : ''}>
-          {meals.length > 0 ? (
-            <button type="button" className="newest-note" onClick={onFood}>
-              <span className="text">{meals.map(({ text }) => firstWords(text)).join(', ')}</span>
-              <span className="meta">{mealsLine(meals)}</span>
-            </button>
-          ) : (
-            <button type="button" className="dashed" onClick={onNewMeal}>
-              Log a meal
-            </button>
-          )}
-        </Section>
-      )}
-
-      {newest && (
-        <Section of="notes" icon="notes" title="Notes" note={notebook.length > 1 ? `The newest of ${notebook.length}` : ''}>
-          <button type="button" className="newest-note" onClick={onNotes}>
-            <span className="text">{newest.text}</span>
-            <span className="meta">
-              <By name={agentName(newest.actor)} after={writtenLine(newest, today)} />
-            </span>
-          </button>
-        </Section>
-      )}
-
-      <Section of="home" icon="today" title={weekdayName(addDays(today, 1))} note="Tomorrow" label="Tomorrow">
-        {tomorrow.length > 0 && (
-          <ul className="card">
-            {tomorrow.map((task) => (
-              <ComingRow
-                key={task.id}
-                subject={task.subject}
-                meta={taskLine(task, habits) || 'Once'}
-                by={agentName(task.actor)}
-                onOpen={() => onTask(task)}
-              />
-            ))}
-          </ul>
-        )}
-        <button type="button" className="dashed" onClick={onAddTomorrow}>
-          Add for tomorrow
-        </button>
-      </Section>
-
-      {later > 0 && (
-        <button type="button" className="more" onClick={onTasks}>
-          {later} more later. See all tasks
-        </button>
-      )}
+      {tasksToDo}
+      {habitCards}
+      {foodAndNotes}
+      {comingUp}
     </main>
   )
 }

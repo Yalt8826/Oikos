@@ -85,3 +85,41 @@
   font: 400 13px/1 var(--figures);
   color: var(--text-quiet);
 }
+
+/* It stays in view itself, with the places, so it needs no thin bar. The space above the title may
+   scroll away unless it says that the connection is gone. */
+@media (min-width: 1024px) {
+  .top-bar {
+    display: none;
+  }
+  .header {
+    position: sticky;
+    top: -22px;
+    z-index: 1;
+    padding-top: 32px;
+    background: var(--ground);
+  }
+  .header:has(.trouble:not(:empty)) {
+    top: 0;
+  }
+  /* As high with a task's smaller title, so the places never move. */
+  .header .top {
+    justify-content: flex-start;
+    gap: 18px;
+    min-height: 62px;
+  }
+  .header .top:has(.back) {
+    align-items: center;
+  }
+  .header h1 {
+    font-size: 46px;
+  }
+  .header .note {
+    font-size: 15px;
+  }
+  .header .back + h1 {
+    flex: 0 1 auto;
+    padding-top: 0;
+    font-size: 34px;
+  }
+}

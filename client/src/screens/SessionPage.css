@@ -43,3 +43,18 @@
 .session-page .for {
   margin: 0 var(--gutter);
 }
+
+.timer-box {
+  padding: 0 16px 16px;
+  border: 1px solid var(--own);
+  border-radius: var(--round);
+}
+.timer-box + .card {
+  margin-top: 20px;
+}
+.timer-box .clock {
+  padding: 22px 0 6px;
+}
+.timer-box .clock strong {
+  font-size: 64px;
+}

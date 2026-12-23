@@ -133,23 +133,28 @@ words, by whom and when, Undo at the right. Undone ones stay, struck through, wi
 ## Desktop
 From 1024px the same screens, the same parts and the same words, laid out wide. No new content,
 no features the phone lacks. Between 600 and 1023px: the phone layout in a centered column.
+**What the phone puts behind tabs, a PC puts side by side.** Three columns from 1200px; below that the
+third goes under the first.
 
 | Screen | Wide layout |
 |---|---|
 | Login | the phone's, centered |
-| Today | three columns: tasks and tomorrow · habits, 26 weeks each · food, notes and capture. No tally: everything is in view |
+| Today | three columns: tasks and tomorrow · habits, 26 weeks each · the quote, food, the three newest notes and capture. No tally: everything is in view |
 | Agents | one column, as on the phone |
-| Tasks | to do on the left; repeating and finished on the right |
-| Task page | sessions on the left, notes on the right, no tabs; a running session takes the left side |
+| Settings | quotes on the left; agents and signing out on the right |
+| Tasks | to do and "Add a task" on the left; repeating and finished on the right |
+| Task page | three columns, no tabs: subtasks · sessions · notes, each with its own button. A running session stands above the ones before it, with its Discard and Stop |
+| A subtask's page | sessions on the left, notes on the right |
 | Notes | writing box and newest note on the left; older notes on the right |
-| Food | totals and Log a meal on the left (type or drop a photo); meals on the right |
-| Habits | two cards per row, a full year each |
+| Food | three columns: Log a meal · totals and the meals of today · previous days |
+| Habits | two cards per row, a full year each; one per row below 1200px |
 
 - **Places** are at the top right with icon and colour, then a quiet Settings; the current one is
-  underlined. This is the one difference in navigation from the phone, because holding a mouse
+  underlined, and on the page of a task it is Tasks. Title and places stay in view when the page scrolls. This is the one difference in navigation from the phone, because holding a mouse
   button is awkward.
-- **The action button** is there on Today and Habits and always means Capture. Notes and Food
-  have their box on the page already; the session page has the Stop bar.
+- **The action button** is there on Today, Tasks and Habits and always means Capture; holding it does
+  nothing. The other pages have their own box or buttons.
+- **Sheets** open as a window in the middle of the screen, 520px wide.
 - **Keys:** `N` capture · `1`–`6` places · `Space` new session, or stop · `Esc` close ·
   `Ctrl+Enter` save. Never while a text field has focus, except `Esc` and `Ctrl+Enter`.
 - Every target keeps its 44px; hover only brightens a frame, it never reveals anything.

@@ -93,8 +93,8 @@ export function Choices<T extends string | number | null>(props: ChoicesProps<T>
   )
 }
 
-/** The bottom of every sheet: a quiet button at the left, the main one filling the rest. */
-export function SheetActions({ quiet, main }: { quiet: ReactNode; main: ReactNode }) {
+/** The bottom of every sheet and form: a quiet button at the left, the main one filling the rest. */
+export function SheetActions({ quiet, main }: { quiet?: ReactNode; main: ReactNode }) {
   return (
     <div className="sheet-actions">
       {quiet}

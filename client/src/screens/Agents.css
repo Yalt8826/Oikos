@@ -73,7 +73,14 @@
   color: var(--text-quiet);
   transform: scaleX(-1);
 }
-.today > .to-agents {
+.today .to-agents {
   width: calc(100% - 2 * var(--gutter));
   margin: 14px var(--gutter) 0;
+}
+
+/* One column on a PC too, not so wide that Undo is far from what it undoes. */
+@media (min-width: 1024px) {
+  .agents > :is(.section, .nothing) {
+    max-width: 760px;
+  }
 }

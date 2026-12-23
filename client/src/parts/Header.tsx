@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { GreekKey, type Owner } from './GreekKey'
 import { Icon } from './Icon'
 import './Header.css'
@@ -17,9 +17,13 @@ type Props = {
   trouble?: string
 }
 
+/** What stands at the top right of every page: the places, where there is room for them. */
+export const TopRight = createContext<ReactNode>(null)
+
 /** The title over its band. Scrolled away, a thin bar keeps it in view. */
 export function Header({ of, title, note = '', action, onBack, backTo = 'Today', trouble = '' }: Props) {
   const top = useRef<HTMLDivElement>(null)
+  const topRight = useContext(TopRight)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export function Header({ of, title, note = '', action, onBack, backTo = 'Today',
           )}
           <h1>{title}</h1>
           {action ?? <span className="note">{note}</span>}
+          {topRight}
         </div>
         <GreekKey of={of} />
         <p className="trouble" role="status">

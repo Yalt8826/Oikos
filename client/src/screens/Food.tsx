@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { store } from '../app'
+import { store, useWide } from '../app'
 import { By } from '../parts/By'
+import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { Tabs } from '../parts/Tabs'
+import { MealForm } from '../sheets/MealSheet'
 import { dateName, type Day } from '../street/days'
 import { waiting } from '../street/marks'
 import { figure, leftOver, mealsOf, pastDays, stateOf, totals } from '../street/meals'
@@ -22,14 +24,41 @@ const FIRST_SHOWN = 30
 export function Food({ view, today, onNew, onMeal }: Props) {
   const { street, lostSince, queue, loaded } = view
   const [tab, setTab] = useState<'today' | 'past'>('today')
+  const [logged, setLogged] = useState(0)
+  const header = (
+    <Header
+      of="food"
+      title="Food"
+      note={dateName(today)}
+      trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
+    />
+  )
+  if (useWide()) {
+    return (
+      <main className="screen food-page of-food">
+        {header}
+        <Columns>
+          <Section of="food" icon="write" title="Log a meal">
+            <MealForm key={logged} today={today} onLogged={() => setLogged((n) => n + 1)} />
+          </Section>
+          <Section of="food" icon="food" title="Today">
+            {loaded && <TodaysMeals meals={mealsOf(street, today)} today={today} onMeal={onMeal} />}
+          </Section>
+          {loaded && (
+            <>
+              <LeftOver street={street} today={today} onMeal={onMeal} />
+              <Section of="food" icon="food" title="Previous days">
+                <PreviousDays street={street} today={today} />
+              </Section>
+            </>
+          )}
+        </Columns>
+      </main>
+    )
+  }
   return (
     <main className="screen food-page of-food">
-      <Header
-        of="food"
-        title="Food"
-        note={dateName(today)}
-        trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
-      />
+      {header}
       <Tabs
         label="Today or previous days"
         tabs={[
@@ -43,14 +72,23 @@ export function Food({ view, today, onNew, onMeal }: Props) {
           (tab === 'today' ? (
             <TodaysMeals meals={mealsOf(street, today)} today={today} onNew={onNew} onMeal={onMeal} />
           ) : (
-            <PreviousDays street={street} today={today} onMeal={onMeal} />
+            <>
+              <LeftOver street={street} today={today} onMeal={onMeal} />
+              <PreviousDays street={street} today={today} />
+            </>
           ))}
       </Tabs>
     </main>
   )
 }
 
-function TodaysMeals({ meals, today, onNew, onMeal }: { meals: Meal[] } & Omit<Props, 'view'>) {
+type TodaysProps = Pick<Props, 'today' | 'onMeal'> & {
+  meals: Meal[]
+  /** Left out on a PC, where the box for a new meal is on the page. */
+  onNew?: () => void
+}
+
+function TodaysMeals({ meals, today, onNew, onMeal }: TodaysProps) {
   const { kcal, protein, carbs, waiting: open } = totals(meals)
   return (
     <>
@@ -73,27 +111,34 @@ function TodaysMeals({ meals, today, onNew, onMeal }: { meals: Meal[] } & Omit<P
       {meals.length > 0 ? (
         <Meals meals={meals} today={today} onMeal={onMeal} />
       ) : (
-        <button type="button" className="dashed" onClick={onNew}>
-          Log the first meal of today
-        </button>
+        onNew && (
+          <button type="button" className="dashed" onClick={onNew}>
+            Log the first meal of today
+          </button>
+        )
       )}
     </>
   )
 }
 
-function PreviousDays({ street, today, onMeal }: { street: Street } & Pick<Props, 'today' | 'onMeal'>) {
+/** Meals of days that are over, with nothing to count yet. */
+function LeftOver({ street, today, onMeal }: { street: Street } & Pick<Props, 'today' | 'onMeal'>) {
+  const meals = leftOver(street, today)
+  if (meals.length === 0) return null
+  return (
+    <Section of="food" icon="food" title="Still without numbers">
+      <Meals meals={meals} today={today} onMeal={onMeal} />
+    </Section>
+  )
+}
+
+function PreviousDays({ street, today }: { street: Street; today: Day }) {
   const days = useMemo(() => pastDays(street, today), [street, today])
-  const open = leftOver(street, today)
   const [all, setAll] = useState(false)
   const shown = all ? days : days.slice(0, FIRST_SHOWN)
   if (days.length === 0) return <p className="card nothing">From tomorrow on, each day is added up here.</p>
   return (
     <>
-      {open.length > 0 && (
-        <Section of="food" icon="food" title="Still without numbers">
-          <Meals meals={open} today={today} onMeal={onMeal} />
-        </Section>
-      )}
       <div className="card">
         <table className="food-days">
           <thead>

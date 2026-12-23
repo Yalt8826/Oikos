@@ -7,14 +7,14 @@ const weeks: Weeks = [
 ]
 
 test('past days split into ticked and empty, without today or days to come', () => {
-  const { ticked, empty } = pastDays(GRIDS.habits, weeks, { week: 1, day: 2 })
+  const { ticked, empty } = pastDays(GRIDS['half-year'], weeks, { week: 1, day: 2 })
   expect(ticked.match(/M/g)).toHaveLength(3)
   expect(empty.match(/M/g)).toHaveLength(6)
   expect(ticked).toContain('M15.1 0h') // the second Monday: one column along, at the top
   expect(ticked).not.toContain('M15.1 25.2h') // today
 })
 
-test.each(['habits', 'today'] as const)('the last day of the %s grid ends at its edge', (name) => {
+test.each(['year', 'half-year', 'three-weeks'] as const)('the last day of the %s grid ends at its edge', (name) => {
   const { weeks: count, size, width, height, at } = GRIDS[name]
   const { x, y } = at(count - 1, 6)
   expect([x + size, y + size]).toEqual([expect.closeTo(width), expect.closeTo(height)])

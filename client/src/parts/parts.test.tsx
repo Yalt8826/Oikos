@@ -15,7 +15,7 @@ function habit(mark: Mark, onTick = vi.fn(), onOpen = vi.fn()) {
     <HabitCard
       name="Gym"
       status="2 of 4 this week"
-      grid={GRIDS.habits}
+      grid={GRIDS['half-year']}
       weeks={weeks}
       weekday={2}
       mark={mark}

@@ -88,7 +88,7 @@
   color: var(--text);
   font: 600 16px var(--body);
 }
-.sheet-actions button:first-child {
+.sheet-actions button:first-child:not([type='submit']) {
   min-width: 64px;
   padding: 0 18px 0 0;
   text-align: left;

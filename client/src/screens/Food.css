@@ -3,6 +3,10 @@
   margin: 16px var(--gutter) 0;
 }
 
+.food-page .section .tally + .card {
+  margin-top: 12px;
+}
+
 .food-days {
   width: 100%;
   border-collapse: collapse;

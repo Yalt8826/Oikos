@@ -32,3 +32,10 @@
   --saved: 240ms ease-in-out;
   --sheet-moves: 200ms ease-out;
 }
+
+/* A page is up to 1312px wide and its band runs from edge to edge. */
+@media (min-width: 1024px) {
+  :root {
+    --gutter: max(40px, (100% - 1312px) / 2);
+  }
+}

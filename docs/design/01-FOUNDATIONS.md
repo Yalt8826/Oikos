@@ -53,6 +53,7 @@ filled, empty is an `edge` outline. Days still to come are not drawn. Today has 
 | Habits | 26 | a column per week, Monday at the top | 9.4 | months |
 | Today | 3 | one line, a gap between weeks | 12.4 | `7 Dec`, `14 Dec`, `This week` |
 | PC, Habits | 52 | a column per week | 9.4 | months |
+| PC, Today | 26 | a column per week | 9.4 | months |
 
 ## Type
 | Role | Face | Size |
@@ -79,5 +80,5 @@ Nothing below 13px. All three are part of the app, so they work offline.
 ## Breakpoints
 - Under 600px: phone layout, full width
 - 600–1023px: phone layout in a centered 480px column
-- From 1024px: wide layouts (04 §Desktop), gutter 64px, titles 46px, content up to 1440px. Not built
-  yet: until then a PC shows the column too
+- From 1024px: wide layouts (04 §Desktop), gutter 40px or more, titles 46px, content up to 1312px with
+  the band from edge to edge. Between columns 36px

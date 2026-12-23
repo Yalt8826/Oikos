@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
+import { useWide } from '../app'
 import { By } from '../parts/By'
+import { Columns } from '../parts/Columns'
 import { Elapsed } from '../parts/Elapsed'
 import { Header } from '../parts/Header'
+import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
 import { Tabs } from '../parts/Tabs'
 import { TaskRow } from '../parts/TaskRow'
@@ -14,8 +17,9 @@ import type { View } from '../street/store'
 import { subtasksOf } from '../street/subtasks'
 import { allTasks, tasksLater, tasksToday } from '../street/views'
 import { tickSubtask, tickTask } from '../timer'
+import { TimerBox } from './SessionPage'
 import { agentName, doneOn, joinLines, laterLine, lostLine, taskLine, workedLine } from './words'
-import { Notes, Sessions } from './WorkLists'
+import { Notes, NotesColumn, Sessions, SessionsColumn } from './WorkLists'
 import './TaskPage.css'
 
 type Tab = 'subtasks' | 'sessions' | 'notes'
@@ -32,18 +36,27 @@ type Props = {
   onSubtask: (subtask: Subtask) => void
   onSession: (session: Session) => void
   onNote: (note: Note) => void
+  /** For a PC, where all lists are in view and each has its own button. */
+  onNewSession: () => void
+  onNewNote: () => void
+  onDiscard: (session: Session) => void
 }
 
-/** Its steps, every session and every note. The action button adds to the list that is shown. */
+/**
+ * Its steps, every session and every note. On the phone one list at a time, and the action button
+ * adds to it; on a PC beside each other.
+ */
 export function TaskPage(props: Props) {
   const { view, task, today, tab, onTab, onBack, backTo, onEdit, onNewSubtasks, onSubtask, onSession, onNote } = props
+  const { onNewSession, onNewNote, onDiscard } = props
   const { street, lostSince, queue } = view
+  const wide = useWide()
   const sessions = useMemo(() => sessionsOf(street, task.id), [street, task.id])
   const subtasks = useMemo(() => subtasksOf(street, task.id), [street, task.id])
   const written = useMemo(() => writtenOn(street, task.id), [street, task.id])
 
-  return (
-    <main className="screen task-page of-tasks">
+  const top = (
+    <>
       <Header
         of="tasks"
         title={task.subject}
@@ -57,6 +70,39 @@ export function TaskPage(props: Props) {
         trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
       />
       <DoneLine view={view} task={task} today={today} />
+    </>
+  )
+
+  if (wide) {
+    const session = sessions.find(({ ended_at }) => ended_at === null)
+    const done = subtasks.filter(({ done_on }) => done_on !== null).length
+    return (
+      <main className="screen task-page of-tasks">
+        {top}
+        <Columns>
+          <Section of="tasks" icon="step" title="Subtasks" note={done > 0 ? `${done} of ${subtasks.length} done` : ''}>
+            <Subtasks {...{ view, subtasks, sessions, written, today, onSubtask }} onNew={onNewSubtasks} />
+            {subtasks.length > 0 && (
+              <button type="button" className="dashed" onClick={onNewSubtasks}>
+                Add subtasks
+              </button>
+            )}
+          </Section>
+          <SessionsColumn
+            {...{ sessions, subtasks, today }}
+            busyWith={busyWith(view, task)}
+            timer={session && <TimerBox key={session.id} {...{ street, task, session, today }} onDiscard={() => onDiscard(session)} />}
+            onOpen={onSession}
+            onNew={onNewSession}
+          />
+          <NotesColumn {...{ written, subtasks, today, onNote, onSession }} onNew={onNewNote} />
+        </Columns>
+      </main>
+    )
+  }
+  return (
+    <main className="screen task-page of-tasks">
+      {top}
 
       <Tabs
         label="Subtasks, sessions or notes"

@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { buzz, NAMES, store, useBack, useKeepingUp, usePlace, useToday, useView, type Part, type Place } from './app'
+import {
+  buzz,
+  NAMES,
+  store,
+  useBack,
+  useKeepingUp,
+  usePlace,
+  useToday,
+  useView,
+  useWide,
+  type Part,
+  type Place,
+} from './app'
 import { ActionButton } from './parts/ActionButton'
 import { Elapsed } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
+import { TopRight } from './parts/Header'
+import { Places } from './parts/Places'
 import { Sheet } from './parts/Sheet'
 import { Agents } from './screens/Agents'
 import { Food } from './screens/Food'
@@ -77,6 +91,7 @@ export function App() {
 function Street() {
   const view = useView()
   const today = useToday()
+  const wide = useWide()
   const [spot, go, from] = usePlace()
   const { street } = view
   const task = spot.place === 'task' ? street.tasks.find(({ id }) => id === spot.id) : undefined
@@ -132,8 +147,24 @@ function Street() {
     setMealsBegun((n) => n + 1)
     show({ sheet: 'new-meal' })
   }
+  const newSession = (of: Task) => {
+    startTimer(of, today, subtask)
+    goTo(of.id, 'now', subtask)
+  }
+  const newNote = (of: Task) => show({ sheet: 'note', task: of, subtask: subtask?.id })
+  const discard = (session: Session) => {
+    goTo(session.task_id, 'sessions', subtask)
+    remove({ do: 'delete-session', id: session.id }, 'the session')
+  }
+  const capture = () => show({ sheet: 'capture' })
+
   const action = actionButton()
   function actionButton() {
+    // On a PC the pages have their own boxes and buttons, and this is always the same one.
+    if (wide) {
+      const isThere = place === 'today' || place === 'tasks' || place === 'habits'
+      return isThere ? { of: 'home' as const, label: 'Capture', icon: 'add' as const, onTap: capture } : null
+    }
     if (task && part === 'now') return null // the Stop bar is there instead
     if (place === 'agents') return null // each change has its own button
     if (task && part === 'subtasks' && !subtask) {
@@ -141,7 +172,7 @@ function Street() {
       return { of: 'tasks' as const, label: 'New subtasks', icon: 'add' as const, tag: 'New subtasks', onTap }
     }
     if (task && part === 'notes') {
-      const onTap = () => show({ sheet: 'note', task, subtask: subtask?.id })
+      const onTap = () => newNote(task)
       return { of: 'tasks' as const, label: 'New note', icon: 'write' as const, tag: 'New note', onTap }
     }
     // On a step's own page, only its own timer: a new session there is for that step.
@@ -151,14 +182,11 @@ function Street() {
       return { of: 'tasks' as const, label: 'Open the running session', icon: 'play' as const, tag, onTap }
     }
     if (task) {
-      const onTap = () => {
-        startTimer(task, today, subtask)
-        goTo(task.id, 'now', subtask)
-      }
+      const onTap = () => newSession(task)
       return { of: 'tasks' as const, label: 'New session', icon: 'play' as const, tag: 'New session', onTap }
     }
     if (place === 'today') {
-      return { of: 'home' as const, label: 'Capture', icon: 'add' as const, onTap: () => show({ sheet: 'capture' }) }
+      return { of: 'home' as const, label: 'Capture', icon: 'add' as const, onTap: capture }
     }
     if (place === 'tasks') {
       return { of: 'tasks' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
@@ -191,10 +219,12 @@ function Street() {
   }
 
   const { number, what } = shown
+  const here = place === 'task' ? 'tasks' : place === 'agents' ? 'settings' : place
+  const places = wide && <Places here={here} exact={here === place} onGo={(to) => go({ place: to })} />
   return (
-    <>
+    <TopRight value={places}>
       <div inert={open}>
-        {task && running && part === 'now' ? (
+        {task && running && part === 'now' && !wide ? (
           <SessionPage
             key={running.id}
             view={view}
@@ -202,10 +232,7 @@ function Street() {
             session={running}
             today={today}
             onBack={() => goTo(task.id, 'sessions', subtask)}
-            onDiscard={() => {
-              goTo(task.id, 'sessions', subtask)
-              remove({ do: 'delete-session', id: running.id }, 'the session')
-            }}
+            onDiscard={() => discard(running)}
           />
         ) : task && subtask ? (
           <SubtaskPage
@@ -220,6 +247,9 @@ function Street() {
             onEdit={() => show({ sheet: 'subtask', subtask })}
             onSession={openSession}
             onNote={(note) => show({ sheet: 'note', note, task })}
+            onNewSession={() => newSession(task)}
+            onNewNote={() => newNote(task)}
+            onDiscard={discard}
           />
         ) : task ? (
           <TaskPage
@@ -236,6 +266,9 @@ function Street() {
             onSubtask={(step) => goTo(task.id, 'sessions', step)}
             onSession={openSession}
             onNote={(note) => show({ sheet: 'note', note, task })}
+            onNewSession={() => newSession(task)}
+            onNewNote={() => newNote(task)}
+            onDiscard={discard}
           />
         ) : place === 'food' ? (
           <Food
@@ -253,7 +286,7 @@ function Street() {
             onPage={(page) => show({ sheet: 'page', page })}
           />
         ) : place === 'tasks' ? (
-          <Tasks view={view} today={today} onTask={openTask} />
+          <Tasks view={view} today={today} onTask={openTask} onNew={() => show({ sheet: 'task' })} />
         ) : place === 'habits' ? (
           <Habits
             view={view}
@@ -286,6 +319,7 @@ function Street() {
               show({ sheet: 'quote' })
             }}
             onAgents={() => go({ place: 'agents' })}
+            onCapture={capture}
           />
         )}
         {said && said.leadsTo !== place && (
@@ -306,10 +340,14 @@ function Street() {
           <ActionButton
             {...action}
             disabled={action.label === ALL_TICKED}
-            onHold={() => {
-              buzz('medium')
-              show({ sheet: 'places' })
-            }}
+            onHold={
+              wide
+                ? undefined
+                : () => {
+                    buzz('medium')
+                    show({ sheet: 'places' })
+                  }
+            }
           />
         )}
       </div>
@@ -330,7 +368,7 @@ function Street() {
               close()
               go({ place: to })
             }}
-            onCapture={() => show({ sheet: 'capture' })}
+            onCapture={capture}
             onClose={close}
           />
         )}
@@ -444,6 +482,6 @@ function Street() {
           />
         )}
       </Sheet>
-    </>
+    </TopRight>
   )
 }

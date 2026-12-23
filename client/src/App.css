@@ -1,8 +1,13 @@
-/* Until the wide layouts exist, a PC shows the phone in a column. */
+/* In a narrow window a PC shows the phone in a column. */
 #root {
   max-width: 480px;
   min-height: 100dvh;
   margin: 0 auto;
+}
+@media (min-width: 1024px) {
+  #root {
+    max-width: none;
+  }
 }
 
 /* Room for the action button under the last row. */
@@ -21,6 +26,19 @@
 .screen.habits > :is(.card, .dashed) {
   width: calc(100% - 2 * var(--gutter));
   margin: 12px var(--gutter) 0;
+}
+
+.habits .columns {
+  gap: 20px 36px;
+  margin-top: 24px;
+}
+.habits .columns > .dashed {
+  margin-top: 0;
+}
+@media (max-width: 1199px) {
+  .habits .columns {
+    grid-template-columns: none;
+  }
 }
 
 .undo {

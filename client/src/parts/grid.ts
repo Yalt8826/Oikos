@@ -6,17 +6,23 @@ export type Grid = { weeks: number; size: number; round: number; width: number; 
 
 const near = (n: number) => Number(n.toFixed(2))
 
-/** Half a year on Habits, a column for each week. Three weeks on Today, all in one line. */
-export const GRIDS: { habits: Grid; today: Grid } = {
-  habits: {
-    weeks: 26,
-    size: 9.4,
-    round: 2.5,
-    width: 26 * 12.6 - 3.2,
-    height: 7 * 12.6 - 3.2,
-    at: (week, day) => ({ x: near(week * 12.6), y: near(day * 12.6) }),
-  },
-  today: {
+/** A column for each week. */
+const columns = (weeks: number): Grid => ({
+  weeks,
+  size: 9.4,
+  round: 2.5,
+  width: weeks * 12.6 - 3.2,
+  height: 7 * 12.6 - 3.2,
+  at: (week, day) => ({ x: near(week * 12.6), y: near(day * 12.6) }),
+})
+
+export const GRIDS = {
+  /** Habits on a PC. */
+  year: columns(52),
+  /** Habits on the phone, Today on a PC. */
+  'half-year': columns(26),
+  /** Today on the phone, all in one line. */
+  'three-weeks': {
     weeks: 3,
     size: 12.4,
     round: 3,
@@ -24,7 +30,7 @@ export const GRIDS: { habits: Grid; today: Grid } = {
     height: 12.4,
     at: (week, day) => ({ x: near(week * (7 * 15.2 + 7.4) + day * 15.2), y: 0 }),
   },
-}
+} satisfies Record<string, Grid>
 
 /** A square with round corners, as part of a path. */
 export function square(x: number, y: number, size: number, round: number) {

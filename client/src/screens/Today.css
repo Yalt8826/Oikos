@@ -1,4 +1,4 @@
-.today > .quote {
+.today .quote {
   margin: 16px var(--gutter) 0;
   padding: 15px 15px 13px;
   /* A thin frame in the four colours, one stretch for each page like the band above it. A border has
@@ -29,12 +29,12 @@
   font: 400 13px/1.4 var(--figures);
   color: var(--text-quiet);
 }
-.today > .first-quote {
+.today .first-quote {
   width: calc(100% - 2 * var(--gutter));
   margin: 14px var(--gutter) 0;
 }
 
-.today > :is(.new-version, .unsaved, .tally) {
+.today :is(.new-version, .unsaved, .tally) {
   margin: 14px var(--gutter) 0;
 }
 
@@ -105,4 +105,11 @@
   flex: none;
   gap: 8px;
   padding-left: 8px;
+}
+
+.newest-note + .newest-note {
+  margin-top: 10px;
+}
+.today .columns :is(.quote, .capture) {
+  margin-top: 20px;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { store } from '../app'
 import { useNow } from '../parts/Elapsed'
-import { Writing } from '../parts/Form'
+import { SheetActions, Writing } from '../parts/Form'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { SubtaskPicker } from '../parts/SubtaskPicker'
@@ -25,6 +25,8 @@ type Props = {
   onDiscard: () => void
 }
 
+const NOTE = 'Note for this session'
+
 export function SessionPage({ view, task, session, today, onBack, onDiscard }: Props) {
   const { street, lostSince, queue } = view
   return (
@@ -43,15 +45,11 @@ export function SessionPage({ view, task, session, today, onBack, onDiscard }: P
       />
       <Clock session={session} ofToday={onDay(sessionsOf(street, task.id), today)} />
       <div className="for">
-        <SubtaskPicker
-          subtasks={subtasksOf(street, task.id)}
-          chosen={session.subtask_id}
-          onChoose={(subtask_id) =>
-            void store.change({ do: 'edit-session', id: session.id, change: { subtask_id } }, task.subject)
-          }
-        />
+        <StepOf street={street} task={task} session={session} />
       </div>
-      <SessionNote session={session} about={task.subject} />
+      <Section of="tasks" icon="notes" title={NOTE}>
+        <SessionNote session={session} about={task.subject} hideLabel />
+      </Section>
       <button
         type="button"
         className="stop"
@@ -63,6 +61,48 @@ export function SessionPage({ view, task, session, today, onBack, onDiscard }: P
         Stop and save
       </button>
     </main>
+  )
+}
+
+type TimerProps = Pick<Props, 'task' | 'session' | 'today' | 'onDiscard'> & Pick<View, 'street'> & {
+  /** On the page of a step, which says already what the session is for. */
+  onStep?: boolean
+}
+
+/** The running session on a PC, above the ones before it. */
+export function TimerBox({ street, task, session, today, onDiscard, onStep = false }: TimerProps) {
+  return (
+    <form
+      className="timer-box"
+      onSubmit={(event) => {
+        event.preventDefault()
+        stopTimer(session, task.subject)
+      }}
+    >
+      <Clock session={session} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      {!onStep && <StepOf street={street} task={task} session={session} />}
+      <SessionNote session={session} about={task.subject} />
+      <SheetActions
+        quiet={
+          <button type="button" onClick={onDiscard}>
+            Discard
+          </button>
+        }
+        main={<button type="submit">Stop and save</button>}
+      />
+    </form>
+  )
+}
+
+function StepOf({ street, task, session }: Pick<TimerProps, 'street' | 'task' | 'session'>) {
+  return (
+    <SubtaskPicker
+      subtasks={subtasksOf(street, task.id)}
+      chosen={session.subtask_id}
+      onChoose={(subtask_id) =>
+        void store.change({ do: 'edit-session', id: session.id, change: { subtask_id } }, task.subject)
+      }
+    />
   )
 }
 
@@ -80,7 +120,7 @@ function Clock({ session, ofToday }: { session: Session; ofToday: readonly Sessi
 }
 
 /** Saves itself: a second after the last letter, and when the page is left. */
-function SessionNote({ session, about }: { session: Session; about: string }) {
+function SessionNote({ session, about, hideLabel = false }: { session: Session; about: string; hideLabel?: boolean }) {
   const [text, setText] = useState(session.note)
   const save = () => {
     const note = text.trim()
@@ -96,16 +136,14 @@ function SessionNote({ session, about }: { session: Session; about: string }) {
   }, [text])
   useEffect(() => () => latest.current(), [])
   return (
-    <Section of="tasks" icon="notes" title="Note for this session">
-      <Writing
-        label="Note for this session"
-        hideLabel
-        placeholder="Saved as you type"
-        value={text}
-        onChange={setText}
-        onBlur={save}
-        maxLength={5000}
-      />
-    </Section>
+    <Writing
+      label={NOTE}
+      hideLabel={hideLabel}
+      placeholder="Saved as you type"
+      value={text}
+      onChange={setText}
+      onBlur={save}
+      maxLength={5000}
+    />
   )
 }

@@ -14,7 +14,8 @@ type Props = {
   /** Shown above the button when the icon alone does not say what the tap is for. */
   tag?: ReactNode
   onTap: () => void
-  onHold: () => void
+  /** Nothing where the places are in view anyway: a slow click must not count as holding. */
+  onHold?: (() => void) | undefined
   disabled?: boolean
 }
 
@@ -35,11 +36,11 @@ export function ActionButton({ of, label, icon, tag, onTap, onHold, disabled = f
       type="button"
       className={`action-button of-${of}`}
       data-holding={holding}
-      aria-label={`${label}. Hold to switch screens`}
+      aria-label={onHold ? `${label}. Hold to switch screens` : label}
       aria-disabled={disabled}
       onContextMenu={(event) => event.preventDefault()}
       onPointerDown={(event) => {
-        if (event.button !== 0) return
+        if (event.button !== 0 || !onHold) return
         setHolding(true)
         timer.current = window.setTimeout(() => {
           letGo()
@@ -53,7 +54,7 @@ export function ActionButton({ of, label, icon, tag, onTap, onHold, disabled = f
       // On the click, not the release: a sheet opened any earlier would receive the click itself.
       onClick={() => !disabled && onTap()}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter' || !event.shiftKey) return
+        if (event.key !== 'Enter' || !event.shiftKey || !onHold) return
         event.preventDefault()
         onHold()
       }}

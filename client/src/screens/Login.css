@@ -41,3 +41,11 @@
   margin-top: 16px;
   color: var(--problem);
 }
+
+@media (min-width: 1024px) {
+  .login {
+    --gutter: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}

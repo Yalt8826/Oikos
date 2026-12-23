@@ -1,3 +1,5 @@
+import { useWide } from '../app'
+import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
 import { Tabs } from '../parts/Tabs'
 import { TickBox } from '../parts/TickBox'
@@ -7,8 +9,9 @@ import type { Note, Session, Subtask, Task } from '../street/ops'
 import { runningSession, sessionsOf, writtenOn } from '../street/sessions'
 import type { View } from '../street/store'
 import { tickSubtask } from '../timer'
+import { TimerBox } from './SessionPage'
 import { doneOn, lostLine } from './words'
-import { Notes, Sessions } from './WorkLists'
+import { Notes, NotesColumn, Sessions, SessionsColumn } from './WorkLists'
 import './TaskPage.css'
 
 type Props = {
@@ -22,12 +25,18 @@ type Props = {
   onEdit: () => void
   onSession: (session: Session) => void
   onNote: (note: Note) => void
+  /** For a PC, where all lists are in view and each has its own button. */
+  onNewSession: () => void
+  onNewNote: () => void
+  onDiscard: (session: Session) => void
 }
 
 /** A step of a task, with the sessions and notes that were for it. New ones made here are too. */
 export function SubtaskPage(props: Props) {
   const { view, task, subtask, today, tab, onTab, onBack, onEdit, onSession, onNote } = props
+  const { onNewSession, onNewNote, onDiscard } = props
   const { street, lostSince, queue } = view
+  const wide = useWide()
   const sessions = sessionsOf(street, task.id, subtask.id)
   const written = writtenOn(street, task.id, subtask.id)
   const done = subtask.done_on !== null
@@ -38,6 +47,7 @@ export function SubtaskPage(props: Props) {
     queued: 'Done, will sync when online',
     stuck: "Didn't save, try again",
   }
+  const running = sessions.find(({ ended_at }) => ended_at === null)
   return (
     <main className="screen task-page of-tasks">
       <Header
@@ -63,21 +73,44 @@ export function SubtaskPage(props: Props) {
         </button>
         <span className="of-task">{task.subject}</span>
       </div>
-      <Tabs
-        label="Sessions or notes"
-        tabs={[
-          { name: 'sessions', title: 'Sessions', count: sessions.length },
-          { name: 'notes', title: 'Notes', count: written.length },
-        ]}
-        chosen={tab}
-        onChoose={onTab}
-      >
-        {tab === 'sessions' ? (
-          <Sessions sessions={sessions} today={today} busyWith={busyWith(view, subtask)} onOpen={onSession} />
-        ) : (
-          <Notes written={written} today={today} onNote={onNote} onSession={onSession} />
-        )}
-      </Tabs>
+      {wide ? (
+        <Columns>
+          <SessionsColumn
+            {...{ sessions, today }}
+            busyWith={busyWith(view, subtask)}
+            timer={
+              running && (
+                <TimerBox
+                  key={running.id}
+                  {...{ street, task, today }}
+                  session={running}
+                  onDiscard={() => onDiscard(running)}
+                  onStep
+                />
+              )
+            }
+            onOpen={onSession}
+            onNew={onNewSession}
+          />
+          <NotesColumn {...{ written, today, onNote, onSession }} onNew={onNewNote} />
+        </Columns>
+      ) : (
+        <Tabs
+          label="Sessions or notes"
+          tabs={[
+            { name: 'sessions', title: 'Sessions', count: sessions.length },
+            { name: 'notes', title: 'Notes', count: written.length },
+          ]}
+          chosen={tab}
+          onChoose={onTab}
+        >
+          {tab === 'sessions' ? (
+            <Sessions sessions={sessions} today={today} busyWith={busyWith(view, subtask)} onOpen={onSession} />
+          ) : (
+            <Notes written={written} today={today} onNote={onNote} onSession={onSession} />
+          )}
+        </Tabs>
+      )}
     </main>
   )
 }

@@ -9,6 +9,8 @@ html {
   background: var(--ground);
   /* A field being typed in stays clear of the title bar and of the button at the bottom. */
   scroll-padding: calc(68px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));
+  /* A PC's scroll bar keeps its room, so a page never shifts when a longer one opens. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -37,6 +39,14 @@ button,
 nav {
   touch-action: manipulation;
   user-select: none;
+}
+button,
+select,
+label:has([type='file']) {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
 }
 
 :focus-visible {

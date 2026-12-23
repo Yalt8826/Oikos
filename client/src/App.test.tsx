@@ -25,6 +25,8 @@ const LIVED_IN: Street = {
 
 let street: Street
 let refuse = false
+/** Whether the window has room for the wide layouts. */
+let wide = false
 let wrote: { method: string; path: string; body: unknown }[]
 
 const json = (body: unknown, status = 200) =>
@@ -87,6 +89,7 @@ const button = (name: string | RegExp) => screen.findByRole('button', { name })
 beforeEach(async () => {
   street = LIVED_IN
   refuse = false
+  wide = false
   wrote = []
   history.replaceState(null, '', '/')
   localStorage.clear()
@@ -94,6 +97,7 @@ beforeEach(async () => {
   vi.stubGlobal('indexedDB', new IDBFactory())
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => Promise.resolve(answer(url, init)))
   vi.stubGlobal('scrollTo', () => undefined)
+  vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: () => Promise.resolve(true) } })
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -631,4 +635,57 @@ test('Settings leads to what agents changed, seen or not', async () => {
   fireEvent.click(await button(/^Noesis and Hygeia changed 2 things/))
   fireEvent.click(await button('Back to Settings'))
   expect(location.pathname).toBe('/settings')
+})
+
+test('on a PC the places are always in view, and the round button always captures', async () => {
+  wide = true
+  history.replaceState(null, '', '/habits')
+  await start()
+  // The second one is in the closed sheet, which a browser leaves out.
+  const [bar] = await screen.findAllByRole('navigation', { name: 'Places' })
+  const places = within(bar as HTMLElement)
+  expect(places.getByRole('button', { name: 'Habits' }).getAttribute('aria-current')).toBe('page')
+  const capture = screen.getByRole('button', { name: 'Capture' })
+  fireEvent.keyDown(capture, { key: 'Enter', shiftKey: true }) // nothing to hold it for
+  expect(screen.getByRole('dialog').closest('.sheet')?.getAttribute('data-open')).toBe('false')
+  fireEvent.click(places.getByRole('button', { name: 'Food' }))
+  expect(location.pathname).toBe('/food')
+  expect(screen.queryByRole('button', { name: 'Capture' })).toBeNull()
+})
+
+test('on a PC a meal and a note are written on the page itself', async () => {
+  wide = true
+  history.replaceState(null, '', '/food')
+  await start()
+  type(await screen.findByLabelText('What did you eat?'), ' Rajma rice ')
+  fireEvent.click(await button('Log meal'))
+  expect(await button('Open Rajma rice')).toBeTruthy()
+  expect(screen.getByLabelText<HTMLTextAreaElement>('What did you eat?').value).toBe('')
+
+  fireEvent.click(await button('Notes'))
+  const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Note' })
+  type(field, 'Rent on the 5th')
+  fireEvent.click(await button('Add note'))
+  expect(field.value).toBe('')
+  expect(within(screen.getByRole('region', { name: 'The newest' })).getByText('Rent on the 5th')).toBeTruthy()
+  await waitFor(() => expect(wrote.map(({ path }) => path)).toEqual(['/meals', '/notes']))
+})
+
+test('on a PC a task has all its lists in view, with the timer above its sessions', async () => {
+  wide = true
+  street = { ...LIVED_IN, subtasks: STEPS }
+  await start()
+  fireEvent.click(await readToday())
+  expect(screen.queryByRole('tab')).toBeNull()
+  const sessions = within(screen.getByRole('region', { name: 'Sessions' }))
+  fireEvent.click(sessions.getByRole('button', { name: 'New session' }))
+  expect(await sessions.findByRole('timer')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Subtasks' })).toBeTruthy()
+  type(sessions.getByLabelText('For'), 'step-6')
+  type(sessions.getByLabelText('Note for this session'), 'Half of it')
+  fireEvent.click(sessions.getByRole('button', { name: 'Stop and save' }))
+  expect(sessions.queryByRole('timer')).toBeNull()
+  expect(sessions.getByRole('button', { name: /^Today, 18:10.*Chapter 6Half of it$/ })).toBeTruthy()
+  expect(await within(screen.getByRole('region', { name: 'Notes' })).findByText('Half of it')).toBeTruthy()
+  await waitFor(() => expect(street.sessions).toMatchObject([{ subtask_id: 'step-6', note: 'Half of it' }]))
 })

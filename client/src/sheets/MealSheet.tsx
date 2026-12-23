@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { store } from '../app'
 import { Field, SheetActions, Writing } from '../parts/Form'
 import { Icon } from '../parts/Icon'
@@ -17,8 +17,34 @@ type NewProps = {
   onClose: () => void
 }
 
+export function NewMealSheet({ today, text, onClose }: NewProps) {
+  return (
+    <>
+      <h2>Log a meal</h2>
+      <MealForm
+        today={today}
+        text={text}
+        quiet={
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        }
+        onLogged={onClose}
+      />
+    </>
+  )
+}
+
+type FormProps = {
+  today: Day
+  text?: string | undefined
+  /** In a sheet: the way to close it, which also puts the cursor in the field. */
+  quiet?: ReactNode
+  onLogged: () => void
+}
+
 /** What you ate, with a photo if words are not enough. */
-export function NewMealSheet({ today, text: written = '', onClose }: NewProps) {
+export function MealForm({ today, text: written = '', quiet, onLogged }: FormProps) {
   const [text, setText] = useState(written)
   const [photo, setPhoto] = useState<string | null>(null)
   const [trouble, setTrouble] = useState('')
@@ -41,17 +67,16 @@ export function NewMealSheet({ today, text: written = '', onClose }: NewProps) {
         event.preventDefault()
         if (!ready) return
         logMeal(text.trim(), today, photo)
-        onClose()
+        onLogged()
       }}
     >
-      <h2>Log a meal</h2>
       <Writing
         label="What did you eat?"
         value={text}
         onChange={setText}
         placeholder="2 rotis, dal, a bowl of curd"
         maxLength={1000}
-        data-autofocus
+        data-autofocus={quiet ? true : undefined}
       />
       {photo && <img className="meal-photo" src={asSource(photo)} alt="The photo of this meal" />}
       {photo && !ready && <p className="hint">A few words as well, so it can be counted.</p>}
@@ -74,11 +99,7 @@ export function NewMealSheet({ today, text: written = '', onClose }: NewProps) {
         )}
       </div>
       <SheetActions
-        quiet={
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
-        }
+        quiet={quiet}
         main={
           <button type="submit" disabled={!ready}>
             Log meal

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { store } from '../app'
+import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
 import { Icon } from '../parts/Icon'
 import { Section } from '../parts/Section'
@@ -18,29 +19,33 @@ export function Settings({ view, onQuote, onAgents }: Props) {
   return (
     <main className="screen settings">
       <Header of="home" title="Settings" trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''} />
-      <Section of="home" icon="quote" title="Quotes" note={quotes.length > 0 ? `${quotes.length}, one each day` : ''}>
-        {quotes.length > 0 ? (
-          <ul className="card quotes">
-            {quotes.map((quote) => (
-              <li key={quote.id}>
-                <button type="button" onClick={() => onQuote(quote)}>
-                  <span>{quote.text}</span>
-                  {quote.author && <small>{quote.author}</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="card nothing">Add the ones you like. Today shows one of them, a different one each day.</p>
-        )}
-        <button type="button" className="dashed" onClick={() => onQuote()}>
-          Add a quote
-        </button>
-      </Section>
-      <Section of="home" icon="agents" title="Agents" note="The last two weeks">
-        <ToAgents changes={street.changes} onOpen={onAgents} />
-      </Section>
-      <SignOut unsaved={queue.length} />
+      <Columns>
+        <Section of="home" icon="quote" title="Quotes" note={quotes.length > 0 ? `${quotes.length}, one each day` : ''}>
+          {quotes.length > 0 ? (
+            <ul className="card quotes">
+              {quotes.map((quote) => (
+                <li key={quote.id}>
+                  <button type="button" onClick={() => onQuote(quote)}>
+                    <span>{quote.text}</span>
+                    {quote.author && <small>{quote.author}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="card nothing">Add the ones you like. Today shows one of them, a different one each day.</p>
+          )}
+          <button type="button" className="dashed" onClick={() => onQuote()}>
+            Add a quote
+          </button>
+        </Section>
+        <>
+          <Section of="home" icon="agents" title="Agents" note="The last two weeks">
+            <ToAgents changes={street.changes} onOpen={onAgents} />
+          </Section>
+          <SignOut unsaved={queue.length} />
+        </>
+      </Columns>
     </main>
   )
 }

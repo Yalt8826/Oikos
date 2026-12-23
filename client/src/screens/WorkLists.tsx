@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { By } from '../parts/By'
 import { Elapsed } from '../parts/Elapsed'
 import { Icon } from '../parts/Icon'
@@ -24,51 +24,85 @@ function Step({ of, subtasks = [] }: { of: Session | Note; subtasks?: readonly S
   )
 }
 
-type SessionsProps = {
-  sessions: Session[]
+type SessionRowsProps = {
+  sessions: readonly Session[]
   today: Day
-  busyWith: string | undefined
   /** To say which step each was for, where they are mixed. */
   subtasks?: readonly Subtask[] | undefined
   onOpen: (session: Session) => void
 }
 
-export function Sessions({ sessions, today, busyWith, subtasks, onOpen }: SessionsProps) {
+function SessionRows({ sessions, today, subtasks, onOpen }: SessionRowsProps) {
   const [all, setAll] = useState(false)
   const shown = all ? sessions : sessions.slice(0, FIRST_SHOWN)
-  const past = sessions.filter(({ ended_at }) => ended_at !== null)
   return (
     <>
-      {busyWith && <p className="elsewhere">The timer is on {busyWith}. A new session here stops it there.</p>}
-      {sessions.length === 0 ? (
-        <p className="card nothing">No sessions yet. Each one is kept here with its time and its note.</p>
+      <ul className="card log">
+        {shown.map((session) => (
+          <li key={session.id}>
+            <SessionRow {...{ session, today, subtasks }} onOpen={() => onOpen(session)} />
+          </li>
+        ))}
+      </ul>
+      {shown.length < sessions.length && (
+        <button type="button" className="dashed" onClick={() => setAll(true)}>
+          Show all {sessions.length}
+        </button>
+      )}
+    </>
+  )
+}
+
+const NO_SESSIONS = <p className="card nothing">No sessions yet. Each one is kept here with its time and its note.</p>
+const pastOf = (sessions: readonly Session[]) => sessions.filter(({ ended_at }) => ended_at !== null)
+const inAll = (past: readonly Session[]) => (past.length > 0 ? `${spell(totalOf(past, 0))} in all` : '')
+
+type SessionsProps = {
+  busyWith: string | undefined
+} & SessionRowsProps
+
+const elsewhere = (busyWith: string | undefined) =>
+  busyWith && <p className="elsewhere">The timer is on {busyWith}. A new session here stops it there.</p>
+
+export function Sessions({ busyWith, ...rows }: SessionsProps) {
+  return (
+    <>
+      {elsewhere(busyWith)}
+      {rows.sessions.length === 0 ? (
+        NO_SESSIONS
       ) : (
-        <Section
-          of="tasks"
-          icon="today"
-          title="Previous sessions"
-          note={past.length > 0 ? `${spell(totalOf(past, 0))} in all` : ''}
-        >
-          <ul className="card log">
-            {shown.map((session) => (
-              <li key={session.id}>
-                <SessionRow {...{ session, today, subtasks }} onOpen={() => onOpen(session)} />
-              </li>
-            ))}
-          </ul>
-          {shown.length < sessions.length && (
-            <button type="button" className="dashed" onClick={() => setAll(true)}>
-              Show all {sessions.length}
-            </button>
-          )}
+        <Section of="tasks" icon="today" title="Previous sessions" note={inAll(pastOf(rows.sessions))}>
+          <SessionRows {...rows} />
         </Section>
       )}
     </>
   )
 }
 
+type SessionsColumnProps = SessionsProps & {
+  onNew: () => void
+  /** The timer, if it runs on this. It takes the place of the button. */
+  timer: ReactNode
+}
+
+/** The same on a PC, with the timer or the button for a new session above them. */
+export function SessionsColumn({ busyWith, onNew, timer, ...rows }: SessionsColumnProps) {
+  const past = pastOf(rows.sessions)
+  return (
+    <Section of="tasks" icon="today" title="Sessions" note={inAll(past)}>
+      {elsewhere(busyWith)}
+      {timer || (
+        <button type="button" className="dashed" onClick={onNew}>
+          New session
+        </button>
+      )}
+      {past.length > 0 ? <SessionRows {...rows} sessions={past} /> : !timer && NO_SESSIONS}
+    </Section>
+  )
+}
+
 /** The running one is the first row, and leads to its page. */
-type RowProps = { session: Session; onOpen: () => void } & Pick<SessionsProps, 'today' | 'subtasks'>
+type RowProps = { session: Session; onOpen: () => void } & Pick<SessionRowsProps, 'today' | 'subtasks'>
 
 function SessionRow({ session, today, subtasks, onOpen }: RowProps) {
   const running = session.ended_at === null
@@ -93,7 +127,7 @@ function SessionRow({ session, today, subtasks, onOpen }: RowProps) {
 }
 
 type NotesProps = {
-  written: Written[]
+  written: readonly Written[]
   today: Day
   subtasks?: readonly Subtask[]
   onNote: (note: Note) => void
@@ -130,5 +164,18 @@ export function Notes({ written, today, subtasks, onNote, onSession }: NotesProp
         )
       })}
     </ul>
+  )
+}
+
+/** The same on a PC. What is being written in the running session stands beside it already. */
+export function NotesColumn({ written, onNew, ...rest }: NotesProps & { onNew: () => void }) {
+  const past = written.filter((item) => 'note' in item || item.session.ended_at !== null)
+  return (
+    <Section of="tasks" icon="notes" title="Notes" note={past.length > 0 ? String(past.length) : ''}>
+      <button type="button" className="dashed" onClick={onNew}>
+        New note
+      </button>
+      <Notes {...rest} written={past} />
+    </Section>
   )
 }

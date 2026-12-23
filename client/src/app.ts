@@ -24,6 +24,15 @@ export function useView() {
   return useSyncExternalStore(store.subscribe, store.getView)
 }
 
+/** From this width on a page is laid out in columns. The stylesheets have the same number. */
+const WIDE = '(min-width: 1024px)'
+const watchWidth = (onChange: () => void) => {
+  const query = window.matchMedia(WIDE)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+export const useWide = () => useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE).matches)
+
 /** Catches up whenever the app is opened again or the connection returns. */
 export function useKeepingUp() {
   useEffect(() => {

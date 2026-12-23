@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import { GRIDS } from '../parts/grid'
+import { useWide } from '../app'
+import '../parts/Columns.css'
+import { GRIDS, type Grid } from '../parts/grid'
 import { HabitCard } from '../parts/HabitCard'
 import { Header } from '../parts/Header'
 import { weekdayOf, type Day } from '../street/days'
@@ -14,7 +16,16 @@ type Props = { view: View; today: Day; onHabit: (habit: Habit) => void; onNewHab
 
 export function Habits({ view, today, onHabit, onNewHabit }: Props) {
   const { habits } = view.street
+  const wide = useWide()
   const ticked = habits.filter(({ days }) => days.includes(today)).length
+  const cards = (
+    <>
+      <HabitCards view={view} today={today} on={wide ? 'year' : 'half-year'} onOpen={onHabit} onItsPage />
+      <button type="button" className="dashed" onClick={onNewHabit}>
+        New habit
+      </button>
+    </>
+  )
   return (
     <main className="screen habits of-habits">
       <Header
@@ -23,22 +34,25 @@ export function Habits({ view, today, onHabit, onNewHabit }: Props) {
         note={habits.length > 0 ? `${ticked} of ${habits.length} today` : ''}
         trouble={view.lostSince ? lostLine(view.lostSince, waiting(view.queue)) : ''}
       />
-      <HabitCards view={view} today={today} on="habits" onOpen={onHabit} />
-      <button type="button" className="dashed" onClick={onNewHabit}>
-        New habit
-      </button>
+      {wide ? <div className="columns">{cards}</div> : cards}
     </main>
   )
 }
 
-type CardsProps = Pick<Props, 'view' | 'today'> & { on: 'habits' | 'today'; onOpen: (habit: Habit) => void }
+type CardsProps = Pick<Props, 'view' | 'today'> & {
+  /** How much of the past each one shows. */
+  on: keyof typeof GRIDS
+  onOpen: (habit: Habit) => void
+  /** On Habits, where each has a card of its own and its name opens the sheet. */
+  onItsPage?: boolean
+}
 
-/** Every habit: half a year each on Habits, three weeks each on Today. */
-export function HabitCards({ view, today, on, onOpen }: CardsProps) {
+/** Every habit with its squares. */
+export function HabitCards({ view, today, on, onOpen, onItsPage = false }: CardsProps) {
   const { habits } = view.street
-  const grid = GRIDS[on]
+  const grid: Grid = GRIDS[on]
   const labels = useMemo(
-    () => (on === 'habits' ? monthsOf(today, grid.weeks) : weekLabels(today, grid.weeks)),
+    () => (on === 'three-weeks' ? weekLabels(today, grid.weeks) : monthsOf(today, grid.weeks)),
     [on, today, grid],
   )
   const cards = useMemo(
@@ -50,11 +64,11 @@ export function HabitCards({ view, today, on, onOpen }: CardsProps) {
     const mark = markOf(habit.days.includes(today), unsent, view)
     const status = mark === 'stuck' ? "This tick didn't save" : streakLine(habit, today)
     return (
-      <div className={on === 'habits' ? 'card' : undefined} key={habit.id}>
+      <div className={onItsPage ? 'card' : undefined} key={habit.id}>
         <HabitCard
           name={habit.name}
           status={status}
-          by={on === 'habits' ? agentName(habit.actor) : ''}
+          by={onItsPage ? agentName(habit.actor) : ''}
           grid={grid}
           weeks={weeks}
           weekday={weekdayOf(today)}
@@ -62,7 +76,7 @@ export function HabitCards({ view, today, on, onOpen }: CardsProps) {
           mark={mark}
           onTick={() => tickHabit(view, habit, today)}
           onOpen={() => onOpen(habit)}
-          openLabel={on === 'habits' ? `Change ${habit.name}` : `${habit.name}: ${status}. Open Habits`}
+          openLabel={onItsPage ? `Change ${habit.name}` : `${habit.name}: ${status}. Open Habits`}
         />
       </div>
     )

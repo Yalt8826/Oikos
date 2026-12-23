@@ -1,0 +1,39 @@
+.places-bar {
+  display: flex;
+  flex: none;
+  align-self: flex-end;
+  margin-left: auto;
+}
+.places-bar button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 3px 8px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text);
+  font: 600 16px var(--body);
+}
+.places-bar [aria-current] {
+  border-color: var(--own);
+}
+.places-bar .icon {
+  color: var(--own);
+}
+.places-bar button:last-child {
+  color: var(--text-quiet);
+  font-weight: 400;
+}
+@media (min-width: 1200px) {
+  .places-bar button {
+    gap: 9px;
+    padding: 3px 13px 0;
+    font-size: 17px;
+  }
+  .places-bar button:last-child {
+    margin-right: -13px;
+    font-size: 16px;
+  }
+}

@@ -48,3 +48,27 @@
   overscroll-behavior: contain;
   padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
 }
+
+/* A window in the middle of a PC's screen, where the eyes already are. */
+@media (min-width: 1024px) {
+  .sheet .panel {
+    inset: 0;
+    max-width: 520px;
+    height: fit-content;
+    max-height: 88dvh;
+    margin: auto;
+    border: 1px solid var(--frame);
+    border-top: 2.5px solid var(--text);
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity var(--sheet-moves),
+      transform var(--sheet-moves);
+  }
+  .sheet[data-open='true'] .panel {
+    opacity: 1;
+  }
+  .sheet .inside {
+    padding: 20px 26px 24px;
+  }
+}
