@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -43,10 +45,14 @@ public class WidgetsTest {
     }
 
     @Test
-    public void aDayEndsAtFour() {
-        assertEquals("2026-12-23", Today.dayOf(LocalDateTime.of(2026, 12, 24, 3, 59)).toString());
-        assertEquals("2026-12-24", Today.dayOf(LocalDateTime.of(2026, 12, 24, 4, 0)).toString());
-        assertEquals("2026-12-31", Today.dayOf(LocalDateTime.of(2027, 1, 1, 0, 5)).toString());
+    public void aDayEndsAtFourOrByHand() throws Exception {
+        JSONObject days = new JSONObject(Files.readString(Path.of("../../src/widgets.examples.json"))).getJSONObject("days");
+        JSONArray cases = days.getJSONArray("cases");
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject one = cases.getJSONObject(i);
+            ZonedDateTime now = LocalDateTime.parse(one.getString("now")).atZone(ZoneId.of(days.getString("zone")));
+            assertEquals(one.getString("now"), one.getString("day"), Today.dayOf(now, days).toString());
+        }
     }
 
     @Test

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { joinLines, todayLine } from './screens/words'
+import { dayOf, dayToEnd, type DayEnd } from './street/days'
 import { apply, EMPTY, type Op, type Street } from './street/ops'
 import { Unreachable, type Ask } from './street/server'
 import { deviceStorage } from './street/storage'
@@ -16,10 +17,19 @@ type Shown = {
   habits: { id: string; line: string; done: boolean }[]
   tomorrow: number
 }
-type Examples = { state: Partial<Street>; cases: { about: string; day: string; ticks: WidgetTick[]; shown: Shown }[] }
+type Examples = {
+  days: { zone: string; day_ends: DayEnd[]; cases: { now: string; day: string; to_end: string | null }[] }
+  state: Partial<Street>
+  cases: { about: string; day: string; ticks: WidgetTick[]; shown: Shown }[]
+}
 
 /** WidgetsTest.java holds the widgets to the same examples. */
-const { state, cases } = JSON.parse(readFileSync(join(import.meta.dirname, 'widgets.examples.json'), 'utf8')) as Examples
+const { days, state, cases } = JSON.parse(readFileSync(join(import.meta.dirname, 'widgets.examples.json'), 'utf8')) as Examples
+
+test.each(days.cases)('at $now it is $day', ({ now, day, to_end }) => {
+  expect(process.env.TZ).toBe(days.zone)
+  expect([dayOf(new Date(now), days.day_ends), dayToEnd(new Date(now), days.day_ends)]).toEqual([day, to_end])
+})
 
 test.each(cases)('the app shows what the widgets do: $about', ({ day, ticks, shown }) => {
   const ops = ticks.map(({ kind, id, day, on }): Op => ({ do: kind === 'tasks' ? 'tick-task' : 'tick-habit', id, day, on }))

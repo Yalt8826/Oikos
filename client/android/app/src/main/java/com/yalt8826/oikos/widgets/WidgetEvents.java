@@ -7,7 +7,7 @@ import android.widget.RemoteViews;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-/** A tick on a widget, and a new day: at 04:00, or because the clock was set. */
+/** A tick on a widget, and a new day: at midnight and 04:00, or because the clock was set. */
 public class WidgetEvents extends BroadcastReceiver {
     static final String TICK = "com.yalt8826.oikos.TICK", NEW_DAY = "com.yalt8826.oikos.NEW_DAY";
 

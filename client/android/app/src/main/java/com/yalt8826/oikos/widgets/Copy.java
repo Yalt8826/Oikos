@@ -15,7 +15,7 @@ import org.json.JSONObject;
  */
 final class Copy {
     /** What the widgets need of the app's data. */
-    private static final String[] PARTS = {"tasks", "done", "habits", "subtasks"};
+    private static final String[] PARTS = {"tasks", "done", "habits", "subtasks", "day_ends"};
 
     private Copy() {}
 

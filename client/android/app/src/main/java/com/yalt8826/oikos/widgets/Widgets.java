@@ -10,6 +10,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
 import android.util.TypedValue;
@@ -18,6 +19,7 @@ import com.yalt8826.oikos.MainActivity;
 import com.yalt8826.oikos.R;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,15 +68,17 @@ final class Widgets {
         }
     }
 
-    /** What there is to show: the day, and how the ticks that wait are doing. */
-    record Page(Today today, JSONObject marks, List<Tick> ticks, boolean offline) {
+    /** What there is to show: the day, whether it can be ended by hand, and how the ticks that wait are doing. */
+    record Page(Today today, boolean night, JSONObject marks, List<Tick> ticks, boolean offline) {
 
         static Page now(Context context) {
             try {
                 JSONObject state = Copy.state(context);
                 if (state == null) return null;
-                Today today = Today.of(state, Today.dayOf(LocalDateTime.now()));
-                return new Page(today, Copy.marks(context, today.day().toString()), Copy.ticks(context), Copy.offline(context));
+                ZonedDateTime now = ZonedDateTime.now();
+                Today today = Today.of(state, Today.dayOf(now, state));
+                boolean night = today.day().isBefore(now.toLocalDate());
+                return new Page(today, night, Copy.marks(context, today.day().toString()), Copy.ticks(context), Copy.offline(context));
             } catch (JSONException broken) {
                 return null;
             }
@@ -113,13 +117,18 @@ final class Widgets {
         comeBack(context);
     }
 
-    /** At 04:00 for the new day, and four times an hour for what was changed elsewhere. */
+    /** At midnight, when the day can be ended, at 04:00, when it ends, and four times an hour for what was changed elsewhere. */
     private static void comeBack(Context context) {
-        long morning = LocalDateTime.now().minusHours(4).toLocalDate().plusDays(1).atTime(4, 0, 5)
-            .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        context.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, morning,
-            PendingIntent.getBroadcast(context, 0, new Intent(context, WidgetEvents.class).setAction(WidgetEvents.NEW_DAY),
-                PendingIntent.FLAG_IMMUTABLE));
+        LocalDateTime now = LocalDateTime.now(), morning = now.toLocalDate().atTime(4, 0, 5);
+        LocalDateTime turn = now.isBefore(morning) ? morning : now.toLocalDate().plusDays(1).atTime(0, 0, 5);
+        long at = turn.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        PendingIntent newDay = PendingIntent.getBroadcast(context, 0,
+            new Intent(context, WidgetEvents.class).setAction(WidgetEvents.NEW_DAY), PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarms = context.getSystemService(AlarmManager.class);
+        // Android 12 allows this only after a visit to its settings. There it may come up to an hour late.
+        boolean exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms();
+        if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, newDay);
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, newDay);
 
         JobScheduler jobs = context.getSystemService(JobScheduler.class);
         if (jobs.getPendingJob(NEWS) != null) return;

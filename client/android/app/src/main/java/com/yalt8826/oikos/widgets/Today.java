@@ -1,8 +1,9 @@
 package com.yalt8826.oikos.widgets;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -28,12 +29,26 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
     /** Brief is the line where there is no room for all of it. */
     record Habit(String id, String name, String line, String brief, boolean done, Set<String> days) {}
 
-    /** A day runs from 04:00 to 04:00. */
-    static LocalDate dayOf(LocalDateTime now) {
-        return now.minusHours(4).toLocalDate();
+    /** A day runs from 04:00 to 04:00. One that was ended by hand after midnight ends there. */
+    static LocalDate dayOf(ZonedDateTime now, JSONObject state) throws JSONException {
+        if (now.getHour() >= 4) return now.toLocalDate();
+        LocalDate day = now.toLocalDate().minusDays(1);
+        for (JSONObject end : objects(state, "day_ends")) {
+            boolean ended = !Instant.parse(end.getString("ended_at")).isAfter(now.toInstant());
+            if (ended && end.getString("day").equals(day.toString())) return now.toLocalDate();
+        }
+        return day;
     }
 
     String weekday() {
+        return name(day);
+    }
+
+    String nextWeekday() {
+        return name(day.plusDays(1));
+    }
+
+    private static String name(LocalDate day) {
         return day.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.UK);
     }
 
