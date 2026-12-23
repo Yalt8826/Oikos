@@ -1,0 +1,150 @@
+"""/api/state, /api/tasks and /api/habits."""
+
+from collections.abc import Iterator
+from datetime import date, timedelta
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+
+from . import street
+from .days import day_of
+from .db import Writer, write
+from .request import Actor, Db, Now
+
+router = APIRouter()
+
+Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{8,64}$")]
+Subject = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+PerWeek = Annotated[int, Field(ge=1, le=7)]
+
+
+def _in_order(days: str) -> str:
+    return "".join(sorted(set(days)))
+
+
+# Weekdays as digits, Monday 0.
+Weekdays = Annotated[str, StringConstraints(pattern=r"^[0-6]{1,7}$"), AfterValidator(_in_order)]
+
+
+class Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class NewTask(Body):
+    id: Id
+    subject: Subject
+    due: date
+    repeat_days: Weekdays | None = None
+
+
+class TaskEdit(Body):
+    subject: Subject = ""
+    due: date = date.min
+    repeat_days: Weekdays | None = None
+
+
+class NewHabit(Body):
+    id: Id
+    name: Name
+    per_week: PerWeek
+    task_id: Id | None = None
+
+
+class HabitEdit(Body):
+    name: Name = ""
+    per_week: PerWeek = 7
+    task_id: Id | None = None
+
+
+def today(request: Request, now: Now) -> date:
+    return day_of(now, request.app.state.settings.zone)
+
+
+Today = Annotated[date, Depends(today)]
+
+
+def not_ahead(day: date, today: Today) -> str:
+    # The phone decides the day. One day of slack, for a phone in another time zone.
+    if day > today + timedelta(days=1):
+        raise HTTPException(422, "That day has not come yet.")
+    return day.isoformat()
+
+
+Day = Annotated[str, Depends(not_ahead)]
+
+
+def writer(db: Db, actor: Actor, now: Now) -> Iterator[Writer]:
+    try:
+        with write(db, actor, now) as w:
+            yield w
+    except street.Missing as error:
+        raise HTTPException(404, str(error)) from None
+    except street.NotAllowed as error:
+        raise HTTPException(422, str(error)) from None
+
+
+# "function": the write is saved, or has failed, before the answer goes out.
+Write = Annotated[Writer, Depends(writer, scope="function")]
+
+
+@router.get("/state")
+def state(db: Db, actor: Actor, today: Today) -> dict[str, Any]:
+    return street.everything(db, today)
+
+
+@router.post("/tasks")
+def add_task(body: NewTask, w: Write) -> dict[str, Any]:
+    return street.add_task(w, body.model_dump(mode="json"))
+
+
+@router.patch("/tasks/{task_id}")
+def edit_task(task_id: str, body: TaskEdit, w: Write) -> dict[str, Any]:
+    return street.edit_task(w, task_id, body.model_dump(mode="json", exclude_unset=True))
+
+
+@router.delete("/tasks/{task_id}")
+def delete_task(task_id: str, w: Write) -> dict[str, Any]:
+    street.delete_task(w, task_id)
+    return {}
+
+
+@router.put("/tasks/{task_id}/done/{day}")
+def tick_task(task_id: str, day: Day, w: Write) -> dict[str, Any]:
+    street.set_done(w, task_id, day, True)
+    return {}
+
+
+@router.delete("/tasks/{task_id}/done/{day}")
+def untick_task(task_id: str, day: Day, w: Write) -> dict[str, Any]:
+    street.set_done(w, task_id, day, False)
+    return {}
+
+
+@router.post("/habits")
+def add_habit(body: NewHabit, w: Write) -> dict[str, Any]:
+    return street.add_habit(w, body.model_dump(mode="json"))
+
+
+@router.patch("/habits/{habit_id}")
+def edit_habit(habit_id: str, body: HabitEdit, w: Write) -> dict[str, Any]:
+    return street.edit_habit(w, habit_id, body.model_dump(mode="json", exclude_unset=True))
+
+
+@router.delete("/habits/{habit_id}")
+def delete_habit(habit_id: str, w: Write) -> dict[str, Any]:
+    street.delete_habit(w, habit_id)
+    return {}
+
+
+@router.put("/habits/{habit_id}/ticks/{day}")
+def tick_habit(habit_id: str, day: Day, w: Write) -> dict[str, Any]:
+    street.set_lit(w, habit_id, day, True)
+    return {}
+
+
+@router.delete("/habits/{habit_id}/ticks/{day}")
+def untick_habit(habit_id: str, day: Day, w: Write) -> dict[str, Any]:
+    street.set_lit(w, habit_id, day, False)
+    return {}

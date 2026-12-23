@@ -102,9 +102,10 @@ Sheets: capture · log a meal · new/edit task · log a past session · new habi
 
 ## Data model sketch
 ```
+-- as built: server/src/oikos/migrations/. Tables not built yet are still a sketch.
 -- every table that is written to: actor human|agent:<name>, created_at, deleted_at (soft delete)
 -- day = the 04:00-to-04:00 day the client was in, sent with the write
-task(id, type one_time|recurring, subject, due, repeat_days)     -- repeat_days: weekdays, null if one_time
+task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
 subtask(id, task_id, text, done_at)                              -- actor lets Today say "Noesis added Q7"
 session(id, task_id, started_at, ended_at, minutes, note, logged_later)   -- timer = open session
@@ -112,13 +113,15 @@ note(id, body)
 food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
            status pending|estimated|typed_in, estimator, asked_at)        -- asset: uploads/ on disk
 habit(id, name, per_week 1..7, task_id null, position)           -- task_id: the task that lights it
-habit_tick(habit_id, day)                                        -- unique(habit_id, day)
-user(id, name, password_hash)                                    -- single row, effectively
+habit_tick(habit_id, day)                                        -- unique(habit_id, day); every lit window
+user(id, name, password_hash) · login(token_hash, device, …)     -- one person, one row per signed-in device
 agent_key(id, name, key_hash, created_at, last_used_at, revoked_at)  -- one per agent, same rights
-change(id, at, actor, tbl, row_id, op, before, undone_by)        -- row as it was before the write; 90 days
+change(id, action, at, actor, tbl, key, op, before, undone_by)   -- row as it was before the write; 90 days
 ```
-Derived, never stored: carried over (one-time, due before today, no `task_done`) · a lit window
-(`habit_tick`, or `task_done` of the linked task) · late (pending, `asked_at` over 2 hours ago) ·
+Ticking a task also writes the `habit_tick` of the habit it lights, in the same action, so a habit keeps
+its past when it is given another task. Undo takes back a whole action.
+
+Derived, never stored: carried over (one-time, due before today, no `task_done`) · late (pending, `asked_at` over 2 hours ago) ·
 streaks and totals.
 
 Deliberately NOT the v1 append-only event spine — plain tables + soft-delete;
@@ -126,7 +129,7 @@ small-and-ships wins. `change` exists because six agents can edit: it is for und
 ever rebuilt from it.
 
 ## Agent API surface (v1)
-`/api/health` · `/api/auth/login` · `/api/tasks` (+ `/done`, `/subtasks`, `/sessions` start/stop/log/note) ·
+`/api/health` · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`, `/subtasks`, `/sessions` start/stop/log/note) ·
 `/api/notes` · `/api/food` (POST entry; PATCH estimate, by an agent or typed in by you;
 POST ask again) · `/api/habits` (+ `/ticks`) · `/api/summary` (one day, everything) ·
 `/api/changes` (+ `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from

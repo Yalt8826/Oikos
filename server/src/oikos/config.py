@@ -3,8 +3,10 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 REPO = Path(__file__).resolve().parents[3]
+INDIA = ZoneInfo("Asia/Kolkata")
 
 
 @dataclass(frozen=True)
@@ -12,6 +14,7 @@ class Settings:
     client_dir: Path
     data_dir: Path
     version: str = "dev"
+    zone: ZoneInfo = INDIA
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -19,6 +22,7 @@ class Settings:
             client_dir=Path(os.environ.get("OIKOS_CLIENT_DIR", REPO / "client" / "dist")),
             data_dir=Path(os.environ.get("OIKOS_DATA_DIR", REPO / "server" / "data")),
             version=os.environ.get("OIKOS_VERSION", "dev"),
+            zone=ZoneInfo(os.environ.get("OIKOS_TIMEZONE", "Asia/Kolkata")),
         )
 
     @property

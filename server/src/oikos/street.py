@@ -1,0 +1,154 @@
+"""Tasks, habits, and the one tick they share. Every write goes through a Writer, so all of it
+can be undone."""
+
+import sqlite3
+from datetime import date, timedelta
+from typing import Any
+
+from .db import Row, Writer, rows
+
+RECENT = timedelta(days=14)
+
+
+class Missing(Exception):
+    """There is no such task or habit, or it was deleted."""
+
+
+class NotAllowed(Exception):
+    """The message says why, in words for the user."""
+
+
+def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
+    """What the app keeps a copy of: tasks that still matter, and every habit with all its days."""
+    since = (today - RECENT).isoformat()
+    tasks = rows(
+        db,
+        """select id, subject, due, repeat_days, actor from task
+           where deleted_at is null and (
+               repeat_days is not null
+               or not exists (select 1 from task_done where task_id = task.id)
+               or exists (select 1 from task_done where task_id = task.id and day >= ?))
+           order by created_at, id""",
+        (since,),
+    )
+    done = rows(
+        db,
+        """select task_id, day from task_done join task on task.id = task_id
+           where deleted_at is null and day >= ? order by day""",
+        (since,),
+    )
+    habits = rows(
+        db,
+        """select id, name, per_week, task_id, position, actor from habit
+           where deleted_at is null order by position""",
+    )
+    ticks: dict[str, list[str]] = {habit["id"]: [] for habit in habits}
+    for tick in rows(db, "select habit_id, day from habit_tick order by day"):
+        if tick["habit_id"] in ticks:
+            ticks[tick["habit_id"]].append(tick["day"])
+    return {
+        "day": today.isoformat(),
+        "tasks": tasks,
+        "done": done,
+        "habits": [{**habit, "days": ticks[habit["id"]]} for habit in habits],
+    }
+
+
+def add_task(w: Writer, values: Row) -> Row:
+    return w.insert("task", values)
+
+
+def edit_task(w: Writer, task_id: str, values: Row) -> Row:
+    _live(w, "task", task_id)
+    task = w.update("task", (task_id,), values)
+    if task["repeat_days"] is None:
+        _unlink(w, task_id)  # only a repeating task can light a habit
+    return task
+
+
+def delete_task(w: Writer, task_id: str) -> None:
+    w.remove("task", task_id)
+    _unlink(w, task_id)
+
+
+def set_done(w: Writer, task_id: str, day: str, done: bool) -> None:
+    """Ticks a task, and with it the habit it lights."""
+    task = _live(w, "task", task_id)
+    if done:
+        other_day = w.db.execute(
+            "select 1 from task_done where task_id = ? and day <> ?", (task_id, day)
+        ).fetchone()
+        if task["repeat_days"] is None and other_day:
+            return  # a one-time task is done once
+        w.insert("task_done", {"task_id": task_id, "day": day})
+    else:
+        w.remove("task_done", task_id, day)
+    for habit in _lit_by(w, task_id):
+        _set_tick(w, habit["id"], day, done)
+
+
+def add_habit(w: Writer, values: Row) -> Row:
+    if w.get("habit", values["id"]) is None and values["task_id"]:
+        _repeating(w, values["task_id"])
+    last = w.db.execute("select coalesce(max(position), -1) from habit").fetchone()[0]
+    habit = w.insert("habit", {**values, "position": last + 1})
+    _light_past_days(w, habit)
+    return habit
+
+
+def edit_habit(w: Writer, habit_id: str, values: Row) -> Row:
+    _live(w, "habit", habit_id)
+    if values.get("task_id"):
+        _repeating(w, values["task_id"])
+    habit = w.update("habit", (habit_id,), values)
+    if "task_id" in values:
+        _light_past_days(w, habit)
+    return habit
+
+
+def delete_habit(w: Writer, habit_id: str) -> None:
+    w.remove("habit", habit_id)
+
+
+def set_lit(w: Writer, habit_id: str, day: str, lit: bool) -> None:
+    """Ticks a habit. If a task lights it, the task is ticked: there is only one tick."""
+    habit = _live(w, "habit", habit_id)
+    if habit["task_id"]:
+        set_done(w, habit["task_id"], day, lit)
+    else:
+        _set_tick(w, habit_id, day, lit)
+
+
+def _set_tick(w: Writer, habit_id: str, day: str, lit: bool) -> None:
+    if lit:
+        w.insert("habit_tick", {"habit_id": habit_id, "day": day})
+    else:
+        w.remove("habit_tick", habit_id, day)
+
+
+def _light_past_days(w: Writer, habit: Row) -> None:
+    """A habit given a task also gets the days that task was already done."""
+    if habit["task_id"] and not habit["deleted_at"]:
+        for done in rows(w.db, "select day from task_done where task_id = ?", (habit["task_id"],)):
+            _set_tick(w, habit["id"], done["day"], True)
+
+
+def _unlink(w: Writer, task_id: str) -> None:
+    for habit in _lit_by(w, task_id):
+        w.update("habit", (habit["id"],), {"task_id": None})
+
+
+def _lit_by(w: Writer, task_id: str) -> list[Row]:
+    return rows(w.db, "select * from habit where task_id = ? and deleted_at is null", (task_id,))
+
+
+def _live(w: Writer, table: str, row_id: str) -> Row:
+    row = w.get(table, row_id)
+    if row is None or row["deleted_at"]:
+        raise Missing(f"This {table} was deleted.")
+    return row
+
+
+def _repeating(w: Writer, task_id: str) -> None:
+    if _live(w, "task", task_id)["repeat_days"] is None:
+        raise NotAllowed("Only a repeating task can light a habit.")
