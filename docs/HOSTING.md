@@ -9,7 +9,7 @@ phone → Cloudflare → tunnel "hermes-dashboard" → Caddy :9120 → OIKOS 127
 ## Everything OIKOS put there
 | What | Where |
 |---|---|
-| Releases, database, photos of meals, backups, the newest phone app | `~/oikos` |
+| Releases, database, photos of meals and notes, backups, the newest phone app | `~/oikos` |
 | Service, starts at boot and restarts after a crash | `~/.config/systemd/user/oikos.service` (written by `deploy/activate.py`) |
 | Daily copy of the backups, **on athena** | `~/.config/systemd/user/oikos-copy-backups.*` |
 | Tunnel entry for the address | `~/.cloudflared/config.yml` |
@@ -55,7 +55,7 @@ if it was off by then:
 | `by-hand-….db` | `~/oikos/current/deploy/admin backup` | until you delete it |
 | `replaced-….db` | by a restore: what was there before it | until you delete it |
 
-Changes older than 90 days leave the history on the same occasion. The photos of meals are files in
+Changes older than 90 days leave the history on the same occasion. The photos are files in
 `~/oikos/photos`. athena copies the backups and the photos every morning to `~/.local/share/oikos/backups` (`deploy/copy-backups --daily` sets that up) and shows a
 desktop warning when the newest night is more than 3 days old.
 

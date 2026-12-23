@@ -1,0 +1,105 @@
+.photo-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.photo-buttons label {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  border: 1.5px solid var(--frame);
+  border-radius: 8px;
+  font: 600 15px var(--body);
+}
+.photo-buttons label:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.photo-buttons[data-over='true'] label {
+  border-style: dashed;
+  border-color: var(--own);
+}
+.photo-buttons input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: none;
+  cursor: zoom-in;
+}
+.new-photo,
+.picture img {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  border-radius: calc(var(--round) - 1px);
+  object-fit: contain;
+}
+.new-photo {
+  margin-top: 12px;
+  border: 1px solid var(--edge);
+}
+
+/* The whole screen for one picture. A tap brings it closer, and then it can be moved around. */
+.viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--ground);
+}
+.viewer .whole {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.viewer img {
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: auto;
+  cursor: zoom-in;
+}
+.viewer [data-near='true'] img {
+  width: min(250vw, 2048px);
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.viewer .outlined {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  background: var(--ground);
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--text-quiet);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

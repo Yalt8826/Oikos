@@ -60,8 +60,11 @@ row then shows the digits and opens it again.
 **Purpose:** shared human+agent notebook; quick capture lands here.
 **Worst moment:** walking to class, one hand, an idea arriving → hold the action button on any
 screen, "Capture anything", type, Note; no navigation needed.
-**Structure:** header → "Write a note" → one card, newest first: text, then who and when.
-**Not on this screen:** folders/tags in v1, edit-history, note→task conversion UI (v1.1 via
+**Structure:** header → tags, once there are any: All, then each with its count, the most used first, in one line
+that slides sideways → "Write a note" → one card, newest first: text, tags, then who and when, with a small
+photo at the right.
+**A tag is chosen:** only its notes are shown, and a new note gets it too. Leaving Notes goes back to All.
+**Not on this screen:** folders, renaming a tag, edit-history, note→task conversion UI (v1.1 via
 long-press), search (v1.1).
 
 ### 5. Food
@@ -145,7 +148,7 @@ third goes under the first.
 | Tasks | to do and "Add a task" on the left; repeating and finished on the right |
 | Task page | three columns, no tabs: subtasks · sessions · notes, each with its own button. A running session stands above the ones before it, with its Discard and Stop |
 | A subtask's page | sessions on the left, notes on the right |
-| Notes | writing box and newest note on the left; older notes on the right |
+| Notes | the tags across the top; writing box and newest note on the left; older notes on the right |
 | Food | three columns: Log a meal · totals and the meals of today · previous days |
 | Habits | two cards per row, a full year each; one per row below 1200px |
 
@@ -159,8 +162,8 @@ third goes under the first.
   a field · `Ctrl+Enter` presses the main button of what is being written; in Capture that is Note. Never
   while a text field has focus, except `Esc` and `Ctrl+Enter`. Settings lists them. They work in a narrow
   window too.
-- **A photo** can be dropped on Log a meal, whose frame turns to dashes in clay. Dropped anywhere else,
-  nothing happens.
+- **A photo** can be dropped on Log a meal, New note and Capture, whose frame turns to dashes, or pasted there.
+  Dropped anywhere else, nothing happens.
 - **It keeps up by itself:** what changes on the phone, or by an agent, shows within a second or two.
 - Every target keeps its 44px; hover only brightens a frame, it never reveals anything.
 

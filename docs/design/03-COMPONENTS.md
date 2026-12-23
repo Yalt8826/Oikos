@@ -92,11 +92,11 @@ Black, an ivory line on top, the band in the colour of what is being changed, a 
 colour, one filled main button and a plain Close. Close by picking, tapping outside, or system back.
 | Sheet | Opens from | Contents |
 |---|---|---|
-| Capture | the action button on Today; `N` on PC | text, then Task, Meal or Note files it. Task goes on to New task and "Add a photo" to Log a meal, both with the text filled in |
+| Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Meal or Note files it. Task goes on to New task with the text filled in, and is off with a photo. Meal needs a few words, Note takes a photo alone |
 | Switch screens | holding the action button | "Capture anything", which opens Capture; the places with icon, colour and one line of status |
 | Log a meal | the action button on Food | what you ate, optional photo (taken or chosen), Log meal |
 | Edit meal | a meal on Food | the words, the photo, kcal, protein and carbs, what the estimate assumed. Other words are estimated anew; typed numbers stay |
-| Note | the action button on Notes; a note there | the text |
+| Note | the action button on Notes; a note there | the text, a photo, tags: a field for a new one, then those in use, the chosen ones filled. A photo opens over the whole screen; a tap there brings it closer |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |

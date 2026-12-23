@@ -90,7 +90,8 @@ button:disabled {
 
 /* For a mouse: a frame it is over gets brighter, and nothing else happens. */
 @media (hover: hover) {
-  :is(.outlined, .dashed, .capture, .newest-note, .to-agents, .photo-buttons label):not(:disabled):hover,
+  :is(.outlined, .dashed, .capture, .newest-note, .to-agents, .picture, .photo-buttons label):not(:disabled):hover,
+  .tag-buttons :is(input, button:not([aria-pressed='true'], :disabled)):hover,
   .choices .options button:not([aria-pressed='true']):hover,
   .field :is(input, textarea, select):hover {
     border-color: var(--text);

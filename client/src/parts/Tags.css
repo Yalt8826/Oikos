@@ -1,0 +1,69 @@
+.tag-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tag-buttons button,
+.tag-buttons input {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.3px solid var(--frame);
+  border-radius: var(--round);
+  background: none;
+  color: var(--text);
+  font: 600 15px var(--body);
+  overflow-wrap: anywhere;
+}
+.tag-buttons button[aria-pressed='true'] {
+  border-color: var(--own);
+  background: var(--own);
+  color: var(--ink);
+}
+.tag-buttons small {
+  margin-left: 7px;
+  font: 400 13px var(--figures);
+  color: var(--text-quiet);
+}
+.tag-buttons button[aria-pressed='true'] small {
+  color: var(--ink);
+}
+.tag-buttons input {
+  width: 128px;
+  border-style: dashed;
+}
+.tag-buttons input::placeholder {
+  color: var(--text-quiet);
+  opacity: 1;
+}
+.tag-buttons input:focus-visible {
+  outline: 2px solid var(--own);
+  outline-offset: -1px;
+}
+.tags .label {
+  display: block;
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Many tags must not push the Save button away. Half a row shows that there are more. */
+.tags .tag-buttons {
+  max-height: 226px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* On the phone one line that slides sideways, from edge to edge. */
+.tag-bar {
+  flex-wrap: nowrap;
+  margin-top: 16px;
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+@media (min-width: 1024px) {
+  .tag-bar {
+    flex-wrap: wrap;
+  }
+}

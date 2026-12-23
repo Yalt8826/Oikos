@@ -21,7 +21,3 @@
   border-color: var(--edge);
   color: var(--text-quiet);
 }
-
-.sheet .bottom.apart {
-  justify-content: space-between;
-}

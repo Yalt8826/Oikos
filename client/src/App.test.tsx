@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { apply, EMPTY, type Meal, type Op, type SessionChange, type Street } from './street/ops'
+import { apply, EMPTY, type Meal, type Op, type PageChange, type SessionChange, type Street } from './street/ops'
 
 const WEDNESDAY = '2026-12-23'
 const READ = { id: 'task-read', subject: 'Read 30 pages', due: '2026-12-01', repeat_days: '0123456', actor: 'human' }
@@ -64,10 +64,11 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
       meals: { do: 'add-meal', meal: made },
     }
     street = apply(street, ops[kind ?? ''] as Op)
-  } else if ((kind === 'notes' || kind === 'meals') && method === 'PATCH') {
+  } else if (kind === 'notes' && method === 'PATCH') {
+    street = apply(street, { do: 'edit-page', id, ...(JSON.parse(String(body)) as PageChange) })
+  } else if (kind === 'meals' && method === 'PATCH') {
     const { text } = JSON.parse(String(body)) as { text: string }
-    const at = new Date().toISOString()
-    street = apply(street, kind === 'notes' ? { do: 'edit-page', id, text } : { do: 'edit-meal', id, text, at })
+    street = apply(street, { do: 'edit-meal', id, text, at: new Date().toISOString() })
   } else if (kind === 'subtasks' && method === 'PATCH') {
     const change = JSON.parse(String(body)) as { name?: string; done_on?: string | null }
     if (change.name) street = apply(street, { do: 'edit-subtask', id, name: change.name })
@@ -226,15 +227,83 @@ test('a meal is logged at once and never guessed at', async () => {
   await waitFor(() => expect(wrote).toMatchObject([{ method: 'POST', path: '/meals', body: { text: 'Curd and peanuts', day: WEDNESDAY } }]))
 })
 
-test('a photo is of a meal: Capture goes on to the meal, with the words', async () => {
+/** jsdom draws nothing, so a chosen file becomes this. */
+const PICTURE = 'the-picture'
+function canDraw() {
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:it', revokeObjectURL: () => undefined }))
+  HTMLImageElement.prototype.decode = () => Promise.resolve()
+  HTMLCanvasElement.prototype.getContext = () => null
+  HTMLCanvasElement.prototype.toDataURL = () => `data:image/jpeg;base64,${PICTURE}`
+}
+const choose = (field: HTMLElement) => fireEvent.change(field, { target: { files: [new File(['x'], 'it.jpg')] } })
+
+test('a photo in Capture is kept as a meal or as a note', async () => {
+  canDraw()
   await start()
   fireEvent.click(await button(/^Capture\. Hold/))
-  const capture = within(screen.getByRole('dialog', { name: 'Capture' }))
+  let capture = within(screen.getByRole('dialog', { name: 'Capture' }))
+  const can = (name: string) => !capture.getByRole<HTMLButtonElement>('button', { name }).disabled
+  expect(capture.getByLabelText('Take a photo').getAttribute('capture')).toBe('environment')
+  choose(capture.getByLabelText('Choose one'))
+  expect(await capture.findByAltText('The photo you added')).toBeTruthy()
+  expect([can('Task'), can('Meal'), can('Note')]).toEqual([false, false, true]) // a meal needs words
   type(capture.getByLabelText('What is it?'), 'Rajma rice')
-  fireEvent.click(capture.getByRole('button', { name: 'Add a photo' }))
-  const sheet = within(screen.getByRole('dialog', { name: 'Log a meal' }))
-  expect(sheet.getByLabelText<HTMLTextAreaElement>('What did you eat?').value).toBe('Rajma rice')
-  expect(sheet.getByLabelText('Take a photo').getAttribute('capture')).toBe('environment')
+  expect([can('Task'), can('Meal'), can('Note')]).toEqual([false, true, true])
+  fireEvent.click(capture.getByRole('button', { name: 'Meal' }))
+  await waitFor(() => expect(wrote[0]).toMatchObject({ path: '/meals', body: { text: 'Rajma rice', photo: PICTURE } }))
+
+  fireEvent.click(await button(/^Capture\. Hold/))
+  capture = within(screen.getByRole('dialog', { name: 'Capture' }))
+  choose(capture.getByLabelText('Take a photo'))
+  await capture.findByAltText('The photo you added')
+  fireEvent.click(capture.getByRole('button', { name: 'Note' }))
+  await waitFor(() => expect(wrote[1]).toMatchObject({ path: '/notes', body: { text: 'Photo', photo: PICTURE } }))
+})
+
+test('a note that is there already can still get a photo', async () => {
+  canDraw()
+  street = { ...LIVED_IN, notebook: [{ id: 'n1', text: 'Heaps', written_at: '2026-12-22T10:00:00Z', actor: 'human' }] }
+  history.replaceState(null, '', '/notes')
+  await start()
+  fireEvent.click(await button(/^Heaps/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
+  choose(sheet.getByLabelText('Choose one'))
+  await sheet.findByAltText('The photo you added')
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'PATCH', path: '/notes/n1', body: { photo: PICTURE } }]))
+  fireEvent.click(await button(/^Heaps/))
+  expect(await sheet.findByRole('button', { name: /^The photo of this note/ })).toBeTruthy()
+  expect(sheet.queryByLabelText('Choose one')).toBeNull()
+})
+
+test('tags: like folders to look into, and a new note lands in the one that is open', async () => {
+  const note = (id: string, text: string, tags?: string[]) => ({ id, text, written_at: '2026-12-22T10:00:00Z', actor: 'human', ...(tags && { tags }) })
+  street = { ...LIVED_IN, notebook: [note('n1', 'Heaps', ['DSA']), note('n2', 'Hostel rent'), note('n3', 'Graphs', ['DSA', 'to read'])] }
+  history.replaceState(null, '', '/notes')
+  await start()
+  const bar = within(await screen.findByRole('group', { name: 'Show' }))
+  expect(bar.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(['All3', 'DSA2', 'to read1'])
+  fireEvent.click(bar.getByRole('button', { name: /^DSA/ }))
+  expect(screen.queryByText('Hostel rent')).toBeNull()
+
+  fireEvent.click(await button(/^New note\. Hold/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
+  expect(sheet.getByRole('button', { name: 'DSA' }).getAttribute('aria-pressed')).toBe('true')
+  type(sheet.getByLabelText('Note'), 'Tries')
+  type(sheet.getByLabelText('New tag'), 'To Read') // spelled as it is already; Enter is not needed
+  fireEvent.click(sheet.getByRole('button', { name: 'Add note' }))
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ text: 'Tries', tags: ['DSA', 'to read'] }))
+
+  fireEvent.click(await button(/^Heaps/))
+  const edit = within(screen.getByRole('dialog', { name: 'Note' }))
+  fireEvent.click(edit.getByRole('button', { name: 'DSA' }))
+  type(edit.getByLabelText('New tag'), 'exam')
+  fireEvent.keyDown(edit.getByLabelText('New tag'), { key: 'Enter' })
+  fireEvent.click(edit.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[1]).toMatchObject({ method: 'PATCH', path: '/notes/n1', body: { tags: ['exam'] } }))
+  expect(wrote[1]?.body).not.toHaveProperty('text')
+  expect(wrote[1]?.body).not.toHaveProperty('photo')
+  expect(screen.queryByText('Heaps', { selector: '.log *' })).toBeNull() // no longer in this one
 })
 
 test('previous days: one line each, and what never got its numbers', async () => {

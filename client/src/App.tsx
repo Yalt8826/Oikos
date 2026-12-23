@@ -35,6 +35,7 @@ import { CaptureSheet } from './sheets/CaptureSheet'
 import { HabitSheet } from './sheets/HabitSheet'
 import { MealSheet, NewMealSheet } from './sheets/MealSheet'
 import { NoteSheet } from './sheets/NoteSheet'
+import { PageSheet } from './sheets/PageSheet'
 import { QuoteSheet } from './sheets/QuoteSheet'
 import { SessionSheet } from './sheets/SessionSheet'
 import { NewSubtasksSheet, SubtaskSheet } from './sheets/SubtaskSheet'
@@ -48,7 +49,7 @@ import { UNDO_MS } from './street/store'
 import { subtasksOf } from './street/subtasks'
 import { habitsLine, tasksLine, tasksToday } from './street/views'
 import { startTimer, stopTimer, tickHabit } from './timer'
-import { logMeal, savePage, saveTaskNote } from './writing'
+import { addPage, logMeal, saveTaskNote } from './writing'
 import './App.css'
 
 type Shown =
@@ -61,7 +62,7 @@ type Shown =
   | { sheet: 'new-subtasks'; task: Task }
   | { sheet: 'subtask'; subtask: Subtask }
   | { sheet: 'page'; page?: Page }
-  | { sheet: 'new-meal'; text?: string }
+  | { sheet: 'new-meal' }
   | { sheet: 'meal'; meal: Meal }
   | { sheet: 'quote'; quote?: Quote | undefined }
 
@@ -106,6 +107,11 @@ function Street() {
   const goTo = (id: string, at: Part, step?: Subtask) => go({ place: 'task', id, part: at, subtask: step?.id })
   const openTask = ({ id }: Task) =>
     goTo(id, timing?.task_id === id ? 'now' : subtasksOf(street, id).length > 0 ? 'subtasks' : 'sessions')
+
+  /** The tag whose notes are shown. Notes always opens with all of them. */
+  const [chosenTag, setTag] = useState<string | null>(null)
+  if (place !== 'notes' && chosenTag !== null) setTag(null)
+  const tag = street.notebook.some(({ tags }) => chosenTag !== null && tags?.includes(chosenTag)) ? chosenTag : null
 
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
@@ -294,6 +300,8 @@ function Street() {
           <Notes
             view={view}
             today={today}
+            tag={tag}
+            onTag={setTag}
             onNew={() => show({ sheet: 'page' })}
             onPage={(page) => show({ sheet: 'page', page })}
           />
@@ -388,15 +396,15 @@ function Street() {
           <CaptureSheet
             key={number}
             onTask={(subject) => show({ sheet: 'task', subject })}
-            onNote={(text) => {
-              savePage(undefined, text)
+            onNote={(text, photo) => {
+              addPage({ text, photo })
+              setTag(null) // on Notes itself, so it is there to be seen
               close()
               const act = () => go({ place: 'notes' })
               setSaid({ text: 'Kept in Notes.', label: 'Open', act, leadsTo: 'notes' })
             }}
-            onPhoto={(text) => show({ sheet: 'new-meal', text })}
-            onMeal={(text) => {
-              logMeal(text, today)
+            onMeal={(text, photo) => {
+              logMeal(text, today, photo)
               close()
               const act = () => go({ place: 'food' })
               setSaid({ text: 'Logged in Food.', label: 'Open', act, leadsTo: 'food' })
@@ -465,16 +473,17 @@ function Street() {
           />
         )}
         {what.sheet === 'page' && (
-          <NoteSheet
+          <PageSheet
             key={number}
-            was={what.page?.text}
-            maxLength={10_000}
-            onSave={(text) => savePage(what.page, text)}
+            page={what.page}
+            notebook={street.notebook}
+            queue={view.queue}
+            tag={tag}
             onClose={close}
             onDelete={() => what.page && remove({ do: 'delete-page', id: what.page.id }, 'the note')}
           />
         )}
-        {what.sheet === 'new-meal' && <NewMealSheet key={number} today={today} text={what.text} onClose={close} />}
+        {what.sheet === 'new-meal' && <NewMealSheet key={number} today={today} onClose={close} />}
         {what.sheet === 'meal' && (
           <MealSheet
             key={number}

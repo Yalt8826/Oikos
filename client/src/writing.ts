@@ -15,14 +15,25 @@ export function saveTaskNote(task: Task, note: Note | undefined, text: string, s
   void store.change({ do: 'add-note', note: made }, task.subject)
 }
 
-/** The same for the notebook. */
-export function savePage(page: Page | undefined, text: string) {
-  if (page) {
-    if (text !== page.text) void store.change({ do: 'edit-page', id: page.id, text }, firstWords(text))
-    return
+/** What a note says that is only a photo. */
+export const ONLY_A_PHOTO = 'Photo'
+
+type Written = { text: string; tags?: readonly string[]; photo?: string | null }
+
+/** For the notebook. */
+export function addPage({ text, tags = [], photo }: Written) {
+  const page = { id: crypto.randomUUID(), text: text || ONLY_A_PHOTO, written_at: stamp(new Date()), tags }
+  void store.change({ do: 'add-page', page, ...(photo ? { photo } : {}) }, firstWords(page.text))
+}
+
+export function editPage(page: Page, { text, tags = [], photo }: Written) {
+  const now = text || ONLY_A_PHOTO
+  const change = {
+    ...(now === page.text ? {} : { text: now }),
+    ...(tags.join() === (page.tags ?? []).join() ? {} : { tags }),
+    ...(photo ? { photo } : {}),
   }
-  const made = { id: crypto.randomUUID(), text, written_at: stamp(new Date()) }
-  void store.change({ do: 'add-page', page: made }, firstWords(text))
+  if (Object.keys(change).length > 0) void store.change({ do: 'edit-page', id: page.id, ...change }, firstWords(now))
 }
 
 /** What a longer text is called where there is one line for it. */

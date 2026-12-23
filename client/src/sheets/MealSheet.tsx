@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { store, useWide } from '../app'
+import { store } from '../app'
 import { Field, SheetActions, Writing } from '../parts/Form'
-import { Icon } from '../parts/Icon'
-import { asSource, shrink, usePhoto } from '../photos'
+import { PhotoField, SavedPhoto } from '../parts/Photo'
+import { OF_A_MEAL, useNewPhoto } from '../photos'
 import { agentName } from '../screens/words'
 import type { Day } from '../street/days'
 import type { Meal } from '../street/ops'
@@ -10,20 +10,14 @@ import { stamp } from '../street/sessions'
 import type { Queued } from '../street/storage'
 import { firstWords, logMeal } from '../writing'
 
-type NewProps = {
-  today: Day
-  /** What was already written in Capture. */
-  text?: string | undefined
-  onClose: () => void
-}
+type NewProps = { today: Day; onClose: () => void }
 
-export function NewMealSheet({ today, text, onClose }: NewProps) {
+export function NewMealSheet({ today, onClose }: NewProps) {
   return (
     <>
       <h2>Log a meal</h2>
       <MealForm
         today={today}
-        text={text}
         quiet={
           <button type="button" onClick={onClose}>
             Close
@@ -37,50 +31,25 @@ export function NewMealSheet({ today, text, onClose }: NewProps) {
 
 type FormProps = {
   today: Day
-  text?: string | undefined
   /** In a sheet: the way to close it, which also puts the cursor in the field. */
   quiet?: ReactNode
   onLogged: () => void
 }
 
 /** What you ate, with a photo if words are not enough. */
-export function MealForm({ today, text: written = '', quiet, onLogged }: FormProps) {
-  const [text, setText] = useState(written)
-  const [photo, setPhoto] = useState<string | null>(null)
-  const [trouble, setTrouble] = useState('')
-  const [over, setOver] = useState(false)
-  const wide = useWide()
-  const ready = text.trim() !== ''
-
-  const pick = async (files: FileList | null) => {
-    const file = files?.[0]
-    if (!file) return
-    setTrouble('')
-    try {
-      setPhoto(await shrink(file))
-    } catch {
-      setTrouble('This picture could not be read. Try another one.')
-    }
-  }
-
+export function MealForm({ today, quiet, onLogged }: FormProps) {
+  const [text, setText] = useState('')
+  const picture = useNewPhoto(OF_A_MEAL)
+  const said = text.trim()
+  const ready = said !== '' && picture.state !== 'reading'
   return (
     <form
+      {...picture.takes}
       onSubmit={(event) => {
         event.preventDefault()
         if (!ready) return
-        logMeal(text.trim(), today, photo)
+        logMeal(said, today, picture.photo)
         onLogged()
-      }}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes('Files')) return
-        event.preventDefault()
-        setOver(true)
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(event) => {
-        event.preventDefault()
-        setOver(false)
-        void pick(event.dataTransfer.files)
       }}
     >
       <Writing
@@ -91,36 +60,8 @@ export function MealForm({ today, text: written = '', quiet, onLogged }: FormPro
         maxLength={1000}
         data-autofocus={quiet ? true : undefined}
       />
-      {photo && <img className="meal-photo" src={asSource(photo)} alt="The photo of this meal" />}
-      {photo && !ready && <p className="hint">A few words as well, so it can be counted.</p>}
-      {trouble && <p className="hint">{trouble}</p>}
-      <div className="photo-buttons" data-over={over}>
-        {wide ? (
-          <label>
-            <Icon name="camera" />
-            {photo ? 'Another one' : 'Choose a photo, or drop one here'}
-            <input type="file" accept="image/*" onChange={(e) => void pick(e.target.files)} />
-          </label>
-        ) : (
-          <label>
-            <Icon name="camera" />
-            {photo ? 'Another one' : 'Take a photo'}
-            <input type="file" accept="image/*" capture="environment" onChange={(e) => void pick(e.target.files)} />
-          </label>
-        )}
-        {photo ? (
-          <button type="button" className="outlined" onClick={() => setPhoto(null)}>
-            Remove
-          </button>
-        ) : (
-          !wide && (
-            <label>
-              Choose one
-              <input type="file" accept="image/*" onChange={(e) => void pick(e.target.files)} />
-            </label>
-          )
-        )}
-      </div>
+      <PhotoField {...picture} />
+      {picture.photo && !said && <p className="hint">A few words as well, so it can be counted.</p>}
       <SheetActions
         quiet={quiet}
         main={
@@ -172,7 +113,7 @@ export function MealSheet({ meal, queue, onClose, onDelete }: Props) {
     >
       <h2>Edit meal</h2>
       <Writing label="What you ate" value={text} onChange={setText} maxLength={1000} />
-      {meal.photo && <Photo id={meal.id} queue={queue} />}
+      {meal.photo && <SavedPhoto of="meals" id={meal.id} queue={queue} alt="The photo of this meal" />}
       <div className="numbers">
         <Field label="kcal" value={kcal} onChange={(v) => setKcal(digitsOf(v, 5))} inputMode="numeric" autoComplete="off" />
         <Field label="Protein, g" value={protein} onChange={(v) => setProtein(digitsOf(v, 4))} inputMode="numeric" autoComplete="off" />
@@ -204,8 +145,3 @@ export function MealSheet({ meal, queue, onClose, onDelete }: Props) {
 
 const gramsOf = (value: string) => (value === '' ? null : Number(value))
 const digitsOf = (value: string, most: number) => value.replace(/\D/g, '').slice(0, most)
-
-function Photo({ id, queue }: { id: string; queue: readonly Queued[] }) {
-  const source = usePhoto(id, queue)
-  return source && <img className="meal-photo" src={source} alt="The photo of this meal" />
-}

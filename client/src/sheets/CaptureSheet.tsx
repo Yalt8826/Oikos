@@ -1,34 +1,38 @@
 import { useState } from 'react'
 import { Writing } from '../parts/Form'
-import { Icon, type IconName } from '../parts/Icon'
 import type { Owner } from '../parts/GreekKey'
+import { Icon, type IconName } from '../parts/Icon'
+import { PhotoField } from '../parts/Photo'
+import { TO_READ, useNewPhoto } from '../photos'
 import './CaptureSheet.css'
 
 type Props = {
-  onNote: (text: string) => void
+  /** Without words it is only a photo. */
+  onNote: (text: string, photo: string | null) => void
   /** A task still needs its day, so it goes on to its own sheet. */
   onTask: (text: string) => void
-  onMeal: (text: string) => void
-  /** A photo is of a meal, so this goes on to the meal's own sheet. */
-  onPhoto: (text: string) => void
+  onMeal: (text: string, photo: string | null) => void
   onClose: () => void
 }
 
-/** Write first, decide what it is afterwards. */
-export function CaptureSheet({ onNote, onTask, onMeal, onPhoto, onClose }: Props) {
+/** Write first, or take a photo, and decide what it is afterwards. */
+export function CaptureSheet({ onNote, onTask, onMeal, onClose }: Props) {
   const [text, setText] = useState('')
+  const { photo, ...picture } = useNewPhoto(TO_READ)
   const said = text.trim()
-  type Kind = { of: Owner; icon: IconName; label: string; longest: number; onChoose?: (text: string) => void }
+  const fits = (longest: number) => said !== '' && said.length <= longest && picture.state !== 'reading'
+  type Kind = { of: Owner; icon: IconName; label: string; can: boolean; onChoose?: () => void }
   const kinds: Kind[] = [
-    { of: 'tasks', icon: 'tasks', label: 'Task', longest: 200, onChoose: onTask },
-    { of: 'food', icon: 'food', label: 'Meal', longest: 1000, onChoose: onMeal },
-    { of: 'notes', icon: 'notes', label: 'Note', longest: 10_000 }, // the form's own: Ctrl+Enter
+    { of: 'tasks', icon: 'tasks', label: 'Task', can: fits(200) && !photo, onChoose: () => onTask(said) },
+    { of: 'food', icon: 'food', label: 'Meal', can: fits(1000), onChoose: () => onMeal(said, photo) },
+    { of: 'notes', icon: 'notes', label: 'Note', can: fits(10_000) || photo !== null }, // the form's own: Ctrl+Enter
   ]
   return (
     <form
+      {...picture.takes}
       onSubmit={(event) => {
         event.preventDefault()
-        if (said) onNote(said)
+        if (kinds[2]?.can) onNote(said, photo)
       }}
     >
       <h2>Capture</h2>
@@ -41,25 +45,23 @@ export function CaptureSheet({ onNote, onTask, onMeal, onPhoto, onClose }: Props
         maxLength={10_000}
         data-autofocus
       />
+      <PhotoField photo={photo} {...picture} />
+      {photo && !said && <p className="hint">As a meal it needs a few words, so it can be counted.</p>}
       <div className="keep-as" role="group" aria-label="Keep it as">
-        {kinds.map(({ of, icon, label, longest, onChoose }) => (
+        {kinds.map(({ of, icon, label, can, onChoose }) => (
           <button
             key={label}
             type={onChoose ? 'button' : 'submit'}
             className={`of-${of}`}
-            disabled={!said || said.length > longest}
-            onClick={onChoose && (() => onChoose(said))}
+            disabled={!can}
+            onClick={onChoose}
           >
             <Icon name={icon} size={22} />
             {label}
           </button>
         ))}
       </div>
-      <div className="bottom apart">
-        <button type="button" onClick={() => onPhoto(said)}>
-          <Icon name="camera" size={22} />
-          Add a photo
-        </button>
+      <div className="bottom">
         <button type="button" onClick={onClose}>
           Close
         </button>

@@ -13,6 +13,20 @@
   -webkit-line-clamp: 8;
 }
 
+/* The photo stands beside the words, whatever number of lines they take. */
+.notes-page .with-photo {
+  display: grid;
+  grid-template-columns: 1fr 64px;
+  align-content: center;
+  align-items: start;
+}
+.notes-page .with-photo > * {
+  grid-column: 1;
+}
+.notes-page .with-photo .thumb {
+  grid-area: 1 / 2 / span 3;
+}
+
 /* The newest on a PC has the room to be read right there. */
 .notes-page .newest .text {
   display: block;

@@ -173,7 +173,7 @@ export function Today(props: Props) {
             <button key={page.id} type="button" className="newest-note" onClick={onNotes}>
               <span className="text">{page.text}</span>
               <span className="meta">
-                <By name={agentName(page.actor)} after={writtenLine(page, today)} />
+                <By name={agentName(page.actor)} after={`${writtenLine(page, today)}${page.photo ? '. Photo' : ''}`} />
               </span>
             </button>
           ))}

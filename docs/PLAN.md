@@ -50,6 +50,10 @@ in ~2–3 weekends.
 - You write notes; agents write notes when you ask them to (via API).
 - Quick-capture from anywhere in the app: hold the bottom button and type → lands in Notes.
   On Today, tapping it lets you file the text as a note, a meal or a task instead.
+- A note can have a **photo**, taken in Capture or added to the note later. It is never replaced: delete
+  the note for that.
+- **Tags** instead of folders: a note can have several, and tapping one on Notes shows its notes, as opening
+  a folder would. A tag exists while a note has it, so there is nothing to set up or tidy.
 
 ### 3. Food log (Hygeia estimates)
 - Capture a meal as **text**, with an optional **photo** (from the camera). A photo always
@@ -120,7 +124,7 @@ subtask(id, task_id, name, position, done_on)                    -- session and 
 session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
 task_note(id, task_id, text, written_at)                         -- on a task, outside a session
 quote(id, text, author, day)                                     -- day it was added; shown from the next one
-note(id, body)
+note(id, text, written_at, tags, photo)                          -- tags: a JSON list; photo: photos/notes/ on disk
 food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
            status pending|estimated|typed_in, estimator, asked_at)        -- asset: uploads/ on disk
 habit(id, name, per_week 1..7, task_id null, position)           -- task_id: the task it follows
@@ -257,6 +261,8 @@ woken the moment a meal is saved, not on a timer. Left: the photo test, then `v0
 **Photo test so far, 1 of 5:** a chicken salad. She named all five vegetables, which were only in the photo,
 and was about 10% under on kcal and 2 g over on protein, against a count made with the real ingredients.
 What she adds to her food list is hers to decide, from the entries (Yashas, 2026-12-23).
+**Added after first use** (Yashas, 2026-12-23): photos and tags on notes, and a photo in Capture that becomes
+a meal or a note, in `v1.0-beta5`.
 **Done when** a meal goes from waiting to estimated, and with Hygeia off it turns late and can be
 typed in.
 

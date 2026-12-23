@@ -52,7 +52,15 @@ export type Note = {
   actor: string
 }
 /** In the notebook: it belongs to no task. */
-export type Page = { id: string; text: string; written_at: string; actor: string }
+export type Page = {
+  id: string
+  text: string
+  written_at: string
+  actor: string
+  /** Missing from a copy kept before there were any. */
+  tags?: readonly string[]
+  photo?: boolean
+}
 export type Meal = {
   id: string
   day: Day
@@ -126,6 +134,7 @@ export type Street = {
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
 export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
+export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
 export type SessionChange = Partial<{ ended_at: string; note: string; subtask_id: string | null }>
 
 /** Everything the app can change. Each one is safe to send twice. */
@@ -151,10 +160,10 @@ export type Op =
   | { do: 'add-note'; note: Omit<Note, 'actor'> }
   | { do: 'edit-note'; id: string; text: string; subtask_id?: string | null }
   | { do: 'delete-note'; id: string }
-  | { do: 'add-page'; page: Omit<Page, 'actor'> }
-  | { do: 'edit-page'; id: string; text: string }
+  /** The photo is a JPEG as base64, and goes to the server only. Meals do the same. */
+  | { do: 'add-page'; page: Pick<Page, 'id' | 'text' | 'written_at' | 'tags'>; photo?: string }
+  | ({ do: 'edit-page'; id: string; photo?: string } & PageChange)
   | { do: 'delete-page'; id: string }
-  /** The photo is a JPEG as base64, and goes to the server only. */
   | { do: 'add-meal'; meal: Pick<Meal, 'id' | 'day' | 'eaten_at' | 'text'>; photo?: string }
   /** At: other words ask for another estimate, which then has its own two hours. */
   | { do: 'edit-meal'; id: string; text: string; at: string }
@@ -219,9 +228,9 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
     case 'delete-note':
       return { method: 'DELETE', path: `/task-notes/${op.id}` }
     case 'add-page':
-      return { method: 'POST', path: '/notes', body: op.page }
+      return { method: 'POST', path: '/notes', body: { ...op.page, ...(op.photo ? { photo: op.photo } : {}) } }
     case 'edit-page':
-      return { method: 'PATCH', path: `/notes/${op.id}`, body: { text: op.text } }
+      return { method: 'PATCH', path: `/notes/${op.id}`, body: { ...pageChange(op), ...(op.photo ? { photo: op.photo } : {}) } }
     case 'delete-page':
       return { method: 'DELETE', path: `/notes/${op.id}` }
     case 'add-meal':
@@ -314,9 +323,9 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, notes: without(street.notes, op.id) }
     case 'add-page':
       if (street.notebook.some(({ id }) => id === op.page.id)) return street
-      return { ...street, notebook: [...street.notebook, { ...op.page, actor: 'human' }] }
+      return { ...street, notebook: [...street.notebook, { ...op.page, photo: op.photo !== undefined, actor: 'human' }] }
     case 'edit-page':
-      return { ...street, notebook: changed(street.notebook, op.id, { text: op.text }) }
+      return { ...street, notebook: changed(street.notebook, op.id, { ...pageChange(op), ...(op.photo ? { photo: true } : {}) }) }
     case 'delete-page':
       return { ...street, notebook: without(street.notebook, op.id) }
     case 'add-meal': {
@@ -353,6 +362,11 @@ const UNCOUNTED = { kcal: null, protein: null, carbs: null, fat: null, basis: ''
 const noteChange = ({ text, subtask_id }: { text: string; subtask_id?: string | null }) => ({
   text,
   ...(subtask_id === undefined ? {} : { subtask_id }),
+})
+
+const pageChange = ({ text, tags }: PageChange): PageChange => ({
+  ...(text === undefined ? {} : { text }),
+  ...(tags === undefined ? {} : { tags }),
 })
 
 const changed = <T extends { id: string }>(rows: readonly T[], id: string, change: Partial<NoInfer<T>>) =>

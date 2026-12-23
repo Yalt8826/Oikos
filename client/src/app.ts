@@ -149,10 +149,16 @@ export function usePlace(): [Spot, (spot: Spot) => void, Place] {
   return [spot, go, from]
 }
 
-/** Closes the list of a field, if one is open. There is no call for that, but only one popover can be open. */
-function closeList(): boolean {
+/** Closes what is open above a sheet: a photo over the whole screen, or the list of a field. */
+function closeAbove(): boolean {
+  const photo = document.querySelector<HTMLDialogElement>('dialog[open]')
+  if (photo) {
+    photo.close()
+    return true
+  }
   const field = document.activeElement?.closest('option')?.closest('select')
   if (!field) return false
+  // There is no call to close a list, but only one popover can be open.
   const other = document.createElement('div')
   other.popover = 'auto'
   document.body.append(other)
@@ -167,7 +173,7 @@ export function useBack(onBack: () => boolean) {
   useEffect(() => {
     if (!onPhone) return
     const listening = Phone.addListener('backButton', () => {
-      if (!closeList() && !onBack()) void Phone.minimizeApp()
+      if (!closeAbove() && !onBack()) void Phone.minimizeApp()
     })
     return () => void listening.then((listener) => listener.remove())
   }, [onBack])
