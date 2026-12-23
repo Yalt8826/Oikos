@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Puts a committed version live on olympus. Run on athena.
+#
+#   deploy/deploy            the current commit
+#   deploy/deploy v0.1       a tag or commit; also how to go back to an older version
+#
+# Builds from git, not from the working folder, so unsaved changes never go live.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+host=${OIKOS_DEPLOY_HOST:-olympus}
+home=${OIKOS_DEPLOY_HOME:-oikos} # relative to the login folder
+
+version=$(git describe --tags --always "${1:-HEAD}")
+[[ $version =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Odd version name: $version" >&2; exit 2; }
+[ -z "$(git status --porcelain)" ] || echo "Note: uncommitted changes here are not part of $version."
+
+if ssh "$host" "test -f '$home/releases/$version/release.env'"; then
+    echo "$version is already on $host."
+else
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    git archive "$version^{commit}" | tar -x -C "$work"
+    echo "Checking and building $version"
+    "$work/check" >"$work/check.log" 2>&1 || { tail -40 "$work/check.log" >&2; exit 1; }
+
+    echo "Uploading to $host"
+    ssh "$host" "mkdir -p '$home/releases/$version'"
+    rsync -a --delete --exclude .venv --exclude __pycache__ --exclude '.*_cache' --exclude tests \
+        --relative "$work/./server" "$work/./client/dist" "$work/./deploy" "$host:$home/releases/$version/"
+    # Written last: it marks the upload as complete.
+    echo "OIKOS_VERSION=$version" | ssh "$host" "cat > '$home/releases/$version/release.env'"
+fi
+
+ssh "$host" "python3 '$home/releases/$version/deploy/activate.py' '$version'"

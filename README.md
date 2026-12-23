@@ -19,3 +19,12 @@ cd client && pnpm install && pnpm dev                                 # the clie
 
 `server/` is FastAPI and SQLite. It serves the API under `/api` and, in production, the built client
 everywhere else. `client/` is React, TypeScript and Vite.
+
+## Put it live
+```sh
+deploy/deploy           # the current commit
+deploy/deploy v0.1      # a tag or commit; also how to go back
+```
+
+Run on athena. It builds from git, runs every check, uploads to `~/oikos` on olympus, backs up the
+database and restarts the server. If the new version does not answer, it puts the old one back.

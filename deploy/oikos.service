@@ -1,0 +1,20 @@
+# Installed on olympus as ~/.config/systemd/user/oikos.service by activate.py.
+[Unit]
+Description=OIKOS
+# Never give up restarting: v1 was down for 12 days before anyone looked.
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=%h/oikos/current/server
+EnvironmentFile=%h/oikos/current/release.env
+Environment=OIKOS_CLIENT_DIR=%h/oikos/current/client/dist
+Environment=OIKOS_DATA_DIR=%h/oikos/data
+ExecStart=%h/oikos/current/server/.venv/bin/uvicorn --factory oikos.app:create_app --host 127.0.0.1 --port 8000 --no-access-log
+Restart=always
+RestartSec=2
+UMask=0077
+NoNewPrivileges=yes
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target
