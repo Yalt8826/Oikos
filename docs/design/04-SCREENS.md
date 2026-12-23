@@ -80,10 +80,11 @@ ticks queue.
 the streak line.
 
 ### 7. Settings
-**Purpose:** the quotes for Today, and signing out.
+**Purpose:** the quotes for Today, the way to what agents changed, and signing out.
 **Worst moment:** a quote heard somewhere, to be kept before it is forgotten → the action button opens
 the sheet with the keyboard up; Add quote saves and closes it.
-**Structure:** header → Quotes, newest first, "Add a quote" → Sign out, which warns only when
+**Structure:** header → Quotes, newest first, "Add a quote" → Agents, one line that opens their page →
+Sign out, which warns only when
 something unsaved would be lost.
 **Not on this screen:** theme, notifications, account.
 
@@ -100,6 +101,17 @@ one list, the first due first, each with its day.
 → action button, "Add task". Tapping a task opens its page, and back returns to the same row.
 **Not on this screen:** search, sorting, projects or tags.
 
+### 9. Agents
+**Purpose:** what the agents added or changed, with a way to take each one back.
+**Worst moment:** a task on the list that nobody remembers writing → its row says "Added by **Noesis**";
+Today says "Noesis changed 1 thing", and one tap on that leads here, to Undo.
+**Structure:** back arrow → a section for each of the last 14 days, newest first → what was done in
+words, by whom and when, Undo at the right. Undone ones stay, struck through, with "Undone by you".
+- Undo needs a connection: only the server knows whether the thing has changed again since. If it has,
+  the row says so and nothing is touched.
+- Today's line shows only what is new since this page was last open on that device.
+**Not on this screen:** talking to agents, their keys, and what you changed yourself.
+
 ---
 
 ## Desktop
@@ -110,6 +122,7 @@ no features the phone lacks. Between 600 and 1023px: the phone layout in a cente
 |---|---|
 | Login | the phone's, centered |
 | Today | three columns: tasks and tomorrow · habits, 26 weeks each · food, notes and capture. No tally: everything is in view |
+| Agents | one column, as on the phone |
 | Tasks | to do on the left; repeating and finished on the right |
 | Task page | sessions on the left, notes on the right, no tabs; a running session takes the left side |
 | Notes | writing box and newest note on the left; older notes on the right |

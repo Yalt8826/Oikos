@@ -6,7 +6,7 @@ stamps, on pure black, with one colour for each page.
 ## Hard constraints (Phase 0 — nothing below overrides these)
 1. A real Android app with the screens inside it (ADR-003) — system back gesture, drawn behind the status and
    navigation bars. The same screens open in a PC browser
-2. Exactly 8 screens in v1 (Login, Today, Tasks, Task page, Notes, Food, Habits, Settings); everything else is a
+2. Exactly 9 screens in v1 (Login, Today, Tasks, Task page, Notes, Food, Habits, Settings, Agents); everything else is a
    sheet over one of them (capture, log a meal, new/edit task, log a session, new habit, switcher)
 3. Offline is a first-class state — queued/pending visually distinct everywhere
 4. Two authors — human + agents; agent-written items always attributed
@@ -33,7 +33,7 @@ in three small things that cost nothing to keep: the Greek key, the stamp, and t
 | `01-FOUNDATIONS.md` | tokens (contrast-checked), icons, habit squares, type, spacing |
 | `02-MOTION.md` | durations, easings, signature moments, perf budget + gate |
 | `03-COMPONENTS.md` | state matrices incl. domain states (queued, pending, carried) |
-| `04-SCREENS.md` | all 6 screens, each with Worst moment + Not on this screen; sheets; desktop; questions |
+| `04-SCREENS.md` | every screen, each with Worst moment + Not on this screen; sheets; desktop; questions |
 | `../PLAN.md` | what the app does, the data model, the build order |
 | `../adr/001-stack.md` | stack decision (FastAPI + SQLite + React) |
 | `../adr/003-phone-app.md` | why the phone app is built with Capacitor, and the smoothness test |

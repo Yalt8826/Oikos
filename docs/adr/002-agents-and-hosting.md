@@ -21,8 +21,8 @@ without a service unit dies quietly (6–18 Nov), and a database on NFS is a ris
    machines: `http://127.0.0.1:8000` on olympus, `https://oikos.yalt8826.com` on athena.
 5. **One shared `oikos` skill**, kept in this repo under `agents/oikos/`: a `SKILL.md` and one
    command written with the Python standard library only. The skill names both variables as required,
-   which is what makes Hermes pass them through. Installed once on olympus; the Hermes sync carries
-   it to athena.
+   which is what makes Hermes pass them through. Each agent has its own skills folder, so each gets a
+   copy on olympus (`deploy/agents`); the Hermes sync carries them to athena.
 6. **Rules in the skill:** read before writing, never guess an id, ask before changing or deleting
    something the user wrote.
 7. **Hygeia is woken only when there is work.** A Hermes job runs a script every 5 minutes; when no
@@ -31,8 +31,8 @@ without a service unit dies quietly (6–18 Nov), and a database on NFS is a ris
 ## Decision: change history
 8. Every write stores the row as it was before, who changed it and when, in one `change` table,
    kept for 90 days.
-9. **Undo** puts that row back, as a new change. It is refused if the row has changed again since,
-   so an undo never wipes out later work.
+9. **Undo** puts that row back, as a new change. It is refused if the row is no longer as the change
+   left it, so an undo never wipes out later work.
 10. This is not v1's event spine: the plain tables stay the truth, and nothing is rebuilt from
     `change`.
 
@@ -65,5 +65,5 @@ without a service unit dies quietly (6–18 Nov), and a database on NFS is a ris
 ## Consequences
 + The app shows who did what, and any agent change can be taken back.
 + The app keeps working when every agent is down.
-− Keys must be placed by hand on each machine (six agents, two `.env` files each).
+− Keys do not sync, so `deploy/agents connect` writes them on both machines (two `.env` files each).
 − The `change` table is written on every write; pruned nightly with the backup.

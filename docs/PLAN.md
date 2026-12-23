@@ -99,6 +99,7 @@ email ingest · goals/projects boards · multi-user anything.
 |---|---|
 | **Login** | once; session persists |
 | **Today** | a quote, today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
+| **Agents** | what agents changed in two weeks, with Undo |
 | **Tasks** | every task: to do, repeating, finished lately |
 | **Task page** | every past session, every note, edit/delete; New session opens its own page with the timer and note; later subtasks and logging a past session |
 | **Notes** | shared notes feed, author badge (you / agent name), quick-add |
@@ -145,8 +146,9 @@ POST ask again) · `/api/habits` (+ `/ticks`) · `/api/summary` (one day, everyt
 `/api/changes` (+ `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from
 the login or the agent's key; a request cannot name its own.
 
-The agents' command covers the same ground: `oikos today`, `add-task`, `done`, `log-session`, `note`,
-`meals --pending`, `estimate`, `tick`, `summary`, `undo`.
+The agents' command covers the same ground: `today`, `summary`, `tasks`, `add-task`, `done`, `tick`,
+`start`, `stop`, `log-session`, `note`, `changes`, `undo` and more (`agents/oikos/SKILL.md`); later
+`meals --pending` and `estimate`.
 
 ## Stack (ADR-001, accepted)
 **FastAPI + SQLite (WAL) + React (Vite/TS). The server gives a PC browser the built
