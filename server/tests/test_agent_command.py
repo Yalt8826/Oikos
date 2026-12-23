@@ -1,0 +1,210 @@
+"""The agents' command, run against a real server over a real connection."""
+
+import importlib.util
+import io
+import re
+import sqlite3
+import threading
+import time
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+import uvicorn
+
+from oikos import agent_keys
+from oikos.app import create_app
+from oikos.config import Settings
+from oikos.db import connect, rows, write
+from oikos.request import get_now
+
+SCRIPT = Path(__file__).parents[2] / "agents" / "oikos" / "scripts" / "oikos.py"
+_spec = importlib.util.spec_from_file_location("oikos_command", SCRIPT)
+command = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(command)
+
+# 18:00 on a Wednesday in India.
+NOW = datetime(2026, 12, 23, 12, 30, tzinfo=UTC)
+
+Run = Callable[..., str]
+
+
+@pytest.fixture
+def server(settings: Settings) -> Iterator[str]:
+    app = create_app(settings)
+    app.dependency_overrides[get_now] = lambda: NOW
+    running = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))
+    thread = threading.Thread(target=running.run)
+    thread.start()
+    while not running.started:
+        time.sleep(0.01)
+    yield f"http://127.0.0.1:{running.servers[0].sockets[0].getsockname()[1]}"
+    running.should_exit = True
+    thread.join()
+
+
+@pytest.fixture
+def data(settings: Settings, server: str) -> Iterator[sqlite3.Connection]:
+    db = connect(settings.database)
+    yield db
+    db.close()
+
+
+@pytest.fixture
+def run(
+    server: str,
+    data: sqlite3.Connection,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> Run:
+    """Runs a command as Noesis and gives back what it printed."""
+    monkeypatch.setenv("OIKOS_URL", server)
+    monkeypatch.setenv("OIKOS_KEY", agent_keys.add_key(data, "noesis", NOW))
+    monkeypatch.setenv("TZ", "Asia/Kolkata")
+    time.tzset()
+    monkeypatch.setattr(command, "datetime", _Clock)
+
+    def run(*arguments: str, fails: bool = False) -> str:
+        assert command.main(list(arguments)) == (1 if fails else 0)
+        shown = capsys.readouterr()
+        return shown.err if fails else shown.out
+
+    return run
+
+
+class _Clock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW.astimezone(tz)
+
+
+def id_of(shown: str, name: str) -> str:
+    """The id at the end of the line with this name, as an agent reads it."""
+    return next(line for line in shown.splitlines() if name in line).split(" | ")[-1]
+
+
+def test_a_task_from_asking_to_undoing(run: Run, data: sqlite3.Connection) -> None:
+    said = run("add-task", "Buy", "eggs", "--for", "tomorrow")
+    assert said.startswith("Added the task “Buy eggs”, for 24 December. To take it back: undo ")
+    [task] = rows(data, "select subject, due, actor from task")
+    assert task == {"subject": "Buy eggs", "due": "2026-12-24", "actor": "agent:noesis"}
+
+    eggs = id_of(run("tasks"), "Buy eggs")
+    assert "Renamed" in run("edit-task", eggs, "--subject", "Buy 12 eggs", "--for", "today")
+    assert run("done", eggs).startswith("Ticked “Buy 12 eggs”.")
+    assert run("done", eggs) == "Nothing was changed, it is already like that.\n"
+    assert re.search(r"\[x\] Buy 12 eggs \| by noesis", run("today"))
+
+    change = said.split()[-1]
+    assert "changed again" in run("undo", change, fails=True)
+    assert run("undo", id_of(run("changes"), "Ticked")).startswith("Taken back: Ticked")
+    assert "[ ] Buy 12 eggs" in run("today")
+
+
+def test_a_day_is_shown_whole(run: Run, data: sqlite3.Connection) -> None:
+    with write(data, "human", NOW) as w:
+        values = {"id": "the-users-task", "subject": "Thesis", "due": "2026-12-21"}
+        w.insert("task", {**values, "repeat_days": None})
+    run("add-task", "Read 30 pages", "--every", "day")
+    read = id_of(run("tasks"), "Read")
+    run("add-habit", "Reading", "--per-week", "5", "--follows", read)
+    run("done", read)
+    run("log-session", read, "--minutes", "75", "--note", "Chapter 5")
+    run("note", read, "Skip", "page 40")
+    shown = run("today")
+    for line in (
+        "Wednesday 23 December 2026 (today)",
+        "Tasks, 1 of 2 done",
+        "[x] Read 30 pages | every day | by noesis",
+        "[ ] Thesis | since 2026-12-21 | by user | the-user",
+        "[x] Reading | 1 of 5 this week | by noesis",
+        "Sessions, 1 h 15 min",
+        "- 16:45-18:00 | Read 30 pages | 1 h 15 min | note: Chapter 5 | by noesis",
+        "- Read 30 pages | Skip page 40 | by noesis",
+    ):
+        assert line in shown
+    assert "Tasks, 0 of 1 done" in run("summary", "yesterday")
+    assert "note: Chapter 5" in run("task", read)
+
+
+def test_days_and_repeats_by_name(run: Run, data: sqlite3.Connection) -> None:
+    for number, given in enumerate(
+        (("--for", "friday"), ("--for", "wed"), ("--every", "mon,sun"), ("--every", "weekdays"))
+    ):
+        run("add-task", f"Task {number}", *given)
+    assert [tuple(row.values()) for row in rows(data, "select due, repeat_days from task")] == [
+        ("2026-12-25", None),
+        ("2026-12-30", None),  # the coming one: today would be "today"
+        ("2026-12-23", "06"),
+        ("2026-12-23", "01234"),
+    ]
+    assert "is not a day" in run("add-task", "X", "--for", "someday", fails=True)
+    assert "is not a repeat" in run("add-task", "X", "--every", "fortnight", fails=True)
+    assert "is not a day" in run("summary", "friday", fails=True)  # past or coming?
+
+
+def test_the_timer_and_work_on_another_day(run: Run, data: sqlite3.Connection) -> None:
+    run("add-task", "Thesis")
+    thesis = id_of(run("tasks"), "Thesis")
+    assert run("start", thesis).startswith("Started a session on “Thesis”.")
+    assert run("stop", "--note", "Intro done").startswith("Ended the session on “Thesis”.")
+    assert run("stop", fails=True) == "No session is running.\n"
+    run("log-session", thesis, "--minutes", "30", "--day", "yesterday", "--at", "01:30")
+    assert rows(data, "select day, started_at, note from session order by started_at") == [
+        {"day": "2026-12-22", "started_at": "2026-12-22T20:00:00Z", "note": ""},
+        {"day": "2026-12-23", "started_at": "2026-12-23T12:30:00Z", "note": "Intro done"},
+    ]
+    early = ("log-session", thesis, "--minutes", "30")
+    assert "--at" in run(*early, "--day", "yesterday", fails=True)
+    assert "in the future" in run(*early, "--at", "17:45", fails=True)
+
+
+def test_longer_text_comes_from_standard_input(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    run("add-task", "Thesis")
+    thesis = id_of(run("tasks"), "Thesis")
+    monkeypatch.setattr("sys.stdin", io.StringIO('Costs $5,\nsays "Rao"'))
+    run("note", thesis, "-")
+    shown = run("task", thesis)
+    assert 'Costs $5,\nsays "Rao"' in shown
+    note = id_of(shown, 'says "Rao"')
+    assert run("edit-note", note, "Free after all").startswith("Changed a note on “Thesis”.")
+    assert run("delete", note).startswith("Deleted a note on “Thesis”.")
+
+
+def test_ids_are_never_guessed(run: Run, data: sqlite3.Connection) -> None:
+    with write(data, "human", NOW) as w:
+        for row_id in ("thesis-one", "thesis-two"):
+            values = {"id": row_id, "subject": row_id, "due": "2026-12-23", "repeat_days": None}
+            w.insert("task", values)
+    shown = run("tasks")
+    assert id_of(shown, "thesis-one") == "thesis-o"
+    assert "Look it up first" in run("done", "buy-eggs", fails=True)
+    assert "Look it up first" in run("done", "th", fails=True)
+    assert "More than one task" in run("done", "thesis-", fails=True)
+    assert "Look it up first" in run("tick", "thesis-one", fails=True)  # a task is not a habit
+
+
+def test_what_goes_wrong_is_said(
+    run: Run, data: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert "subject" in run("add-task", "x" * 201, fails=True)
+    agent_keys.revoke_key(data, "noesis", NOW)
+    assert run("today", fails=True) == "This agent key is wrong or was revoked.\n"
+    monkeypatch.setattr(command.time, "sleep", lambda _: None)
+    monkeypatch.setenv("OIKOS_URL", "http://127.0.0.1:9")
+    assert "cannot be reached" in run("today", fails=True)
+    for unsafe in ("http://oikos.example.com", "file://localhost/etc", "ftp://localhost"):
+        monkeypatch.setenv("OIKOS_URL", unsafe)
+        assert "https://" in run("today", fails=True)
+    monkeypatch.delenv("OIKOS_URL")
+    assert "Load the oikos skill" in run("today", fails=True)
+
+
+def test_every_command_in_the_skill_exists() -> None:
+    skill = (SCRIPT.parents[1] / "SKILL.md").read_text()
+    table = [line for line in skill.splitlines() if line.startswith("| ") and "`" in line]
+    named = {word for line in table for word in re.findall(r"`([a-z][a-z-]+)(?: |`)", line)}
+    commands = command._parser()._subparsers._group_actions[0].choices
+    assert set(commands) - named == set()
+    assert named - set(commands) - {"weekdays", "day", "mon"} == set()

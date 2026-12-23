@@ -6,8 +6,8 @@ cd "$(dirname "$0")"
 server() {
     cd server
     uv sync --quiet --locked
-    uv run --no-sync ruff format --check --quiet . ../deploy
-    uv run --no-sync ruff check --quiet . ../deploy
+    uv run --no-sync ruff format --check --quiet . ../deploy ../agents
+    uv run --no-sync ruff check --quiet . ../deploy ../agents
     uv run --no-sync pytest --quiet
 }
 

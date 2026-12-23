@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from datetime import date, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from . import history, street
@@ -75,9 +75,10 @@ def not_ahead(day: date, today: Today) -> str:
 Day = Annotated[str, Depends(not_ahead)]
 
 
-def writer(db: Db, actor: Actor, now: Now) -> Iterator[Writer]:
+def writer(db: Db, actor: Actor, now: Now, response: Response) -> Iterator[Writer]:
     try:
         with write(db, actor, now) as w:
+            response.headers["Oikos-Change"] = w.action  # what /api/changes calls it, for undo
             yield w
     except street.Missing as error:
         raise HTTPException(404, str(error)) from None

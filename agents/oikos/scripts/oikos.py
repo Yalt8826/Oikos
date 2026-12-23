@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""Read and change what is in OIKOS. Needs OIKOS_URL and OIKOS_KEY; Python's own library only."""
+
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import UTC, date, datetime, timedelta
+
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+KINDS = {  # what /api/state calls them, their name in words, and where they are changed
+    "tasks": ("task", "/tasks"),
+    "habits": ("habit", "/habits"),
+    "sessions": ("session", "/sessions"),
+    "notes": ("note", "/task-notes"),
+    "quotes": ("quote", "/quotes"),
+}
+TRIES = 3
+
+
+class Problem(Exception):
+    """The message is for the agent to read."""
+
+
+# --- Asking the server
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Following one would send the key along to wherever it points."""
+
+    def redirect_request(self, *_):
+        return None
+
+
+_open = urllib.request.build_opener(_NoRedirects).open
+
+
+def ask(method: str, path: str, body: dict | None = None) -> tuple[object, str]:
+    """The answer, and the id of the change it made. Safe to repeat: new rows carry their own id."""
+    url, key = os.environ.get("OIKOS_URL", "").rstrip("/"), os.environ.get("OIKOS_KEY", "")
+    if not url or not key:
+        raise Problem("OIKOS_URL and OIKOS_KEY are not set. Load the oikos skill, then try again.")
+    host = urllib.parse.urlsplit(url)
+    here = host.scheme == "http" and host.hostname in ("127.0.0.1", "localhost")
+    if host.scheme != "https" and not here:
+        raise Problem("OIKOS_URL must start with https://, or the key could be read on the way.")
+    request = urllib.request.Request(  # noqa: S310  (checked just above)
+        f"{url}/api{path}",
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "User-Agent": "oikos-agent/1",  # Cloudflare turns Python's own away
+        },
+    )
+    for left in reversed(range(TRIES)):
+        try:
+            with _open(request, timeout=20) as answer:
+                return json.load(answer), answer.headers.get("Oikos-Change", "")
+        except urllib.error.HTTPError as error:
+            if error.code < 500:
+                raise Problem(_why(error)) from None
+            trouble = f"it answered {error.code}"
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            trouble = str(getattr(error, "reason", error))
+        if left:
+            time.sleep(1)
+    raise Problem(f"OIKOS cannot be reached ({trouble}). Nothing was saved. Tell the user.")
+
+
+def _why(error: urllib.error.HTTPError) -> str:
+    try:
+        detail = json.load(error)["detail"]
+    except (ValueError, KeyError, TypeError):
+        return f"OIKOS said no ({error.code})."
+    if isinstance(detail, str):
+        return detail
+    return "; ".join(f"{each['loc'][-1]}: {each['msg']}" for each in detail)
+
+
+def change(method: str, path: str, body: dict | None = None) -> None:
+    """Makes a change and says what it did, in the words the app shows."""
+    _, change_id = ask(method, path, body)
+    made = next((c for c in ask("GET", "/changes?most=50")[0] if c["id"] == change_id), None)
+    if made is None:
+        print("Nothing was changed, it is already like that.")
+    else:
+        print(f"{made['what']}. To take it back: undo {change_id[:12]}")
+
+
+# --- Finding rows and days
+
+
+class Data:
+    """Everything the app has, with the short ids that are printed."""
+
+    def __init__(self) -> None:
+        self.state = ask("GET", "/state")[0]
+        self.today = date.fromisoformat(self.state["day"])
+        self.kind = {row["id"]: kind for kind in KINDS for row in self.state[kind]}
+
+    def short(self, row_id: str) -> str:
+        length = 8
+        while any(i != row_id and i.startswith(row_id[:length]) for i in self.kind):
+            length += 1
+        return row_id[:length]
+
+    def find(self, given: str, *kinds: str) -> dict:
+        wanted = [i for i in self.kind if self.kind[i] in kinds and i.startswith(given)]
+        exact = [i for i in wanted if i == given]
+        named = " or ".join(KINDS[kind][0] for kind in kinds)
+        if not wanted or len(given) < 6:
+            raise Problem(f"No {named} has the id {given}. Look it up first, do not guess.")
+        if len(wanted) > 1 and not exact:
+            raise Problem(f"More than one {named} starts with {given}. Give the whole id.")
+        row_id = (exact or wanted)[0]
+        return next(row for row in self.state[self.kind[row_id]] if row["id"] == row_id)
+
+    def day(self, given: str | None, *, coming: bool = False) -> date:
+        """A day by name or date. Days run 04:00 to 04:00 and the server knows which it is."""
+        text = (given or "today").lower()
+        steps = {"yesterday": -1, "today": 0, "tomorrow": 1}
+        if text in steps:
+            return self.today + timedelta(days=steps[text])
+        weekday = _weekday(text)
+        if coming and weekday is not None:
+            return self.today + timedelta(days=(weekday - self.today.weekday() - 1) % 7 + 1)
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            names = "today, tomorrow, yesterday" + (", a weekday" if coming else "")
+            raise Problem(f"{given} is not a day. Use {names} or 2026-12-31.") from None
+
+
+def _weekday(text: str) -> int | None:
+    found = [i for i, name in enumerate(WEEKDAYS) if len(text) >= 3 and name.startswith(text)]
+    return found[0] if found else None
+
+
+def repeat(text: str) -> str:
+    """'day', 'weekdays' or 'mon,wed,fri' as the digits the server keeps, Monday 0."""
+    if text.lower() in ("day", "days", "daily"):
+        return "0123456"
+    if text.lower() == "weekdays":
+        return "01234"
+    days = [_weekday(part.strip().lower()) for part in text.split(",")]
+    if None in days:
+        raise Problem(f"{text} is not a repeat. Use day, weekdays, or days like mon,wed,fri.")
+    return "".join(str(day) for day in sorted(set(days)))
+
+
+def words(given: list[str]) -> str:
+    """The text as given, or from standard input for a single '-'."""
+    return sys.stdin.read() if given == ["-"] else " ".join(given)
+
+
+# --- Showing
+
+
+def _date(day: date) -> str:
+    return f"{WEEKDAYS[day.weekday()].capitalize()} {day.day} {day:%B %Y}"
+
+
+def _repeats(days: str) -> str:
+    if days == "0123456":
+        return "every day"
+    return "every " + ", ".join(WEEKDAYS[int(day)][:3].capitalize() for day in days)
+
+
+def _by(row: dict) -> str:
+    return f"by {row['actor'].removeprefix('agent:').replace('human', 'user')}"
+
+
+def _spell(minutes: int) -> str:
+    return f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
+
+
+def _clock(moment: str) -> str:
+    return f"{datetime.fromisoformat(moment).astimezone():%H:%M}"
+
+
+def _line(mark: str, *parts: str) -> str:
+    return f"{mark} " + " | ".join(part for part in parts if part)
+
+
+def _box(done: bool) -> str:
+    return "[x]" if done else "[ ]"
+
+
+def _session_line(data: Data, row: dict, *about: str) -> str:
+    end = _clock(row["ended_at"]) if row["ended_at"] else "running"
+    span = f"{_clock(row['started_at'])}-{end}"
+    note = f"note: {row['note']}" if row["note"] else ""
+    return _line("-", span, *about, note, _by(row), data.short(row["id"]))
+
+
+def show_day(given: argparse.Namespace) -> None:
+    data = Data()
+    day = data.day(getattr(given, "day", None))
+    found = ask("GET", f"/summary?day={day}")[0]
+    print(_date(day) + (" (today)" if day == data.today else ""))
+
+    done = sum(task["done"] for task in found["tasks"])
+    print(f"\nTasks, {done} of {len(found['tasks'])} done")
+    for task in found["tasks"]:
+        when = _repeats(task["repeat_days"]) if task["repeat_days"] else ""
+        late = f"since {task['due']}" if task["carried_over"] else ""
+        print(
+            _line(
+                _box(task["done"]), task["subject"], when, late, _by(task), data.short(task["id"])
+            )
+        )
+    print("\nHabits")
+    for habit in found["habits"]:
+        week = f"{habit['this_week']} of {habit['per_week']} this week"
+        print(_line(_box(habit["done"]), habit["name"], week, _by(habit), data.short(habit["id"])))
+    if found["sessions"]:
+        print(f"\nSessions, {_spell(sum(s['minutes'] for s in found['sessions']))}")
+        for row in found["sessions"]:
+            print(_session_line(data, row, row["subject"], _spell(row["minutes"])))
+    if found["notes"]:
+        print("\nNotes")
+        for note in found["notes"]:
+            print(_line("-", note["subject"], note["text"], _by(note), data.short(note["id"])))
+
+
+def show_tasks(_: argparse.Namespace) -> None:
+    data = Data()
+    finished = {row["task_id"]: row["day"] for row in data.state["done"]}
+    tasks = data.state["tasks"]
+    once = sorted((t for t in tasks if t["repeat_days"] is None), key=lambda t: t["due"])
+    print("To do")
+    for task in once:
+        if task["id"] not in finished:
+            print(
+                _line(
+                    "[ ]", task["subject"], f"due {task['due']}", _by(task), data.short(task["id"])
+                )
+            )
+    print("\nRepeating")
+    for task in tasks:
+        if task["repeat_days"] is not None:
+            print(
+                _line(
+                    "-",
+                    task["subject"],
+                    _repeats(task["repeat_days"]),
+                    _by(task),
+                    data.short(task["id"]),
+                )
+            )
+    print("\nFinished in the last two weeks")
+    for task in once:
+        if task["id"] in finished:
+            day = f"done {finished[task['id']]}"
+            print(_line("[x]", task["subject"], day, _by(task), data.short(task["id"])))
+
+
+def show_task(given: argparse.Namespace) -> None:
+    data = Data()
+    task = data.find(given.task, "tasks")
+    when = _repeats(task["repeat_days"]) if task["repeat_days"] else f"due {task['due']}"
+    print(_line("-", task["subject"], when, _by(task), data.short(task["id"])))
+    days = [row["day"] for row in data.state["done"] if row["task_id"] == task["id"]]
+    print(f"Done in the last two weeks: {', '.join(days) or 'not once'}")
+    print("\nSessions, the last first")
+    for row in reversed([s for s in data.state["sessions"] if s["task_id"] == task["id"]]):
+        print(_session_line(data, row, row["day"]))
+    print("\nNotes, the last first")
+    for note in reversed([n for n in data.state["notes"] if n["task_id"] == task["id"]]):
+        day = f"{datetime.fromisoformat(note['written_at']).astimezone():%Y-%m-%d}"
+        print(_line("-", day, note["text"], _by(note), data.short(note["id"])))
+
+
+def show_quotes(_: argparse.Namespace) -> None:
+    data = Data()
+    for quote in data.state["quotes"]:
+        print(_line("-", quote["text"], quote["author"], data.short(quote["id"])))
+
+
+def show_changes(given: argparse.Namespace) -> None:
+    for row in ask("GET", f"/changes?most={given.most}")[0]:
+        at = f"{datetime.fromisoformat(row['at']).astimezone():%Y-%m-%d %H:%M}"
+        undone = f"undone {_by({'actor': row['undone_by']})}" if row["undone_by"] else ""
+        print(_line("-", at, row["what"], _by(row), undone, row["id"][:12]))
+
+
+# --- Changing
+
+
+def add_task(given: argparse.Namespace) -> None:
+    day = Data().day(given.day, coming=True)
+    body = {"id": str(uuid.uuid4()), "subject": words(given.subject), "due": day.isoformat()}
+    if given.every:
+        body["repeat_days"] = repeat(given.every)
+    change("POST", "/tasks", body)
+
+
+def edit_task(given: argparse.Namespace) -> None:
+    data = Data()
+    task = data.find(given.task, "tasks")
+    body: dict[str, object] = {}
+    if given.subject:
+        body["subject"] = given.subject
+    if given.day:
+        body["due"] = data.day(given.day, coming=True).isoformat()
+    if given.every:
+        body["repeat_days"] = None if given.every == "never" else repeat(given.every)
+    if not body:
+        raise Problem("Say what to change: --subject, --for or --every.")
+    change("PATCH", f"/tasks/{task['id']}", body)
+
+
+def tick(given: argparse.Namespace) -> None:
+    data = Data()
+    kind, part = ("tasks", "done") if given.of == "task" else ("habits", "ticks")
+    row = data.find(given.id, kind)
+    change(given.method, f"/{kind}/{row['id']}/{part}/{data.day(given.day)}")
+
+
+def add_habit(given: argparse.Namespace) -> None:
+    body = {"id": str(uuid.uuid4()), "name": words(given.name), "per_week": given.per_week}
+    if given.follows:
+        body["task_id"] = Data().find(given.follows, "tasks")["id"]
+    change("POST", "/habits", body)
+
+
+def edit_habit(given: argparse.Namespace) -> None:
+    data = Data()
+    habit = data.find(given.habit, "habits")
+    body: dict[str, object] = {}
+    if given.name:
+        body["name"] = given.name
+    if given.per_week:
+        body["per_week"] = given.per_week
+    if given.follows:
+        nothing = given.follows == "nothing"
+        body["task_id"] = None if nothing else data.find(given.follows, "tasks")["id"]
+    if not body:
+        raise Problem("Say what to change: --name, --per-week or --follows.")
+    change("PATCH", f"/habits/{habit['id']}", body)
+
+
+def start(given: argparse.Namespace) -> None:
+    data = Data()
+    task = data.find(given.task, "tasks")
+    body = {
+        "task_id": task["id"],
+        "day": data.today.isoformat(),
+        "started_at": _utc(datetime.now(UTC)),
+    }
+    change("POST", "/sessions", {"id": str(uuid.uuid4()), **body})
+
+
+def stop(given: argparse.Namespace) -> None:
+    running = [row for row in Data().state["sessions"] if row["ended_at"] is None]
+    if not running:
+        raise Problem("No session is running.")
+    body = {"ended_at": _utc(datetime.now(UTC))}
+    if given.note:
+        body["note"] = "\n".join(filter(None, (running[0]["note"], given.note)))
+    change("PATCH", f"/sessions/{running[0]['id']}", body)
+
+
+def log_session(given: argparse.Namespace) -> None:
+    """A finished session: the last so many minutes, or from a time on a day."""
+    data = Data()
+    task, day = data.find(given.task, "tasks"), data.day(given.day)
+    long = timedelta(minutes=given.minutes)
+    if given.at:
+        try:
+            clock = datetime.strptime(given.at, "%H:%M").time()
+        except ValueError:
+            raise Problem(f"{given.at} is not a time. Use one like 16:40.") from None
+        # Hours before 04:00 still belong to the day that began the morning before.
+        on = day + timedelta(days=1) if clock.hour < 4 else day
+        began = datetime.combine(on, clock).astimezone()
+    elif day == data.today:
+        began = datetime.now(UTC) - long
+    else:
+        raise Problem("For another day, say when it started with --at, like --at 16:40.")
+    if began + long > datetime.now(UTC) + timedelta(minutes=1):
+        raise Problem("That session would end in the future.")
+    body = {
+        "id": str(uuid.uuid4()),
+        "task_id": task["id"],
+        "day": day.isoformat(),
+        "started_at": _utc(began),
+        "ended_at": _utc(began + long),
+        "note": given.note or "",
+    }
+    change("POST", "/sessions", body)
+
+
+def _utc(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def note(given: argparse.Namespace) -> None:
+    task = Data().find(given.task, "tasks")
+    body = {"task_id": task["id"], "text": words(given.text), "written_at": _utc(datetime.now(UTC))}
+    change("POST", "/task-notes", {"id": str(uuid.uuid4()), **body})
+
+
+def edit_note(given: argparse.Namespace) -> None:
+    """Replaces the text, of a note or of the note a session has."""
+    row = (data := Data()).find(given.note, "notes", "sessions")
+    name = "text" if data.kind[row["id"]] == "notes" else "note"
+    change("PATCH", f"{KINDS[data.kind[row['id']]][1]}/{row['id']}", {name: words(given.text)})
+
+
+def add_quote(given: argparse.Namespace) -> None:
+    body = {"text": words(given.text), "author": given.author, "day": Data().today.isoformat()}
+    change("POST", "/quotes", {"id": str(uuid.uuid4()), **body})
+
+
+def delete(given: argparse.Namespace) -> None:
+    row = (data := Data()).find(given.id, *KINDS)
+    change("DELETE", f"{KINDS[data.kind[row['id']]][1]}/{row['id']}")
+
+
+def undo(given: argparse.Namespace) -> None:
+    listed = [c for c in ask("GET", "/changes?most=200")[0] if c["id"].startswith(given.change)]
+    if len(listed) != 1 or len(given.change) < 8:
+        raise Problem(f"No change has the id {given.change}. See: changes")
+    ask("POST", f"/changes/{listed[0]['id']}/undo")
+    print(f"Taken back: {listed[0]['what']}")
+
+
+# --- The command
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="oikos", description=__doc__)
+    commands = parser.add_subparsers(required=True, metavar="command")
+
+    def command(name: str, run, about: str, *takes: str, **fixed) -> argparse.ArgumentParser:
+        made = commands.add_parser(name, help=about, description=about)
+        made.set_defaults(run=run, **fixed)
+        for each in takes:
+            made.add_argument(each)
+        return made
+
+    command("today", show_day, "today: tasks, habits, sessions and notes")
+    command("summary", show_day, "the same for one day").add_argument("day", nargs="?")
+    command("tasks", show_tasks, "every task: to do, repeating, finished lately")
+    command("task", show_task, "one task with all its sessions and notes", "task")
+
+    adding = command("add-task", add_task, "write a task")
+    adding.add_argument("subject", nargs="+")
+    editing = command("edit-task", edit_task, "change a task", "task")
+    editing.add_argument("--subject")
+    for each, never in ((adding, ""), (editing, ", or never for a one-time task")):
+        each.add_argument("--for", dest="day", metavar="DAY", help="tomorrow, friday, 2026-12-31")
+        each.add_argument("--every", metavar="DAYS", help=f"day, weekdays, mon,wed,fri{never}")
+    for name, of, method, about in (
+        ("done", "task", "PUT", "tick a task"),
+        ("not-done", "task", "DELETE", "take a task's tick away"),
+        ("tick", "habit", "PUT", "tick a habit"),
+        ("untick", "habit", "DELETE", "take a habit's tick away"),
+    ):
+        ticking = command(name, tick, about, "id", of=of, method=method)
+        ticking.add_argument("--day", help="yesterday or a date; today if left out")
+
+    adding = command("add-habit", add_habit, "add a habit")
+    adding.add_argument("name", nargs="+")
+    editing = command("edit-habit", edit_habit, "change a habit", "habit")
+    editing.add_argument("--name")
+    adding.add_argument("--per-week", type=int, default=7, help="days a week, 1 to 7")
+    editing.add_argument("--per-week", type=int, help="days a week, 1 to 7")
+    adding.add_argument("--follows", metavar="TASK", help="the repeating task that ticks it")
+    editing.add_argument("--follows", metavar="TASK", help="the same, or nothing")
+
+    command("start", start, "start the timer on a task", "task")
+    command("stop", stop, "stop the running timer").add_argument("--note")
+    logging = command("log-session", log_session, "add work that was not timed", "task")
+    logging.add_argument("--minutes", type=int, required=True)
+    logging.add_argument("--day", help="yesterday or a date; today if left out")
+    logging.add_argument("--at", metavar="TIME", help="when it started, like 16:40")
+    logging.add_argument("--note")
+
+    command("note", note, "write a note on a task", "task").add_argument("text", nargs="+")
+    command("edit-note", edit_note, "replace a note's text", "note").add_argument("text", nargs="+")
+    command("quotes", show_quotes, "the quotes Today picks from")
+    quoting = command("add-quote", add_quote, "add a quote")
+    quoting.add_argument("text", nargs="+")
+    quoting.add_argument("--author", default="")
+    command("delete", delete, "delete a task, habit, session, note or quote", "id")
+
+    listing = command("changes", show_changes, "what was changed lately, and by whom")
+    listing.add_argument("--most", type=int, default=20)
+    command("undo", undo, "take a change back", "change")
+    return parser
+
+
+def main(arguments: list[str] | None = None) -> int:
+    given = _parser().parse_args(arguments)
+    try:
+        given.run(given)
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
