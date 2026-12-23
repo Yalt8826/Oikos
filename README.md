@@ -35,6 +35,8 @@ database and restarts the server. If the new version does not answer, it puts th
 ```sh
 deploy/app              # makes build/oikos.apk
 deploy/app --install    # and installs it on the phone connected by USB
+deploy/app --publish    # and offers it to the installed app, which can then update itself
+deploy/app --test       # "OIKOS test" beside the real app, for a server on this PC, port 8010
 ```
 
 The app has the screens inside it, so a change to `client/` reaches the phone only with a new build.

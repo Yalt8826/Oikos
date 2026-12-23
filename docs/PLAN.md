@@ -129,7 +129,7 @@ small-and-ships wins. `change` exists because six agents can edit: it is for und
 ever rebuilt from it.
 
 ## Agent API surface (v1)
-`/api/health` · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`, `/subtasks`, `/sessions` start/stop/log/note) ·
+`/api/health` · `/api/app` (the newest phone app) · `/api/auth/login` · `/api/state` (what the app keeps a copy of) · `/api/tasks` (+ `/done`, `/subtasks`, `/sessions` start/stop/log/note) ·
 `/api/notes` · `/api/food` (POST entry; PATCH estimate, by an agent or typed in by you;
 POST ask again) · `/api/habits` (+ `/ticks`) · `/api/summary` (one day, everything) ·
 `/api/changes` (+ `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from
@@ -192,6 +192,10 @@ the first phase**, and every phase ends with something you use that day.
 
 **Done when** a tick made in airplane mode survives closing the app and saves once, a 01:30 tick
 counts for the evening before, a killed server restarts itself, and a backup restores.
+**Done 2026-12-23.** On the phone: a task made and ticked without a connection survived the app being
+killed and was saved once; 90 frames a second on Today, Habits and the sheet. On olympus: the killed
+server answered again after 3 seconds, and its first nightly copy restored on athena. The 01:30 rule
+is covered by tests on both sides. Phase 2 starts when the gate above is met.
 
 ### Phase 2 — Agents on tasks and habits (`v0.2`)
 1. Create and revoke keys: `feat(server): agent keys`
