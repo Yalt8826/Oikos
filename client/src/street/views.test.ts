@@ -163,3 +163,29 @@ describe('changes made on the phone match what the server does', () => {
     expect(street.done).toEqual([{ task_id: 'eggs', day: '2026-12-22' }])
   })
 })
+
+test('all tasks: by due day, repeating with their next day, finished ones newest first', () => {
+  const street: Street = {
+    ...EMPTY,
+    tasks: [
+      task('card', { due: '2027-01-01' }),
+      task('eggs', { due: '2026-12-20' }),
+      task('plants', { repeat_days: '6' }),
+      task('read', { repeat_days: '0123456', due: '2026-12-01' }),
+      task('form', { due: '2026-12-18' }),
+      task('lamp', { due: '2026-12-22' }),
+      task('bank'),
+    ],
+    done: [
+      { task_id: 'form', day: '2026-12-19' },
+      { task_id: 'lamp', day: '2026-12-22' },
+      { task_id: 'bank', day: TODAY },
+    ],
+  }
+  const { once, repeating, finished } = views.allTasks(street, TODAY)
+  expect(once.map(({ task: { id }, done }) => [id, done])).toEqual([['eggs', false], ['bank', true], ['card', false]])
+  expect(repeating.map(({ task: { id }, day }) => [id, day])).toEqual([['plants', '2026-12-27'], ['read', TODAY]])
+  expect(finished.map(({ task: { id } }) => id)).toEqual(['lamp', 'form'])
+  expect(views.tasksLine(street, TODAY)).toBe('2 to do, 2 repeating')
+  expect(views.tasksLine(EMPTY, TODAY)).toBe('Nothing to do')
+})

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { buzz, store, useBack, useKeepingUp, usePlace, useToday, useView, type Part } from './app'
+import { buzz, NAMES, store, useBack, useKeepingUp, usePlace, useToday, useView, type Part } from './app'
 import { ActionButton } from './parts/ActionButton'
 import { Elapsed } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
@@ -9,6 +9,7 @@ import { Login } from './screens/Login'
 import { SessionPage } from './screens/SessionPage'
 import { Settings } from './screens/Settings'
 import { TaskPage } from './screens/TaskPage'
+import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
 import { doneLine } from './screens/words'
 import { HabitSheet } from './sheets/HabitSheet'
@@ -21,7 +22,7 @@ import { addDays, type Day } from './street/days'
 import type { Habit, Note, Op, Quote, Session, Task } from './street/ops'
 import { runningSession } from './street/sessions'
 import { UNDO_MS } from './street/store'
-import { habitsLine, tasksToday } from './street/views'
+import { habitsLine, tasksLine, tasksToday } from './street/views'
 import { startTimer, tickHabit } from './timer'
 import './App.css'
 
@@ -54,7 +55,7 @@ export function App() {
 function Street() {
   const view = useView()
   const today = useToday()
-  const [spot, go] = usePlace()
+  const [spot, go, from] = usePlace()
   const { street } = view
   const task = spot.place === 'task' ? street.tasks.find(({ id }) => id === spot.id) : undefined
   // A task that was deleted, perhaps on another device, has no page any more.
@@ -64,6 +65,7 @@ function Street() {
   // The same for a session that was stopped elsewhere: its task shows its list.
   const part = spot.place !== 'task' || (spot.part === 'now' && !running) ? 'sessions' : spot.part
   const goTo = (id: string, at: Part) => go({ place: 'task', id, part: at })
+  const openTask = ({ id }: Task) => goTo(id, timing?.task_id === id ? 'now' : 'sessions')
 
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
@@ -89,10 +91,10 @@ function Street() {
     useCallback(() => {
       if (open) close()
       else if (part === 'now' && spot.place === 'task') go({ ...spot, part: 'sessions' })
-      else if (place !== 'today') go({ place: 'today' })
+      else if (place !== 'today') go({ place: task ? from : 'today' })
       else return false
       return true
-    }, [open, place, part, spot, close, go]),
+    }, [open, place, part, spot, task, from, close, go]),
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
@@ -115,8 +117,9 @@ function Street() {
       }
       return { of: 'tasks' as const, label: 'New session', icon: 'play' as const, tag: 'New session', onTap }
     }
-    if (place === 'today') {
-      return { of: 'home' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
+    if (place === 'today' || place === 'tasks') {
+      const of = place === 'today' ? ('home' as const) : ('tasks' as const)
+      return { of, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
     }
     if (place === 'settings') {
       return { of: 'home' as const, label: 'Add a quote', icon: 'add' as const, onTap: () => show({ sheet: 'quote' }) }
@@ -158,13 +161,16 @@ function Street() {
             today={today}
             tab={part === 'notes' ? 'notes' : 'sessions'}
             onTab={(tab) => goTo(task.id, tab)}
-            onBack={() => go({ place: 'today' })}
+            onBack={() => go({ place: from })}
+            backTo={NAMES[from]}
             onEdit={() => show({ sheet: 'task', task })}
             onSession={(session) =>
               session === running ? goTo(task.id, 'now') : show({ sheet: 'session', session, about: task.subject })
             }
             onNote={(note) => show({ sheet: 'note', note, task })}
           />
+        ) : place === 'tasks' ? (
+          <Tasks view={view} today={today} onTask={openTask} />
         ) : place === 'habits' ? (
           <Habits
             view={view}
@@ -178,9 +184,10 @@ function Street() {
           <Today
             view={view}
             today={today}
-            onTask={({ id }) => goTo(id, timing?.task_id === id ? 'now' : 'sessions')}
+            onTask={openTask}
             onAddTomorrow={() => show({ sheet: 'task', due: addDays(today, 1) })}
             onNewHabit={() => show({ sheet: 'habit' })}
+            onTasks={() => go({ place: 'tasks' })}
             onHabits={() => go({ place: 'habits' })}
             onNewQuote={() => {
               go({ place: 'settings' })
@@ -220,6 +227,7 @@ function Street() {
             here={place === 'task' ? undefined : place}
             lines={{
               today: doneLine(tasksToday(street, today)) || 'No tasks today',
+              tasks: tasksLine(street, today),
               habits: habitsLine(street.habits, today),
               settings: 'Quotes, signing out',
             }}
@@ -239,7 +247,7 @@ function Street() {
             due={what.due}
             onClose={close}
             onDelete={({ id, subject }) => {
-              go({ place: 'today' })
+              if (task) go({ place: from })
               remove({ do: 'delete-task', id }, subject)
             }}
           />

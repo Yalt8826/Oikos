@@ -53,8 +53,14 @@ export function useToday(): Day {
   return today
 }
 
-export const PLACES = ['today', 'habits', 'settings'] as const
+export const PLACES = ['today', 'tasks', 'habits', 'settings'] as const
 export type Place = (typeof PLACES)[number]
+export const NAMES: Record<Place, string> = {
+  today: 'Today',
+  tasks: 'Tasks',
+  habits: 'Habits',
+  settings: 'Settings',
+}
 /** The two lists of a task, and the page of the session that runs now. */
 const PARTS = ['sessions', 'notes', 'now'] as const
 export type Part = (typeof PARTS)[number]
@@ -70,9 +76,11 @@ function spotNow(): Spot {
   return { place: PLACES.find((place) => place === first) ?? 'today' }
 }
 
-export function usePlace(): [Spot, (spot: Spot) => void] {
+/** Where the app is, a way to go elsewhere, and the place a task was opened from. */
+export function usePlace(): [Spot, (spot: Spot) => void, Place] {
   const [spot, setSpot] = useState(spotNow)
-  /** Where Today was left for a task, so coming back lands on the same row. */
+  const [from, setFrom] = useState<Place>('today')
+  /** How far down that place was, so coming back lands on the same row. */
   const leftAt = useRef(0)
   useEffect(() => {
     history.scrollRestoration = 'manual'
@@ -81,18 +89,21 @@ export function usePlace(): [Spot, (spot: Spot) => void] {
     return () => window.removeEventListener('popstate', look)
   }, [])
   useLayoutEffect(() => {
-    window.scrollTo(0, spot.place === 'today' ? leftAt.current : 0)
+    window.scrollTo(0, spot.place === from ? leftAt.current : 0)
     if (spot.place !== 'task') leftAt.current = 0
-  }, [spot])
+  }, [spot, from])
   const go = (next: Spot) => {
     if (pathOf(next) === pathOf(spot)) return
-    if (spot.place === 'today') leftAt.current = window.scrollY
+    if (spot.place !== 'task' && next.place === 'task') {
+      leftAt.current = window.scrollY
+      setFrom(spot.place)
+    }
     // Looking at the other list of a task is not a step to come back to.
     const sameTask = spot.place === 'task' && next.place === 'task'
     history[sameTask ? 'replaceState' : 'pushState'](null, '', pathOf(next))
     setSpot(next)
   }
-  return [spot, go]
+  return [spot, go, from]
 }
 
 /** The phone's back button or gesture. Return true when it did something; otherwise the app closes. */

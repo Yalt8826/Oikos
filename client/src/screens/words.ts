@@ -13,6 +13,10 @@ export function todayLine({ task, carriedFrom }: TodayTask, habits: readonly Hab
   return carriedFrom ? `From ${dayFrom(carriedFrom, today)}` : taskLine(task, habits)
 }
 
+/** When a one-time task is due: 'From yesterday', 'Today', 'Friday', '1 January' */
+export const dueLine = ({ due }: Task, today: Day) =>
+  due < today ? `From ${dayFrom(due, today)}` : dayTitle(due, today)
+
 /** For a task that is neither today nor tomorrow: 'Friday', '1 January', 'Every Sunday' */
 export function laterLine(task: Task, day: Day, habits: readonly Habit[], today: Day): string {
   if (task.repeat_days === null) return capital(dayFrom(day, today))

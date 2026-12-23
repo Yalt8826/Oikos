@@ -1,4 +1,4 @@
-import { PLACES, type Place } from '../app'
+import { NAMES, PLACES, type Place } from '../app'
 import { Icon } from '../parts/Icon'
 import './Switcher.css'
 
@@ -10,14 +10,12 @@ type Props = {
   onClose: () => void
 }
 
-const NAMES: Record<Place, string> = { today: 'Today', habits: 'Habits', settings: 'Settings' }
-
 export function Switcher({ here, lines, onGo, onClose }: Props) {
   return (
     <nav aria-label="Places">
       <ul className="places">
         {PLACES.map((place) => (
-          <li key={place} className={place === 'habits' ? 'of-habits' : 'of-home'}>
+          <li key={place} className={place === 'tasks' || place === 'habits' ? `of-${place}` : 'of-home'}>
             <button type="button" onClick={() => onGo(place)} aria-current={place === here ? 'page' : undefined}>
               <Icon name={place} size={26} />
               <span>

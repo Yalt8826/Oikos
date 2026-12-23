@@ -64,9 +64,26 @@
   color: var(--own);
 }
 
+.more {
+  display: block;
+  min-height: 48px;
+  margin: 10px auto 0;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--text-quiet);
+  font: 400 15px var(--body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .nothing {
   padding: 16px 13px;
   color: var(--text-quiet);
+}
+
+.no-tasks {
+  margin: 18px var(--gutter) 0;
 }
 
 .new-version {

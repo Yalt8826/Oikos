@@ -16,7 +16,7 @@ import {
   type Written,
 } from '../street/sessions'
 import type { View } from '../street/store'
-import { tasksLater, tasksToday } from '../street/views'
+import { allTasks, dayFrom, tasksLater, tasksToday } from '../street/views'
 import { tickTask } from '../timer'
 import { dayTitle, laterLine, lostLine, taskLine, timeOf, timesOf } from './words'
 import './TaskPage.css'
@@ -29,6 +29,7 @@ type Props = {
   tab: Tab
   onTab: (tab: Tab) => void
   onBack: () => void
+  backTo: string
   onEdit: () => void
   onSession: (session: Session) => void
   onNote: (note: Note) => void
@@ -37,7 +38,7 @@ type Props = {
 const FIRST_SHOWN = 30
 
 /** Two lists: every session of the task, and every note. The action button adds to the one shown. */
-export function TaskPage({ view, task, today, tab, onTab, onBack, onEdit, onSession, onNote }: Props) {
+export function TaskPage({ view, task, today, tab, onTab, onBack, backTo, onEdit, onSession, onNote }: Props) {
   const { street, lostSince, queue } = view
   const sessions = useMemo(() => sessionsOf(street, task.id), [street, task.id])
   const written = useMemo(() => writtenOn(street, task.id), [street, task.id])
@@ -49,6 +50,7 @@ export function TaskPage({ view, task, today, tab, onTab, onBack, onEdit, onSess
         of="tasks"
         title={task.subject}
         onBack={onBack}
+        backTo={backTo}
         action={
           <button type="button" className="edit" onClick={onEdit}>
             Edit
@@ -86,23 +88,32 @@ export function TaskPage({ view, task, today, tab, onTab, onBack, onEdit, onSess
   )
 }
 
-/** The tick, for a task that is on today's list; otherwise when it comes up. */
+/** The tick, for a task that is on today's list or was finished lately; otherwise when it comes up. */
 function DoneLine({ view, task, today }: Pick<Props, 'view' | 'task' | 'today'>) {
   const { street, queue } = view
-  const listed = tasksToday(street, today).find((item) => item.task.id === task.id)
+  const isThis = (item: { task: Task }) => item.task.id === task.id
+  const listed = tasksToday(street, today).find(isThis)
+  const past = listed ? undefined : allTasks(street, today).finished.find(isThis)
   const line = taskLine(task, street.habits)
-  if (!listed) {
-    const later = tasksLater(street, today).find((item) => item.task.id === task.id)
+  if (!listed && !past) {
+    const later = tasksLater(street, today).find(isThis)
     return <p className="done-line">{later ? laterLine(task, later.day, street.habits, today) : line || 'Tomorrow'}</p>
   }
-  const mark = markOf(listed.done, tickInQueue(queue, { task: task.id }, today), view)
-  const words = { open: 'Mark done', done: 'Done today', queued: 'Done, will sync when online', stuck: "Didn't save, try again" }
+  const done = past !== undefined || listed?.done === true
+  const day = past?.day ?? today
+  const mark = markOf(done, tickInQueue(queue, { task: task.id }, day), view)
+  const words = {
+    open: 'Mark done',
+    done: past ? `Done ${dayFrom(day, today)}` : 'Done today',
+    queued: 'Done, will sync when online',
+    stuck: "Didn't save, try again",
+  }
   return (
     <div className="done-line">
       <button
         type="button"
         aria-pressed={mark === 'done' || mark === 'queued'}
-        onClick={() => tickTask(view, task, listed.done, today)}
+        onClick={() => tickTask(view, task, done, day)}
       >
         <TickBox mark={mark} />
         {words[mark]}

@@ -253,6 +253,39 @@ test('a repeating task shows every session; one left running can be corrected', 
   expect(await screen.findByText('39 h 45 min in all')).toBeTruthy()
 })
 
+test('Tasks: every task in one place, and back from one leads here again', async () => {
+  const later = { id: 'task-card', subject: 'Library card', due: '2027-01-01', repeat_days: null, actor: 'human' }
+  const past = { id: 'task-form', subject: 'Send the form', due: '2026-12-20', repeat_days: null, actor: 'human' }
+  street = { ...LIVED_IN, tasks: [...LIVED_IN.tasks, later, past], done: [{ task_id: 'task-form', day: '2026-12-21' }] }
+  await start()
+  fireEvent.click(await button('1 more later. See all tasks'))
+  expect(location.pathname).toBe('/tasks')
+  const names = (section: string) =>
+    within(screen.getByRole('region', { name: section }))
+      .getAllByRole('button', { name: /^Open / })
+      .map((row) => row.getAttribute('aria-label'))
+  expect(names('To do')).toEqual(['Open Buy eggs', 'Open Library card'])
+  expect(names('Repeating')).toEqual(['Open Read 30 pages'])
+  expect(names('Finished')).toEqual(['Open Send the form'])
+
+  fireEvent.click(await button('Open Send the form'))
+  expect(await button('Done Monday')).toBeTruthy()
+  fireEvent.click(await button('Back to Tasks'))
+
+  // One ticked now stays where it is; one finished days ago can be opened again
+  fireEvent.click(await button('Mark Buy eggs done'))
+  expect(names('To do')).toEqual(['Open Buy eggs', 'Open Library card'])
+  fireEvent.click(await button('Send the form is done, tap to undo'))
+  expect(names('To do')).toEqual(['Open Send the form', 'Open Buy eggs', 'Open Library card'])
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'PUT' }, { method: 'DELETE', path: '/tasks/task-form/done/2026-12-21' }]))
+
+  fireEvent.click(await button('Open Library card'))
+  fireEvent.click(await button('Back to Tasks'))
+  expect(location.pathname).toBe('/tasks')
+  fireEvent.click(await button(/^Add task/))
+  expect(screen.getByRole('dialog', { name: 'Task' }).closest('.sheet')?.getAttribute('data-open')).toBe('true')
+})
+
 test('Notes: written ones and those of sessions, in one list', async () => {
   street = {
     ...LIVED_IN,

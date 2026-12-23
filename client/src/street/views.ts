@@ -33,7 +33,7 @@ export function tasksTomorrow(street: Street, today: Day): Task[] {
   )
 }
 
-/** Tasks on neither list, with the day they come up next. Otherwise they could not be found. */
+/** Tasks on neither list, with the day they come up next. */
 export function tasksLater(street: Street, today: Day): { task: Task; day: Day }[] {
   const tomorrow = addDays(today, 1)
   const listed = new Set(tasksToday(street, today).map(({ task }) => task.id))
@@ -42,6 +42,40 @@ export function tasksLater(street: Street, today: Day): { task: Task; day: Day }
     .map((task) => ({ task, day: nextDay(task, today) }))
     .filter(({ day }) => day > tomorrow)
     .sort((a, b) => a.day.localeCompare(b.day))
+}
+
+export type AllTasks = {
+  /** One-time tasks, first due first. One ticked today stays until the day is over. */
+  once: { task: Task; done: boolean }[]
+  /** Repeating ones in the order they were made, with the day they come up next: today, or later. */
+  repeating: { task: Task; day: Day; done: boolean }[]
+  /** One-time tasks finished before today, the last one first. */
+  finished: { task: Task; day: Day }[]
+}
+
+export function allTasks(street: Street, today: Day): AllTasks {
+  const doneDays = daysByTask(street)
+  const all: AllTasks = { once: [], repeating: [], finished: [] }
+  for (const task of street.tasks) {
+    const days = doneDays.get(task.id)
+    const done = days?.has(today) ?? false
+    const [day] = days ?? []
+    if (task.repeat_days !== null) {
+      all.repeating.push({ task, done, day: done || fallsOn(task, today) ? today : nextDay(task, today) })
+    } else if (day === undefined || done) all.once.push({ task, done })
+    else all.finished.push({ task, day })
+  }
+  all.once.sort((a, b) => a.task.due.localeCompare(b.task.due))
+  all.finished.sort((a, b) => b.day.localeCompare(a.day))
+  return all
+}
+
+/** 'Nothing to do', '3 to do, 2 repeating' */
+export function tasksLine(street: Street, today: Day): string {
+  const { once, repeating } = allTasks(street, today)
+  const open = once.filter(({ done }) => !done).length
+  const parts = [open > 0 && `${open} to do`, repeating.length > 0 && `${repeating.length} repeating`]
+  return parts.filter(Boolean).join(', ') || 'Nothing to do'
 }
 
 function nextDay(task: Task, today: Day): Day {

@@ -1,21 +1,20 @@
 import { useMemo } from 'react'
-import { store } from '../app'
-import { Elapsed } from '../parts/Elapsed'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
-import { ComingRow, TaskRow } from '../parts/TaskRow'
+import { StuckButtons } from '../parts/StuckButtons'
+import { ComingRow } from '../parts/TaskRow'
 import { addDays, dateName, weekdayName, type Day } from '../street/days'
-import { didntSave, markOf, tickInQueue, waiting } from '../street/marks'
+import { didntSave, tickInQueue, waiting } from '../street/marks'
 import type { Task } from '../street/ops'
 import { quoteFor } from '../street/quotes'
-import { onDay, runningSession, spell, totalOf } from '../street/sessions'
+import { onDay, spell, totalOf } from '../street/sessions'
 import type { Queued } from '../street/storage'
 import type { View } from '../street/store'
 import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
-import { tickTask } from '../timer'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
-import { capital, joinLines, laterLine, lostLine, taskLine, todayLine } from './words'
+import { TickableTask } from './TickableTask'
+import { capital, joinLines, lostLine, taskLine, todayLine } from './words'
 import './Today.css'
 
 type Props = {
@@ -24,17 +23,17 @@ type Props = {
   onTask: (task: Task) => void
   onAddTomorrow: () => void
   onNewHabit: () => void
+  onTasks: () => void
   onHabits: () => void
   onNewQuote: () => void
 }
 
-export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits, onNewQuote }: Props) {
+export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote }: Props) {
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
   const tomorrow = useMemo(() => tasksTomorrow(street, today), [street, today])
-  const later = useMemo(() => tasksLater(street, today), [street, today])
+  const later = useMemo(() => tasksLater(street, today).length, [street, today])
   const quote = useMemo(() => quoteFor(today, street.quotes), [today, street.quotes])
-  const running = runningSession(street)
   const timedToday = useMemo(() => onDay(street.sessions, today).filter((s) => s.ended_at), [street.sessions, today])
 
   const unsent = (id: string) => tickInQueue(queue, { task: id }, today)
@@ -85,9 +84,14 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
 
       {loaded && (
         <div className="tally">
-          <p className="of-tasks">
+          <button
+            type="button"
+            className="of-tasks"
+            onClick={onTasks}
+            aria-label={`${tasksDone} of ${tasks.length} tasks done today. Open Tasks`}
+          >
             <strong>{outOf(tasksDone, tasks.length)}</strong> tasks
-          </p>
+          </button>
           <button
             type="button"
             className="of-habits"
@@ -104,35 +108,10 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
           <ul className="card">
             {tasks.map((item) => {
               const { task, done } = item
-              const waitingTick = unsent(task.id)
-              const mark = markOf(done, waitingTick, view)
-              const state = mark === 'queued' ? 'Ticked, will sync when online' : ''
-              const timing = running?.task_id === task.id ? running : undefined
               const spent = totalOf(timedToday.filter((s) => s.task_id === task.id), 0)
+              const line = joinLines(todayLine(item, habits, today), spent >= 60 ? `${capital(spell(spent))} today` : '')
               return (
-                <TaskRow
-                  key={task.id}
-                  subject={task.subject}
-                  meta={
-                    mark === 'stuck' && waitingTick
-                      ? didntSave(waitingTick.op)
-                      : joinLines(todayLine(item, habits, today), spent >= 60 ? `${capital(spell(spent))} today` : '', state)
-                  }
-                  mark={mark}
-                  onTick={() => tickTask(view, task, done, today)}
-                  onOpen={() => onTask(task)}
-                  action={
-                    mark === 'stuck' && waitingTick ? (
-                      <StuckButtons item={waitingTick} />
-                    ) : (
-                      timing && (
-                        <span className="timer">
-                          <Elapsed since={timing.started_at} />
-                        </span>
-                      )
-                    )
-                  }
-                />
+                <TickableTask key={task.id} {...{ view, task, done, line }} day={today} onOpen={() => onTask(task)} />
               )
             })}
           </ul>
@@ -176,38 +155,13 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
         </button>
       </Section>
 
-      {later.length > 0 && (
-        <Section of="home" icon="today" title="Later">
-          <ul className="card">
-            {later.map(({ task, day }) => (
-              <ComingRow
-                key={task.id}
-                subject={task.subject}
-                meta={laterLine(task, day, habits, today)}
-                onOpen={() => onTask(task)}
-              />
-            ))}
-          </ul>
-        </Section>
+      {later > 0 && (
+        <button type="button" className="more" onClick={onTasks}>
+          {later} more later. See all tasks
+        </button>
       )}
     </main>
   )
 }
 
 const outOf = (done: number, all: number) => (all === 0 ? '0' : `${done}/${all}`)
-
-/** Retry, and after a second refusal a way to let go of the change. */
-function StuckButtons({ item }: { item: Queued }) {
-  return (
-    <span className="stuck-buttons">
-      {(item.refusals ?? 0) > 1 && (
-        <button type="button" className="outlined" onClick={() => void store.drop(item.key)}>
-          Discard
-        </button>
-      )}
-      <button type="button" className="outlined" onClick={() => void store.retry(item.key)}>
-        Retry
-      </button>
-    </span>
-  )
-}
