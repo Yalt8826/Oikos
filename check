@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Every check, server and client. Run before each commit; CI runs the same.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+server() {
+    cd server
+    uv sync --quiet --locked
+    uv run --no-sync ruff format --check --quiet .
+    uv run --no-sync ruff check --quiet .
+    uv run --no-sync pytest --quiet
+}
+
+client() {
+    cd client
+    pnpm install --frozen-lockfile --silent
+    pnpm lint
+    pnpm typecheck
+    pnpm test
+    pnpm build
+}
+
+case "${1:-all}" in
+    server) server ;;
+    client) client ;;
+    all)
+        # Both in the background: bash ignores "set -e" inside "( ... ) || ...".
+        (server) & server_pid=$!
+        (client) & client_pid=$!
+        failed=0
+        wait "$server_pid" || failed=1
+        wait "$client_pid" || failed=1
+        if [ "$failed" = 1 ]; then echo "Some checks failed." >&2; exit 1; fi
+        echo "All checks passed."
+        ;;
+    *) echo "usage: ./check [server|client]" >&2; exit 2 ;;
+esac

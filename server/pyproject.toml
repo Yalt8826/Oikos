@@ -1,0 +1,29 @@
+[project]
+name = "oikos"
+version = "0"  # the running version comes from the VERSION file a deploy writes
+description = "OIKOS server: the API and the built client"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.168,<0.169",
+    "uvicorn>=0.58,<0.59",
+]
+
+[dependency-groups]
+dev = ["httpx2>=2", "pytest>=9", "ruff>=0.17"]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "PTH", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]

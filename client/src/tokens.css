@@ -1,0 +1,25 @@
+/* docs/design/01-FOUNDATIONS.md. The only file in src/ allowed to hold colour values;
+   src/tokens.test.ts checks that. */
+:root {
+  --ground: #091a1b;
+  --panel: #102f2f;
+  --sky-top: #0b2325;
+  --sky-low: #1f504c;
+  --far: #17403e;
+  --street: #2a5a55;
+  --line: #17393a;
+  --text: #edf3e6;
+  --text-quiet: #a3bdb4;
+  --light: #f7eba6;
+  --ink: #13201a;
+  --ink-quiet: #4c4a25;
+  --agent: #a9e5cb;
+  --awning: #a8432f;
+  --awning-cream: #f3e3c4;
+  --on-awning: #fff3e2;
+  --frame: #6f948c;
+
+  --title: 'Sofia Sans Condensed Variable', sans-serif;
+  --body: 'Sofia Sans Variable', sans-serif;
+  --gutter: 20px;
+}
