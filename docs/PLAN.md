@@ -58,7 +58,7 @@ in ~2–3 weekends.
 
 ### 4. Habits (heatmap-first)
 - Habit = name + times a week (1–7); tick it on the day it happens (gym, reading first).
-- **A habit can be lit by a recurring task.** Reading is lit by "Read 30 pages": one tick, both
+- **A habit can follow a recurring task.** Reading is ticked by "Read 30 pages": one tick, both
   places. A habit without a task (Gym) is ticked directly.
 - **Streaks count against the weekly target.** 7 a week counts days; anything less counts weeks
   (Monday to Sunday) that reached the target. A rest day never breaks a streak.
@@ -113,7 +113,7 @@ note(id, body)
 food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
            status pending|estimated|typed_in, estimator, asked_at)        -- asset: uploads/ on disk
 habit(id, name, per_week 1..7, task_id null, position)           -- task_id: the task that lights it
-habit_tick(habit_id, day)                                        -- unique(habit_id, day); every lit window
+habit_tick(habit_id, day)                                        -- unique(habit_id, day); every ticked day
 user(id, name, password_hash) · login(token_hash, device, …)     -- one person, one row per signed-in device
 agent_key(id, name, key_hash, created_at, last_used_at, revoked_at)  -- one per agent, same rights
 change(id, action, at, actor, tbl, key, op, before, undone_by)   -- row as it was before the write; 90 days
@@ -189,6 +189,8 @@ the first phase**, and every phase ends with something you use that day.
    `feat(client): offline queue`
 7. The app says when a new version is ready and downloads it: `feat(android): app updates`
 8. Nightly backup, copied to athena: `feat(deploy): nightly backup`
+9. After first use: a round, quicker button (`v0.1.1`), then a new look, Almanac on black with one
+   colour for each page: `feat(client): almanac on black`
 
 **Done when** a tick made in airplane mode survives closing the app and saves once, a 01:30 tick
 counts for the evening before, a killed server restarts itself, and a backup restores.
@@ -221,7 +223,7 @@ it can be undone, and a revoked key is refused.
 2. Meals, photo upload, late estimates, typing it in: `feat(server): food log`
 3. Food screens: `feat(client): food`
 4. Hygeia's meal check and estimating steps, with her existing food list: `feat(agents): meal estimates`
-5. **Photo test:** send her 5 meal photos, record the result. If she reads them, the Kiosk on Food
+5. **Photo test:** send her 5 meal photos, record the result. If she reads them, the round button on Food
    becomes "Photo": `docs: photo test result`
 
 **Needs first:** Hygeia on a working model (Yashas). Steps 1–3 do not wait for it.
@@ -243,26 +245,27 @@ web screens. Ticks use the same requests as the app, which are safe to send twic
 1. Draw the three widgets first, with their sizes and states: `docs(design): widgets`
 2. The app hands the widgets a small copy of tasks and habits after every change, and they move to
    the next day at 04:00: `feat(android): widget data`
-3. **Street:** the habit buildings; a tap ticks today's window, and without a connection the tick
-   waits and is sent later: `feat(android): street widget`
-4. **Today:** the tasks with their tick windows; a tap on the name opens the app:
+3. **Habits:** the habits with their squares; a tap ticks today, and without a connection the tick
+   waits and is sent later: `feat(android): habits widget`
+4. **Today:** the tasks with their tick boxes; a tap on the name opens the app:
    `feat(android): today widget`
-5. **Add task:** a small Kiosk that opens the New task sheet: `feat(android): add task widget`
+5. **Add task:** a small round button that opens the New task sheet: `feat(android): add task widget`
 
 **Limits:** almost no animation, and changes made on the PC or by agents can take 15 to 30 minutes
 to show.
 **Done when** a tick made on the home screen in airplane mode is saved once after reconnecting, the
-app shows the same tick when opened, and the windows are on the new day in the morning without
+app shows the same tick when opened, and the widgets are on the new day in the morning without
 opening the app.
 
-**Why this order:** Phase 1 is the motivation loop (the lit windows) plus the list opened daily, and
+**Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food
 waits because it depends on Hygeia, the least reliable part of v1. Widgets come last (Yashas,
 2026-12-23), when the screens they repeat have settled, since each drawing then exists twice.
 
 ## Decided 2026-12-23
-- Design direction: **Lit windows**, dark-only (`design/README.md`).
-- Finishing a task lights its habit · the day ends at 04:00 · streaks count against the weekly
+- Design direction: **Almanac on black**, one colour for each page, dark-only (`design/README.md`).
+  Chosen 2026-12-23 after using Lit windows, which v0.1 was built with.
+- Finishing a task ticks its habit · the day ends at 04:00 · streaks count against the weekly
   target · tomorrow lives at the bottom of Today · tasks are edited and deleted on their own screen.
 - Stack as in ADR-001, with the phone app as in ADR-003 · no reminders in v1 · Claude writes Hygeia's side of the estimates.
 - Signing password: generated in Phase 0, one copy in the vault and one on athena, because the vault
