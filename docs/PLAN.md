@@ -99,6 +99,7 @@ email ingest · goals/projects boards · multi-user anything.
 |---|---|
 | **Login** | once; session persists |
 | **Today** | a quote, today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
+| **Tasks** | every task: to do, repeating, finished lately |
 | **Task page** | every past session, every note, edit/delete; New session opens its own page with the timer and note; later subtasks and logging a past session |
 | **Notes** | shared notes feed, author badge (you / agent name), quick-add |
 | **Food** | today's entries (text, optional photo), pending and late entries, kcal/protein totals |
@@ -218,6 +219,9 @@ Moved ahead of the agents, and started before the gate, because Yashas asked for
 **Done 2026-12-23.** On the phone: a running timer went on after the app was killed; a session stopped
 without a connection survived another kill and was saved once, with its note; 90 frames a second on the
 task page with 40 sessions.
+
+3. After first use: sessions and notes as lists with the action button (`v0.2.2`), then a page with every
+   task: `feat(client): tasks page` (`v0.2.3`)
 
 **Left for later in the same area:** parts (subtasks), and adding a session that was not timed.
 

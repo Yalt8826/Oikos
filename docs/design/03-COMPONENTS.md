@@ -25,8 +25,7 @@ On home: icon and heading in the page's colour, a quiet note at the right ("2 to
 
 ## Tally (home)
 One tile for each page: `1/4 tasks`, `1/3 habits`, later `1,650 kcal` and `4 notes`. The number wears
-the page's colour, so the tally is also the key to the colours. A tap opens that page; tasks have
-none and are right below.
+the page's colour, so the tally is also the key to the colours. A tap opens that page.
 
 ## TaskRow
 The tick is a 24px box in a 38×48 target that reaches the edge of the card.
@@ -79,7 +78,7 @@ keeps it clear of rows scrolling under it. A small tag above it
 says what the icon cannot: the next habit, "New session", "New note", or the digits of the running one.
 | State | Deltas |
 |---|---|
-| idle | plus on Today, tick on Habits, cup on Food, pencil on Notes; on a task play for Sessions, pencil for Notes |
+| idle | plus on Today and Tasks, tick on Habits, cup on Food, pencil on Notes; on a task play for Sessions, pencil for Notes |
 | holding | 95% size, an ivory ring runs round it; the hold counts at 200ms |
 | nothing left to tick | outline and icon in olive on black, no tag; holding still works |
 | hidden | Login; the session page (the Stop bar takes its place) |

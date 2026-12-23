@@ -24,11 +24,10 @@ agent task), theme toggle, the action button.
 readable without scroll, action button within thumb reach, nothing moving except the timer digits.
 **Structure:** header with the date and the band in all four colours → the quote of the day → tally → Tasks, carried ones
 last → Habits, three weeks each, ticked right here → Food (totals and any pending meal) → Notes (the
-newest) → tomorrow (its weekday as the heading, "Add for tomorrow") → Later. Food and Notes come
+newest) → tomorrow (its weekday as the heading, "Add for tomorrow") → "2 more later. See all tasks". Food and Notes come
 with their phases; until then they are absent, not empty.
 **Tomorrow** can be added to but not ticked, so its boxes are faint outlines.
-**Later** lists tasks due on neither day with when they come up ("Friday", "1 January", "Every
-Sunday"). Without it they could not be found or changed. Hidden when empty.
+**What comes later** is on Tasks; the line at the end leads there, and is absent when nothing does.
 **A new version** of the app is offered in a card above the tally: "A new version is ready: v0.2"
 with Update, then Downloading, then Android's own question. If it fails: Try again.
 **First day:** one line for tasks, and "Add your first habit" in a dashed box.
@@ -88,16 +87,30 @@ the sheet with the keyboard up; Add quote saves and closes it.
 something unsaved would be lost.
 **Not on this screen:** theme, notifications, account.
 
+### 8. Tasks
+**Purpose:** every task, whatever its day. Today shows only what the day asks for.
+**Worst moment:** "didn't I have something about the library?" on the way there → one-time tasks are in
+one list, the first due first, each with its day.
+**Structure:** header with how many are left to do → three sections, each absent while empty:
+- **To do:** one-time tasks, those carried over first. One ticked today stays in its place until the
+  day is over, so a slip is easy to take back. Those of coming days cannot be ticked yet.
+- **Repeating:** in the order they were made, with their days, the habit they count for, and all the
+  work so far ("42 sessions, 28 h 39 min"). Tickable on their days.
+- **Finished:** one-time tasks of the last two weeks, 5 and then "Show all 7". Unticking opens one again.
+→ action button, "Add task". Tapping a task opens its page, and back returns to the same row.
+**Not on this screen:** search, sorting, projects or tags.
+
 ---
 
 ## Desktop
-From 1024px the same six screens, the same parts and the same words, laid out wide. No new content,
+From 1024px the same screens, the same parts and the same words, laid out wide. No new content,
 no features the phone lacks. Between 600 and 1023px: the phone layout in a centered column.
 
 | Screen | Wide layout |
 |---|---|
 | Login | the phone's, centered |
 | Today | three columns: tasks and tomorrow · habits, 26 weeks each · food, notes and capture. No tally: everything is in view |
+| Tasks | to do on the left; repeating and finished on the right |
 | Task page | sessions on the left, notes on the right, no tabs; a running session takes the left side |
 | Notes | writing box and newest note on the left; older notes on the right |
 | Food | totals and Log a meal on the left (type or drop a photo); meals on the right |
@@ -108,7 +121,7 @@ no features the phone lacks. Between 600 and 1023px: the phone layout in a cente
   button is awkward.
 - **The action button** is there on Today and Habits and always means Capture. Notes and Food
   have their box on the page already; the session page has the Stop bar.
-- **Keys:** `N` capture · `1`–`4` places · `Space` new session, or stop · `Esc` close ·
+- **Keys:** `N` capture · `1`–`6` places · `Space` new session, or stop · `Esc` close ·
   `Ctrl+Enter` save. Never while a text field has focus, except `Esc` and `Ctrl+Enter`.
 - Every target keeps its 44px; hover only brightens a frame, it never reveals anything.
 
@@ -120,5 +133,5 @@ no features the phone lacks. Between 600 and 1023px: the phone layout in a cente
 | DQ-1 | Tap action per screen | as drawn: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick next · task page = New session or New note, by tab |
 | DQ-2 | Switcher form when held | as drawn: a capture field, then four places with one line of status each |
 | DQ-3 | Sign-out placement (Login has no action button) | on Settings, since 2026-12-23 |
-| DQ-4 | Where tasks are added, edited and deleted | **decided 2026-12-23:** added through Capture → Task, edited and deleted from the task page. No Tasks list screen |
+| DQ-4 | Where tasks are added, edited and deleted | **decided 2026-12-23:** added through Capture → Task, edited and deleted from the task page. A page with every task since 2026-12-23, after first use |
 | DQ-5 | Does a habit follow its task? | **decided 2026-12-23:** yes, one tick for both |
