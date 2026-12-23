@@ -250,17 +250,20 @@ test('Notes: written ones and those of sessions, and going back keeps a half-typ
   await waitFor(() => expect(street.notes.map(({ text }) => text)).toEqual(['Library copy', 'Due Friday']))
 })
 
-test('quotes: several can be added in a row, and Today shows one', async () => {
+test('quotes: adding one closes the sheet, and Today shows it', async () => {
   await start()
   fireEvent.click(await button('Add your first quote'))
   expect(location.pathname).toBe('/settings')
-  const sheet = within(screen.getByRole('dialog', { name: 'Quote' }))
+  const dialog = screen.getByRole('dialog', { name: 'Quote' })
+  const sheet = within(dialog)
   for (const [text, author] of [['Know thyself', 'Delphi'], ['Nothing in excess', '']] as const) {
+    if (text !== 'Know thyself') fireEvent.click(await button('Add a quote'))
+    expect(sheet.getByLabelText<HTMLTextAreaElement>('Quote').value).toBe('')
     fireEvent.change(sheet.getByLabelText('Quote'), { target: { value: text } })
     fireEvent.change(sheet.getByLabelText('Who said it'), { target: { value: author } })
     fireEvent.click(sheet.getByRole('button', { name: 'Add quote' }))
+    expect(dialog.closest('.sheet')?.getAttribute('data-open')).toBe('false')
   }
-  fireEvent.click(sheet.getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(street.quotes).toHaveLength(2))
   act(() => {
     history.replaceState(null, '', '/')
