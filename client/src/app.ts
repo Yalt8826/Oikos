@@ -9,7 +9,7 @@ import { Store } from './street/store'
 
 /** In the phone app the screens come with the app, so the server's address has to be spelled out. */
 export const onPhone = Capacitor.isNativePlatform()
-const SERVER = onPhone ? (import.meta.env.VITE_SERVER ?? 'https://oikos.yalt8826.com') : ''
+export const SERVER = onPhone ? (import.meta.env.VITE_SERVER ?? 'https://oikos.yalt8826.com') : ''
 
 export const store = new Store({
   storage: deviceStorage(),

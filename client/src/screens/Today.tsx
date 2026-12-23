@@ -10,6 +10,7 @@ import type { Habit, Task } from '../street/ops'
 import type { Queued } from '../street/storage'
 import type { View } from '../street/store'
 import { streakLine, tasksLater, tasksToday, tasksTomorrow, weeksOf } from '../street/views'
+import { NewVersion } from './NewVersion'
 import { doneLine, joinLines, laterLine, lostLine, taskLine, todayLine } from './words'
 import './Today.css'
 
@@ -40,6 +41,7 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
         <StreetRow habits={street.habits} view={view} today={today} onNewHabit={onNewHabit} onHabits={onHabits} />
       </Header>
 
+      <NewVersion />
       {stuck.length > 0 && (
         <ul className="task-rows stuck" aria-label="Didn't save">
           {stuck.map((item) => (

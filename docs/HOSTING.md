@@ -9,7 +9,7 @@ phone → Cloudflare → tunnel "hermes-dashboard" → Caddy :9120 → OIKOS 127
 ## Everything OIKOS put there
 | What | Where |
 |---|---|
-| Releases, database, uploads, backups | `~/oikos` |
+| Releases, database, uploads, backups, the newest phone app | `~/oikos` |
 | Service, starts at boot and restarts after a crash | `~/.config/systemd/user/oikos.service` (written by `deploy/activate.py`) |
 | Tunnel entry for the address | `~/.cloudflared/config.yml` |
 | Caddy route, without Authelia | `~/.config/caddy/Caddyfile`, in the `:9120` block |
@@ -50,9 +50,21 @@ curl -s http://127.0.0.1:8000/api/health     # names the running version
   one harmless error in the browser console.
 
 ## The phone app
-`deploy/app --install` builds, signs and installs it. The key and its password are in
-`~/.config/oikos/signing/` on athena, with a copy in the vault under `Projects/OIKOS`. An app signed
-with another key cannot replace the installed one.
+`deploy/app --install` builds, signs and installs it over USB. `deploy/app --publish` puts it in
+`~/oikos/app` on olympus instead: the app sees the higher number the next time it is opened, shows
+"A new version is ready", downloads it and hands it to Android's installer. Deploy the server first
+when both changed, because the new app may ask for something the old server does not have.
+
+`deploy/app --test` installs "OIKOS test" beside the real app. It talks to a server on this PC, port
+8010, through the USB cable, so nothing in it touches the live data.
+
+The key and its password are in `~/.config/oikos/signing/` on athena, with a copy in the vault under
+`Projects/OIKOS`. An app signed with another key cannot replace the installed one.
+
+**To watch:** Google is starting to require that apps from outside the Play Store come from a
+registered developer: Brazil, Indonesia, Singapore and Thailand first (September 2026), everywhere
+from 2027. Installing over USB stays possible, and there is a free account for personal use, up to
+20 devices. See `developer.android.com/developer-verification`.
 
 ## Take it all away
 Remove the two blocks above and restart both services; delete the DNS record in Cloudflare;

@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 
-from . import api_auth, api_street
+from . import api_app, api_auth, api_street
 from .config import Settings
 from .db import connect, migrate
 from .request import Db
@@ -63,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api.include_router(api_auth.router)
     api.include_router(api_street.router)
+    api.include_router(api_app.router)
 
     # Last of the API routes: a wrong path is a 404, never the client's page.
     @api.api_route("/{path:path}", methods=ANY_METHOD, include_in_schema=False)

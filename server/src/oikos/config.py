@@ -20,7 +20,7 @@ class Settings:
     def from_env(cls) -> "Settings":
         return cls(
             client_dir=Path(os.environ.get("OIKOS_CLIENT_DIR", REPO / "client" / "dist")),
-            data_dir=Path(os.environ.get("OIKOS_DATA_DIR", REPO / "server" / "data")),
+            data_dir=Path(os.environ.get("OIKOS_DATA_DIR", REPO / "local" / "data")),
             version=os.environ.get("OIKOS_VERSION", "dev"),
             zone=ZoneInfo(os.environ.get("OIKOS_TIMEZONE", "Asia/Kolkata")),
         )
@@ -28,6 +28,11 @@ class Settings:
     @property
     def database(self) -> Path:
         return self.data_dir / "oikos.db"
+
+    @property
+    def app_dir(self) -> Path:
+        """The phone app to download, put here by deploy/app --publish."""
+        return self.data_dir.parent / "app"
 
     def prepare(self) -> None:
         self.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)

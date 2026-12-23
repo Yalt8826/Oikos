@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "OIKOS test", installed beside the real app. It may talk plain http, to a server on this PC. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:label="OIKOS test"
+        android:usesCleartextTraffic="true"
+        tools:replace="android:label" />
+</manifest>

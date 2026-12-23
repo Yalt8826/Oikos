@@ -28,7 +28,9 @@ nothing moving except the timer digits.
 carried last → food totals and any pending meal → tomorrow (its weekday as the heading, what is
 due, "Add for tomorrow") → Kiosk. Scrolled, the date shrinks to a 56px bar.
 **Tomorrow** can be added to but not ticked, so its windows are plain dark frames.
-**Later**, below it, lists tasks due on neither day with when they come up ("Friday", "1 January",
+**A new version** of the app is offered in a strip above the tasks: "A new version is ready: v0.2"
+with Update, then Downloading, then Android's own question. If it fails: Try again.
+**Later**, below tomorrow, lists tasks due on neither day with when they come up ("Friday", "1 January",
 "Every Sunday"). Without it they could not be found or changed. Hidden when empty.
 **First day:** two marked-out plots ("Build your first habit") and one plain line each for tasks,
 meals and notes.

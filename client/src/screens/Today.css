@@ -62,7 +62,8 @@
   padding-top: 6px;
   padding-bottom: 14px;
 }
-.today > .task-rows.stuck {
+.today > .task-rows.stuck,
+.today > .new-version {
   padding-bottom: 6px;
   background: var(--panel);
 }
@@ -77,6 +78,27 @@
 .nothing p {
   margin-top: 2px;
   color: var(--text-quiet);
+}
+
+.new-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px var(--gutter);
+}
+.new-version button {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--light);
+  background: none;
+  color: var(--light);
+  font: 600 15px var(--body);
+}
+.new-version button:disabled {
+  opacity: 0.6;
 }
 
 .stuck-buttons {
