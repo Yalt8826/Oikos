@@ -6,9 +6,18 @@ from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
-from . import api_app, api_auth, api_history, api_notes, api_sessions, api_street, backups
+from . import (
+    api_app,
+    api_auth,
+    api_history,
+    api_meals,
+    api_notes,
+    api_sessions,
+    api_street,
+    backups,
+)
 from .config import Settings
 from .db import connect, migrate
 from .request import Db
@@ -29,6 +38,8 @@ READ = ["GET", "HEAD"]
 ANY_METHOD = [*READ, "POST", "PUT", "PATCH", "DELETE"]
 # The page inside the phone app has this address, and asks this server for data.
 PHONE_APP = "https://localhost"
+# Read into memory before anyone is asked who they are. The largest honest one is a meal's photo.
+LONGEST_REQUEST = 6 * 1024 * 1024
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -41,6 +52,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def add_headers(request: Request, call_next) -> Response:
         if _came_over_plain_http(request):
             return RedirectResponse(request.url.replace(scheme="https"), status_code=308)
+        if int(request.headers.get("content-length") or 0) > LONGEST_REQUEST:
+            return JSONResponse({"detail": "That is too large."}, status_code=413)
         response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
         if request.url.path.startswith("/api/"):
@@ -66,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(api_street.router)
     api.include_router(api_sessions.router)
     api.include_router(api_notes.router)
+    api.include_router(api_meals.router)
     api.include_router(api_history.router)
     api.include_router(api_app.router)
 

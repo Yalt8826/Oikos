@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-from . import history, street
+from . import history, meals, street
 from .days import day_of
 from .db import UndoRefused, Writer, write
 from .request import Actor, Db, Now
@@ -96,7 +96,7 @@ Write = Annotated[Writer, Depends(writer, scope="function")]
 def state(request: Request, db: Db, actor: Actor, today: Today, now: Now) -> dict[str, Any]:
     zone = request.app.state.settings.zone
     by_agents = history.changes(db, now, zone, agents_only=True)
-    return {**street.everything(db, today), "changes": by_agents}
+    return {**street.everything(db, today), "meals": meals.meals(db, today), "changes": by_agents}
 
 
 @router.post("/tasks")

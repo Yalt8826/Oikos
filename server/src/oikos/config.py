@@ -34,6 +34,10 @@ class Settings:
         return self.data_dir.parent / "backups"
 
     @property
+    def photo_dir(self) -> Path:
+        return self.data_dir.parent / "photos"
+
+    @property
     def app_dir(self) -> Path:
         """The phone app to download, put here by deploy/app --publish."""
         return self.data_dir.parent / "app"

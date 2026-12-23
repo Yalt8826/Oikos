@@ -50,6 +50,9 @@ copied=0
 # No --delete: a backup lost on olympus has to survive here.
 rsync -a --timeout=60 --include='*.db' --exclude='*' -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' \
     "$host:$from/" "$to/" || copied=$?
+# The photos of meals are files beside the database, not in it.
+rsync -a --timeout=60 --include='*.jpg' --exclude='*' -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' \
+    "$host:${OIKOS_DEPLOY_HOME:-oikos}/photos/" "$to/photos/" || copied=$?
 
 mapfile -t nights < <(find "$to" -maxdepth 1 -name 'night-*.db' -printf '%f\n' | sort -r)
 for old in "${nights[@]:$keep_nights}"; do rm -- "$to/$old"; done

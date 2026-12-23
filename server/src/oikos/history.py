@@ -37,7 +37,7 @@ def changes(
             "id": action["action"],
             "at": action["at"],
             "actor": action["actor"],
-            "what": _in_words(db, action["action"], zone),
+            **_told(db, action["action"], zone),
             "undone_by": _undone_by(db, action["action"]),
         }
         for action in actions
@@ -81,7 +81,7 @@ def _follow(db: sqlite3.Connection, action: str) -> tuple[str, bool]:
     return action, undone
 
 
-def _in_words(db: sqlite3.Connection, action: str, zone: ZoneInfo) -> str:
+def _told(db: sqlite3.Connection, action: str, zone: ZoneInfo) -> Row:
     written = rows(db, "select * from change where action = ? order by id", (action,))
     # The first row is what was asked for; the rest followed from it. Only a new timer comes after
     # the one it stopped.
@@ -89,7 +89,11 @@ def _in_words(db: sqlite3.Connection, action: str, zone: ZoneInfo) -> str:
     before = json.loads(main["before"]) if main["before"] else {}
     after = _after(db, main) or {}
     today = day_of(datetime.fromisoformat(main["at"]), zone).isoformat()
-    return _WORDS[main["tbl"]](db, main["op"], before, after, today)
+    return {
+        "what": _WORDS[main["tbl"]](db, main["op"], before, after, today),
+        # An estimate is what was asked for: worth listing, not worth announcing.
+        "routine": main["tbl"] == "meal" and main["op"] == "update",
+    }
 
 
 def _after(db: sqlite3.Connection, change: Row) -> Row | None:
@@ -174,6 +178,17 @@ def _page(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) 
     return f"{verb} the note {_quoted((after or before)['text'])}"
 
 
+def _meal(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    verb, name = _verb(op, before, after).replace("Added", "Logged"), _quoted(row["text"])
+    if verb == "Changed" and row["counted_by"] and row["kcal"] != before["kcal"]:
+        how = "Typed in" if row["counted_by"] == "human" else "Estimated"
+        return f"{how} {row['kcal']} kcal for {name}"
+    if verb == "Changed" and before["text"] == row["text"] and row["counted_by"] is None:
+        return f"Asked again about {name}"
+    return f"{verb} the meal {name}"
+
+
 _WORDS: dict[str, Any] = {
     "task": _task,
     "task_done": _tick,
@@ -183,6 +198,7 @@ _WORDS: dict[str, Any] = {
     "task_note": _note,
     "quote": _quote,
     "note": _page,
+    "meal": _meal,
 }
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")

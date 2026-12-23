@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from .days import day_of
 from .db import Row, rows
+from .meals import meals
 
 
 def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) -> dict[str, Any]:
@@ -45,6 +46,7 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         "tasks": _tasks(db, day, today),
         "habits": _habits(db, day),
         "sessions": sessions,
+        "meals": [meal for meal in meals(db, day) if meal["day"] == iso],
         "notes": [note for note in notes if of_day(note)],
         "notebook": [page for page in pages if of_day(page)],
     }
