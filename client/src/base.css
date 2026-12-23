@@ -29,8 +29,12 @@ ul {
   list-style: none;
 }
 
-button {
+/* Holding a finger down must not select the words under it, least of all in a sheet that has just
+   opened there. */
+button,
+nav {
   touch-action: manipulation;
+  user-select: none;
 }
 
 :focus-visible {
