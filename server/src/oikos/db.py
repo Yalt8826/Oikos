@@ -18,6 +18,9 @@ KEYS: dict[str, tuple[str, ...]] = {
     "task_done": ("task_id", "day"),
     "habit": ("id",),
     "habit_tick": ("habit_id", "day"),
+    "session": ("id",),
+    "task_note": ("id",),
+    "quote": ("id",),
 }
 
 Row = dict[str, Any]
@@ -101,7 +104,7 @@ class Writer:
         return self._must_get(table, key)
 
     def remove(self, table: str, *key: str) -> None:
-        """Hides a task or habit, and deletes a tick. Doing it twice is fine."""
+        """Hides a row that can be brought back, and deletes a tick. Doing it twice is fine."""
         before = self.get(table, *key)
         if before is None or before.get("deleted_at"):
             return

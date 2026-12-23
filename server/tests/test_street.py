@@ -1,45 +1,21 @@
 import sqlite3
 from datetime import UTC, date, datetime
-from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
+from helpers import INDIA, WEDNESDAY, add_task, set_clock, state
 
-from oikos import auth
 from oikos.days import day_of
 from oikos.db import rows, write
-from oikos.request import get_now
 
-INDIA = ZoneInfo("Asia/Kolkata")
-WEDNESDAY = "2026-12-23"
 TUESDAY = "2026-12-22"
 
-
-@pytest.fixture(autouse=True)
-def signed_in(http: TestClient, db: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(auth.SCRYPT, "n", 2)
-    auth.set_password(db, "Yashas", "olive press at noon")
-    http.post("/api/auth/login", json={"name": "Yashas", "password": "olive press at noon"})
-    set_clock(http, 2026, 12, 23, 18, 0)
-
-
-def set_clock(http: TestClient, *local: int) -> None:
-    now = datetime(*local, tzinfo=INDIA).astimezone(UTC)
-    http.app.dependency_overrides[get_now] = lambda: now
-
-
-def add_task(http: TestClient, task_id: str = "task-read", repeat: str | None = "0123456", **more):
-    body = {"id": task_id, "subject": "Read 30 pages", "due": "2026-12-01", "repeat_days": repeat}
-    return http.post("/api/tasks", json=body | more)
+pytestmark = pytest.mark.usefixtures("signed_in")
 
 
 def add_habit(http: TestClient, habit_id: str = "habit-read", task_id: str | None = None, **more):
     body = {"id": habit_id, "name": "Reading", "per_week": 7, "task_id": task_id}
     return http.post("/api/habits", json=body | more)
-
-
-def state(http: TestClient) -> dict:
-    return http.get("/api/state").json()
 
 
 def lit(http: TestClient) -> list[str]:

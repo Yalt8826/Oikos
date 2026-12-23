@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from helpers import set_clock
 
+from oikos import auth
 from oikos.app import create_app
 from oikos.config import Settings
 from oikos.db import connect
@@ -40,3 +42,12 @@ def db(settings: Settings, http: TestClient) -> Iterator[sqlite3.Connection]:
     connection = connect(settings.database)
     yield connection
     connection.close()
+
+
+@pytest.fixture
+def signed_in(http: TestClient, db: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The one user, signed in, at 18:00 on a Wednesday in India."""
+    monkeypatch.setitem(auth.SCRYPT, "n", 2)
+    auth.set_password(db, "Yashas", "olive press at noon")
+    http.post("/api/auth/login", json={"name": "Yashas", "password": "olive press at noon"})
+    set_clock(http, 2026, 12, 23, 18, 0)
