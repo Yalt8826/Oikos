@@ -4,6 +4,7 @@
 #   deploy/app              build it
 #   deploy/app --install    build it and install it on the phone connected by USB
 #   deploy/app --publish    build it and put it on olympus, where installed apps find it
+#   deploy/app --check      run the tests of the native part, the widgets
 #   deploy/app --test       build and install "OIKOS test" beside the real app; it talks to a server
 #                           on this PC, port 8010, through the USB cable
 #
@@ -13,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 action=${1:-}
-case $action in '' | --install | --publish | --test) ;; *) sed -n '2,9p' "$0" >&2; exit 2 ;; esac
+case $action in '' | --install | --publish | --test | --check) ;; *) sed -n '2,10p' "$0" >&2; exit 2 ;; esac
 
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
 adb=$ANDROID_HOME/platform-tools/adb
@@ -31,6 +32,12 @@ build() { # build <gradle task>
     (cd client/android && ./gradlew "$1" --quiet --console=plain \
         -PoikosVersion="$version" -PoikosVersionCode="$code")
 }
+
+if [ "$action" = --check ]; then
+    (cd client && pnpm exec cap sync android) >/dev/null
+    (cd client/android && ./gradlew testDebugUnitTest --quiet --console=plain)
+    exit
+fi
 
 if [ "$action" = --test ]; then
     VITE_SERVER=http://localhost:8010 build assembleDebug

@@ -4,6 +4,8 @@ import './Sheet.css'
 
 type Props = {
   open: boolean
+  /** Goes up with everything new that is put in, also while it is open. */
+  number: number
   label: string
   of: Owner
   onClose: () => void
@@ -11,15 +13,12 @@ type Props = {
 }
 
 /** Slides up under its band. Stays in the page while closed, so opening it builds nothing. */
-export function Sheet({ open, label, of, onClose, children }: Props) {
+export function Sheet({ open, number, label, of, onClose, children }: Props) {
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
     const before = document.activeElement
-    // Without preventScroll the browser would jump to the field while the sheet is still below.
-    const field = panel.current?.querySelector<HTMLElement>('[data-autofocus]')
-    ;(field ?? panel.current)?.focus({ preventScroll: true })
     const onKey = (event: KeyboardEvent) => {
       // An open list or a photo over the whole screen closes first, by itself.
       const above = event.target instanceof HTMLOptionElement || document.querySelector('dialog[open]')
@@ -31,6 +30,13 @@ export function Sheet({ open, label, of, onClose, children }: Props) {
       if (before instanceof HTMLElement) before.focus({ preventScroll: true })
     }
   }, [open, onClose])
+
+  useEffect(() => {
+    if (!open) return
+    // Without preventScroll the browser would jump to the field while the sheet is still below.
+    const field = panel.current?.querySelector<HTMLElement>('[data-autofocus]')
+    ;(field ?? panel.current)?.focus({ preventScroll: true })
+  }, [open, number])
 
   return (
     <div className="sheet" data-open={open} inert={!open}>

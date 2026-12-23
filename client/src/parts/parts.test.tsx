@@ -69,7 +69,7 @@ test('choices show what is chosen and report a new choice', () => {
 test('a closed sheet cannot be reached, and Escape closes an open one', () => {
   const onClose = vi.fn()
   const sheet = (open: boolean) => (
-    <Sheet open={open} label="New task" of="tasks" onClose={onClose}>
+    <Sheet open={open} number={1} label="New task" of="tasks" onClose={onClose}>
       <button type="button">Add task</button>
     </Sheet>
   )

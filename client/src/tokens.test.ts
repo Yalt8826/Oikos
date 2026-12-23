@@ -24,3 +24,11 @@ test('tokens.css has the colours the design doc gives', () => {
     tokens.forEach((token, i) => expect(css).toContain(`--${token}: ${hexes[i]};`))
   }
 })
+
+test('the widgets have the same colours', () => {
+  const css = readFileSync(join(src, 'tokens.css'), 'utf8')
+  const xml = readFileSync(join(src, '../android/app/src/main/res/values/colors.xml'), 'utf8')
+  const colours = [...xml.matchAll(/<color name="(\w+)">(#[0-9a-f]{6})</g)]
+  expect(colours.length).toBeGreaterThan(8)
+  colours.forEach(([, name = '', hex]) => expect(css).toContain(`--${name.replaceAll('_', '-')}: ${hex};`))
+})

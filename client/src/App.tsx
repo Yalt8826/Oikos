@@ -49,6 +49,7 @@ import { UNDO_MS } from './street/store'
 import { subtasksOf } from './street/subtasks'
 import { habitsLine, tasksLine, tasksToday } from './street/views'
 import { startTimer, stopTimer, tickHabit } from './timer'
+import { askForKeyboard, useTapped, useWidgets } from './widgets'
 import { addPage, logMeal, saveTaskNote } from './writing'
 import './App.css'
 
@@ -86,6 +87,7 @@ const ALL_TICKED = 'All ticked'
 export function App() {
   const view = useView()
   useKeepingUp()
+  useWidgets()
   if (view.phase === 'opening') return null
   return view.phase === 'signed-out' ? <Login /> : <Street />
 }
@@ -120,6 +122,7 @@ function Street() {
     setShown(({ number }) => ({ number: number + 1, what }))
     setOpen(true)
   }, [])
+  const { number, what } = shown
   const close = useCallback(() => setOpen(false), [])
 
   /** A line above the action button for a few seconds, with one thing to do about it. */
@@ -171,6 +174,26 @@ function Street() {
     stopTimer(timer, of.subject)
     goTo(of.id, 'sessions', subtask)
   }
+  useTapped((path) => {
+    const [first, about] = path.split('/')
+    const writing: Partial<Record<string, [Place, Shown]>> = {
+      task: ['today', { sheet: 'task' }],
+      meal: ['food', { sheet: 'new-meal' }],
+      note: ['notes', { sheet: 'page' }],
+      habit: ['habits', { sheet: 'habit' }],
+    }
+    const [to, sheet] = (first === 'new' && writing[about ?? '']) || []
+    if (to && sheet) {
+      go({ place: to })
+      // What was begun in the same sheet is still there.
+      if (!open || what.sheet !== sheet.sheet) show(sheet)
+      return askForKeyboard()
+    }
+    close()
+    const tapped = first === 'task' && street.tasks.find(({ id }) => id === about)
+    if (tapped) openTask(tapped)
+    else go({ place: first === 'habits' ? 'habits' : 'today' })
+  })
   useNoStrayDrops()
   useKeys(
     { onCapture: capture, onPlace: (to) => go({ place: to }), onSpace: task && (() => startOrStop(task)) },
@@ -236,7 +259,6 @@ function Street() {
     else show({ sheet: 'session', session, about: task.subject })
   }
 
-  const { number, what } = shown
   const here = place === 'task' ? 'tasks' : place === 'agents' ? 'settings' : place
   const places = wide && <Places here={here} exact={here === place} onGo={(to) => go({ place: to })} />
   return (
@@ -371,7 +393,7 @@ function Street() {
           />
         )}
       </div>
-      <Sheet open={open} {...SHEETS[what.sheet]} onClose={close}>
+      <Sheet open={open} number={number} {...SHEETS[what.sheet]} onClose={close}>
         {what.sheet === 'places' && (
           <Switcher
             key={number}

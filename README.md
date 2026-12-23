@@ -7,7 +7,8 @@ app and any browser use the same home server.
 - How it looks: [docs/design/README.md](docs/design/README.md)
 - What is installed on olympus: [docs/HOSTING.md](docs/HOSTING.md)
 - Decisions: [stack](docs/adr/001-stack.md), [agents and hosting](docs/adr/002-agents-and-hosting.md),
-  [phone app](docs/adr/003-phone-app.md), [PC app](docs/adr/004-pc-app.md)
+  [phone app](docs/adr/003-phone-app.md), [PC app](docs/adr/004-pc-app.md),
+  [phone widgets](docs/adr/005-widgets.md)
 
 ## Work on it
 Needs [uv](https://docs.astral.sh/uv/), Node 24 or newer, and pnpm.
@@ -46,6 +47,7 @@ deploy/app              # makes build/oikos.apk
 deploy/app --install    # and installs it on the phone connected by USB
 deploy/app --publish    # and offers it to the installed app, which can then update itself
 deploy/app --test       # "OIKOS test" beside the real app, for a server on this PC, port 8010
+deploy/app --check      # only the tests of its native part; ./check runs them too where the SDK is installed
 ```
 
 The app has the screens inside it, so a change to `client/` reaches the phone only with a new build.

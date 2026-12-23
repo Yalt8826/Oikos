@@ -1,10 +1,12 @@
 package com.yalt8826.oikos;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Environment;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.yalt8826.oikos.widgets.WidgetsPlugin;
 import java.io.File;
 
 public class MainActivity extends BridgeActivity {
@@ -13,6 +15,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         registerPlugin(UpdaterPlugin.class);
+        registerPlugin(WidgetsPlugin.class);
+        // Opened again from the list of recent apps, which is no new tap on a widget.
+        boolean again = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (again || savedInstanceState != null) getIntent().setData(null);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (savedInstanceState == null) forgetPhotos();

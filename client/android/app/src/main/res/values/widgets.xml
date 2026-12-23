@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lists that come with the widget, and a tick that shows at once, are new in Android 12. -->
+    <bool name="has_widgets">false</bool>
+    <dimen name="widget_corners">24dp</dimen>
+</resources>

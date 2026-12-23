@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- docs/design/01-FOUNDATIONS.md -->
+<!-- docs/design/01-FOUNDATIONS.md. src/tokens.test.ts checks that these are the ones of tokens.css. -->
 <resources>
     <color name="ground">#000000</color>
+    <color name="text">#f4efe0</color>
+    <color name="text_quiet">#b3ad9f</color>
+    <color name="frame">#8f8a7d</color>
+    <color name="edge">#4a463d</color>
+    <color name="rule">#2e2b25</color>
+    <color name="ink">#000000</color>
+    <color name="tasks">#f0c24e</color>
+    <color name="habits">#a3c262</color>
+    <color name="food">#f58a4e</color>
+    <color name="notes">#74bbf5</color>
+    <color name="problem">#ff7384</color>
 </resources>

@@ -14,6 +14,8 @@ export type View = {
   street: Street
   /** False until the server's data has arrived once. */
   loaded: boolean
+  /** Whether the server's data was fetched since the app was started or the connection returned. */
+  fresh: boolean
   queue: readonly Queued[]
   /** When the connection was lost; null while it works. */
   lostSince: Date | null
@@ -35,7 +37,7 @@ type Options = {
  * `change`; they never wait for the server.
  */
 export class Store {
-  view: View = { phase: 'opening', street: EMPTY, loaded: false, queue: [], lostSince: null }
+  view: View = { phase: 'opening', street: EMPTY, loaded: false, fresh: false, queue: [], lostSince: null }
 
   private kept: Kept = { token: null, street: null }
   private queue: Queued[] = []
@@ -46,6 +48,7 @@ export class Store {
   private failures = 0
   private timer: ReturnType<typeof setTimeout> | undefined
   private made = 0
+  private fetched = false
   /** The newest change the server told of. */
   private heard: number | null = null
   /** Goes up at every sign-in and sign-out, so an answer that comes too late is ignored. */
@@ -60,6 +63,10 @@ export class Store {
     return () => void this.listeners.delete(listener)
   }
   getView = () => this.view
+  /** The key to the server, where the app keeps one. */
+  get token() {
+    return this.kept.token
+  }
 
   /** Shows what the device has, then catches up with the server. */
   async open() {
@@ -86,6 +93,14 @@ export class Store {
       void this.sync()
     }
     return item.key
+  }
+
+  /** Something the server knows already, before it is fetched. */
+  async learn(op: Op) {
+    if (!this.kept.street) return
+    this.kept = { ...this.kept, street: apply(this.kept.street, op) }
+    this.show()
+    await this.options.storage.keep(this.kept)
   }
 
   /** Takes back a change that has not been sent, or gives up one that was refused. */
@@ -191,6 +206,7 @@ export class Store {
       if (session !== this.session) return
       this.kept = { ...this.kept, street }
       this.failures = 0
+      this.fetched = true
       this.show({ phase: 'ready', lostSince: null })
       await this.options.storage.keep(this.kept)
       this.syncAgainIn(this.untilHeldIsDue())
@@ -202,6 +218,7 @@ export class Store {
         await this.options.storage.keep(this.kept)
       } else if (error instanceof Unreachable) {
         const phase = this.view.phase === 'opening' ? 'signed-out' : this.view.phase
+        this.fetched = false
         this.show({ phase, lostSince: this.view.lostSince ?? new Date(this.now()) })
         this.syncAgainIn(RETRY_MS[Math.min(this.failures++, RETRY_MS.length - 1)])
       } else {
@@ -266,6 +283,7 @@ export class Store {
       ...changes,
       street: this.queue.reduce((street, { op }) => apply(street, op), this.kept.street ?? EMPTY),
       loaded: this.kept.street !== null,
+      fresh: this.fetched,
       queue: this.queue,
     }
     this.listeners.forEach((listener) => listener())
