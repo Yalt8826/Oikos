@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 
-from . import auth
+from . import agent_keys, auth
 from .db import connect
 
 COOKIE = "__Host-oikos"
@@ -51,6 +51,12 @@ Token = Annotated[str, Depends(get_token)]
 
 
 def get_actor(db: Db, token: Token, now: Now) -> str:
+    """'human', or 'agent:<name>' by the key alone: a request cannot name itself."""
+    if token.startswith(agent_keys.PREFIX):
+        agent = agent_keys.agent_with(db, token, now)
+        if agent is None:
+            raise HTTPException(401, "This agent key is wrong or was revoked.")
+        return f"agent:{agent}"
     if auth.is_signed_in(db, token, now):
         return "human"
     raise HTTPException(401, "Sign in first.")

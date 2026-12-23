@@ -52,14 +52,14 @@ def sign_in(
     stamp = timestamp(now)
     db.execute(
         "insert into login (token_hash, device, created_at, last_used_at) values (?, ?, ?, ?)",
-        (_hash_token(token), device[:80], stamp, stamp),
+        (hash_token(token), device[:80], stamp, stamp),
     )
     db.execute("delete from login_try where source = ?", (source,))
     return token
 
 
 def is_signed_in(db: sqlite3.Connection, token: str, now: datetime) -> bool:
-    key = _hash_token(token)
+    key = hash_token(token)
     row = db.execute("select last_used_at from login where token_hash = ?", (key,)).fetchone()
     if row is None:
         return False
@@ -72,7 +72,7 @@ def is_signed_in(db: sqlite3.Connection, token: str, now: datetime) -> bool:
 
 
 def sign_out(db: sqlite3.Connection, token: str) -> None:
-    db.execute("delete from login where token_hash = ?", (_hash_token(token),))
+    db.execute("delete from login where token_hash = ?", (hash_token(token),))
 
 
 def _count_try(db: sqlite3.Connection, source: str, now: datetime) -> None:
@@ -107,7 +107,7 @@ def _scrypt(password: str, salt: bytes) -> bytes:
     return hashlib.scrypt(password.encode(), salt=salt, maxmem=2**26, dklen=32, **SCRYPT)
 
 
-def _hash_token(token: str) -> str:
+def hash_token(token: str) -> str:
     # The token is 256 random bits, so a fast hash is enough.
     return hashlib.sha256(token.encode()).hexdigest()
 

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from getpass import getpass
 from pathlib import Path
 
-from . import auth, backups
+from . import agent_keys, auth, backups
 from .config import Settings
 from .db import connect, migrate
 
@@ -37,6 +37,33 @@ def restore(settings: Settings, given: argparse.Namespace) -> None:
     print(f"Done. What was there before is in {replaced}")
 
 
+def add_key(settings: Settings, given: argparse.Namespace) -> None:
+    with closing(connect(settings.database)) as db:
+        key = agent_keys.add_key(db, given.agent, datetime.now(UTC))
+    # Alone on standard output, so it can go straight into a file without being shown.
+    print(
+        f"The key for {given.agent}, shown this once. An older one stops working:", file=sys.stderr
+    )
+    print(key)
+
+
+def revoke_key(settings: Settings, given: argparse.Namespace) -> None:
+    with closing(connect(settings.database)) as db:
+        agent_keys.revoke_key(db, given.agent, datetime.now(UTC))
+    print(f"Revoked. {given.agent} can no longer read or change anything.")
+
+
+def keys(settings: Settings, _: argparse.Namespace) -> None:
+    with closing(connect(settings.database)) as db:
+        listed = agent_keys.keys(db)
+    for key in listed:
+        used = f"last used {key['last_used_at']}" if key["last_used_at"] else "never used"
+        ended = f", revoked {key['revoked_at']}" if key["revoked_at"] else ""
+        print(f"{key['name']:<10} made {key['created_at']}, {used}{ended}")
+    if not listed:
+        print("No agent has a key.")
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="admin", description="OIKOS server commands")
     commands = parser.add_subparsers(required=True, metavar="command")
@@ -44,11 +71,16 @@ def main(arguments: list[str] | None = None) -> int:
         ("set-password", set_password, "choose the name and password to sign in with"),
         ("backup", backup, "make a copy of the database now"),
         ("restore", restore, "put a copy back"),
+        ("add-key", add_key, "make the key an agent signs in with"),
+        ("revoke-key", revoke_key, "cut an agent off"),
+        ("keys", keys, "list the agents' keys"),
     ):
         command = commands.add_parser(name, help=about, description=about)
         command.set_defaults(run=run)
         if run is restore:
             command.add_argument("file", type=Path, help="a file from ~/oikos/backups")
+        if run in (add_key, revoke_key):
+            command.add_argument("agent", help="its name, like noesis")
     given = parser.parse_args(arguments)
 
     settings = Settings.from_env()
