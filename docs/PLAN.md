@@ -215,6 +215,9 @@ Moved ahead of the agents, and started before the gate, because Yashas asked for
    `feat(client): task page, timers, quotes and settings`
 
 **Done when** a timer survives closing the app, and a session stopped offline keeps its time and note.
+**Done 2026-12-23.** On the phone: a running timer went on after the app was killed; a session stopped
+without a connection survived another kill and was saved once, with its note; 90 frames a second on the
+task page with 40 sessions.
 
 **Left for later in the same area:** parts (subtasks), and adding a session that was not timed.
 
