@@ -16,8 +16,8 @@ stamps, on pure black, with one colour for each page.
 8. Old Eudaimonia aesthetic is archived, not inherited
 9. Theme: **dark-only**, on pure black (2026-12-23, 4th revision)
 10. **No emojis anywhere** — icons are drawn SVG (see 01 §Drawing)
-11. **No tab bar** — navigation is the round button: one bottom-center control; tap = per-screen action,
-    hold = switch screens (see 03 §Round button). On PC, where holding a mouse button is
+11. **No tab bar** — navigation is the action button: one bottom-center control; tap = per-screen action,
+    hold = switch screens (see 03 §Action button). On PC, where holding a mouse button is
     awkward, the places are written at the top right instead (04 §Desktop)
 12. **Failure is a first-class state too** — a write that did not save and an agent that did not
     answer are both visible, with a way forward (03 §Domain states)

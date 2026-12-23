@@ -99,7 +99,7 @@ email ingest · goals/projects boards · multi-user anything.
 |---|---|
 | **Login** | once; session persists |
 | **Today** | a quote, today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
-| **Task page** | live timer, start/stop, every past session, notes, edit/delete; later subtasks and logging a past session |
+| **Task page** | every past session, every note, edit/delete; New session opens its own page with the timer and note; later subtasks and logging a past session |
 | **Notes** | shared notes feed, author badge (you / agent name), quick-add |
 | **Food** | today's entries (text, optional photo), pending and late entries, kcal/protein totals |
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
@@ -211,7 +211,7 @@ is covered by tests on both sides.
 ### Phase 2 — Task page, timers and quotes (`v0.2`)
 Moved ahead of the agents, and started before the gate, because Yashas asked for it (2026-12-23).
 1. Sessions, notes on tasks, quotes: `feat(server): sessions, task notes and quotes`
-2. Task page with Timer and Notes, offline too; one quote a day on Today; Settings:
+2. Task page with sessions and notes, offline too; one quote a day on Today; Settings:
    `feat(client): task page, timers, quotes and settings`
 
 **Done when** a timer survives closing the app, and a session stopped offline keeps its time and note.
@@ -238,7 +238,7 @@ it can be undone, and a revoked key is refused.
 2. Meals, photo upload, late estimates, typing it in: `feat(server): food log`
 3. Food screens: `feat(client): food`
 4. Hygeia's meal check and estimating steps, with her existing food list: `feat(agents): meal estimates`
-5. **Photo test:** send her 5 meal photos, record the result. If she reads them, the round button on Food
+5. **Photo test:** send her 5 meal photos, record the result. If she reads them, the action button on Food
    becomes "Photo": `docs: photo test result`
 
 **Needs first:** Hygeia on a working model (Yashas). Steps 1–3 do not wait for it.
@@ -264,7 +264,7 @@ web screens. Ticks use the same requests as the app, which are safe to send twic
    waits and is sent later: `feat(android): habits widget`
 4. **Today:** the tasks with their tick boxes; a tap on the name opens the app:
    `feat(android): today widget`
-5. **Add task:** a small round button that opens the New task sheet: `feat(android): add task widget`
+5. **Add task:** a small action button that opens the New task sheet: `feat(android): add task widget`
 
 **Limits:** almost no animation, and changes made on the PC or by agents can take 15 to 30 minutes
 to show.

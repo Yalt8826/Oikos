@@ -27,7 +27,7 @@ token, one class and one icon.
 side without a word: a section has its heading, and a problem is always a sentence.
 
 ## Drawing
-Icons are lines on a 24-unit square, 1.8 wide with round caps, 2.2 on the round button. Beside words
+Icons are lines on a 24-unit square, 1.8 wide with round caps, 2.2 on the action button. Beside words
 they are hidden from screen readers. The set is in `client/src/parts/Icon.tsx`.
 
 | Icon | Means |
@@ -65,8 +65,8 @@ Nothing below 13px. All three are part of the app, so they work offline.
 
 ## Spacing, targets, shape
 - Gutter 16px; cards 13px inside, corners 10px; rows 62px or higher
-- Touch targets **minimum 44px**; the main button of a sheet 54px, the round button 60px
-- The round button and its icon are the only circles. The stamp has 3px corners and stands at -2°
+- Touch targets **minimum 44px**; the main button of a sheet 54px, the action button 60px
+- The action button and its icon are the only circles. The stamp has 3px corners and stands at -2°
 - The primary action lives in the bottom quarter of every screen except Login
 
 ## Formats

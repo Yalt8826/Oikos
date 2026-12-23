@@ -53,38 +53,39 @@ opens Edit habit on Habits, and Habits itself from home.
 
 A habit that follows a task has one tick, shown in both places. Order is creation order.
 
-## Task page: timer and tabs
-Under the title: the tick ("Mark done", "Done today") and how the task repeats. Then two 48px tabs,
-the current one underlined in gold; Notes carries its count.
-| Timer | Digits, 76px | Line under them |
-|---|---|---|
-| running | gold | "Started 16:40, 1 h 37 min today" (the total from the second session on) |
-| worked on today | ivory, today's total | "Today so far" |
-| not yet today | ivory `0:00` | "Not started today" |
-| another task is running | as above | "The timer is on Read 30 pages. Starting it here stops it there." |
+## Task page and session page
+Under a task's title: the tick ("Mark done", "Done today") and how the task repeats. Then two 48px
+tabs, Sessions and Notes, each with its count, the current one underlined in gold.
 
-The Stop bar: 60px, full width, gold, "Stop and save"; on the Notes tab it carries the digits.
-The session's note saves itself a second after the last letter. A session row: day, from and to, how
-long, its note.
+A **session row**: day, from and to, how long, its note. The one that runs now comes first: "Running
+now" and its digits in gold, and it leads to its page. The others open Edit session. A **note row**:
+the text, then when, or "Yesterday, session of 55 min". If the timer runs on another task, a line above
+the list says so: "The timer is on Read 30 pages. A new session here stops it there."
+
+The **session page**: 76px digits in gold, "Started 16:40, 1 h 37 min today" (the total from the
+second session on), Note for this session, and the Stop bar, 60px, full width, "Stop and save". The
+note saves itself a second after the last letter. Discard at the top right is for a session started by
+mistake; it can be undone like every delete.
 
 ## Quote
 Centered under the band on Today: the title face at 19px, who said it in the typewriter face. Around
 it a 1.5px frame in the four colours, gold to blue from left to right like the band. It is text to
 read, not something to tap.
 
-## Round button (the only navigation on the phone)
+## Action button (the only navigation on the phone)
 60px, bottom center, in the page's colour (ivory on home), a black line icon that says what a tap
 does. Its shadow is in its own colour, since a dark one cannot be seen on black; a second, dark one
-keeps it clear of rows scrolling under it. On Habits a small tag above it names the habit.
+keeps it clear of rows scrolling under it. A small tag above it
+says what the icon cannot: the next habit, "New session", "New note", or the digits of the running one.
 | State | Deltas |
 |---|---|
-| idle | plus on Today, tick on Habits, cup on Food, pencil on Notes, play on Task page |
+| idle | plus on Today, tick on Habits, cup on Food, pencil on Notes; on a task play for Sessions, pencil for Notes |
 | holding | 95% size, an ivory ring runs round it; the hold counts at 200ms |
 | nothing left to tick | outline and icon in olive on black, no tag; holding still works |
-| hidden | Login; the task page while its timer runs (the Stop bar takes its place) |
+| hidden | Login; the session page (the Stop bar takes its place) |
 
 Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
-detail = Start. Until notes and meals exist (Phase 4), Today opens New task directly. Settings = Add a quote.
+page = New session or New note, by tab. Until notes and meals exist (Phase 4), Today opens New task directly. Settings = Add a quote.
 Food changes to Photo only if the photo test passes (PLAN §Phase 4).
 
 ## Sheets
@@ -92,9 +93,9 @@ Black, an ivory line on top, the band in the colour of what is being changed, a 
 colour, one filled main button and a plain Close. Close by picking, tapping outside, or system back.
 | Sheet | Opens from | Contents |
 |---|---|---|
-| Capture | the round button on Today; `N` on PC | text, then Note, Meal or Task files it; "Add a photo" makes it a meal. Task goes on to New task |
-| Switch screens | holding the round button | "Capture anything" field (Phase 4), the places with icon, colour and one line of status |
-| Log a meal | the round button on Food | what you ate, optional photo, Log meal |
+| Capture | the action button on Today; `N` on PC | text, then Note, Meal or Task files it; "Add a photo" makes it a meal. Task goes on to New task |
+| Switch screens | holding the action button | "Capture anything" field (Phase 4), the places with icon, colour and one line of status |
+| Log a meal | the action button on Food | what you ate, optional photo, Log meal |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | Edit session | a session on the task page | minutes, note; for a timer that was left running |

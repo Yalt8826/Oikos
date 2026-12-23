@@ -34,8 +34,8 @@ is ivory, and each section on it wears the colour of its page.
 
 ## Non-adoption list
 No light theme in v1 · no paper grain (pure black has none) · no gradients · no 3D · no emojis, no
-icon fonts · no tab bar (the round button navigates) · no skeletons for <300ms loads · no levels in
-the habit squares · no shadow except the one that lifts the round button off the page.
+icon fonts · no tab bar (the action button navigates) · no skeletons for <300ms loads · no levels in
+the habit squares · no shadow except the one that lifts the action button off the page.
 
 ## The test
 Hand the phone to Yashas after a gym session, screen smudged, 20% battery: he can tick Gym, see it
