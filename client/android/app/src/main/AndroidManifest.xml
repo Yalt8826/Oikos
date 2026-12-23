@@ -36,6 +36,18 @@
 
         <!-- The widgets for the home screen: docs/adr/005-widgets.md -->
         <receiver
+            android:name=".widgets.TodayWidget"
+            android:enabled="@bool/has_widgets"
+            android:exported="false"
+            android:label="@string/widget_today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today" />
+        </receiver>
+        <receiver
             android:name=".widgets.HabitsWidget"
             android:enabled="@bool/has_widgets"
             android:exported="false"
@@ -59,6 +71,13 @@
             android:name=".widgets.WidgetJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity
+            android:name=".widgets.WidgetDoor"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.Door" />
     </application>
 
     <!-- To find out whether there is a camera app. Taking the photo itself needs no permission. -->

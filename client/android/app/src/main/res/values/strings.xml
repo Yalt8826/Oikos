@@ -6,4 +6,6 @@
     <string name="custom_url_scheme">com.yalt8826.oikos</string>
     <string name="widget_habits">Habits</string>
     <string name="widget_habits_about">Your habits with their last weeks. A tap ticks today.</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_about">Today\'s tasks, with their tick boxes.</string>
 </resources>
