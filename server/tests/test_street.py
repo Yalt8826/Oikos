@@ -205,6 +205,7 @@ def test_habits_keep_their_place_on_the_street(http: TestClient) -> None:
     for n in range(3):
         add_habit(http, f"habit-00{n}")
     http.delete("/api/habits/habit-002")
+    assert state(http)["next_position"] == 3
     add_habit(http, "habit-003")
     assert [h["position"] for h in state(http)["habits"]] == [0, 1, 3]
 

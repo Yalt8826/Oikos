@@ -51,6 +51,7 @@ def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
         "tasks": tasks,
         "done": done,
         "habits": [{**habit, "days": ticks[habit["id"]]} for habit in habits],
+        "next_position": _next_position(db),
     }
 
 
@@ -90,8 +91,7 @@ def set_done(w: Writer, task_id: str, day: str, done: bool) -> None:
 def add_habit(w: Writer, values: Row) -> Row:
     if w.get("habit", values["id"]) is None and values["task_id"]:
         _repeating(w, values["task_id"])
-    last = w.db.execute("select coalesce(max(position), -1) from habit").fetchone()[0]
-    habit = w.insert("habit", {**values, "position": last + 1})
+    habit = w.insert("habit", {**values, "position": _next_position(w.db)})
     _light_past_days(w, habit)
     return habit
 
@@ -117,6 +117,11 @@ def set_lit(w: Writer, habit_id: str, day: str, lit: bool) -> None:
         set_done(w, habit["task_id"], day, lit)
     else:
         _set_tick(w, habit_id, day, lit)
+
+
+def _next_position(db: sqlite3.Connection) -> int:
+    """Places of deleted habits are not reused, so no building changes its look."""
+    return db.execute("select coalesce(max(position), -1) + 1 from habit").fetchone()[0]
 
 
 def _set_tick(w: Writer, habit_id: str, day: str, lit: bool) -> None:

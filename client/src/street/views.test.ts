@@ -1,0 +1,165 @@
+import { describe, expect, test } from 'vitest'
+import { addDays, dateName, dayOf, monthName, weekdayName, weekdayOf } from './days'
+import { apply, EMPTY, type Habit, type Op, type Street, type Task } from './ops'
+import * as views from './views'
+
+const TODAY = '2026-12-23' // a Wednesday
+const task = (id: string, more: Partial<Task> = {}): Task => ({
+  id,
+  subject: id,
+  due: TODAY,
+  repeat_days: null,
+  actor: 'human',
+  ...more,
+})
+const habit = (more: Partial<Habit> = {}): Habit => ({
+  id: 'h1',
+  name: 'Gym',
+  per_week: 7,
+  task_id: null,
+  position: 0,
+  actor: 'human',
+  days: [],
+  ...more,
+})
+const back = (...ago: number[]) => ago.map((n) => addDays(TODAY, -n)).sort()
+const run = (street: Street, ...ops: Op[]) => ops.reduce(apply, street)
+
+describe('the day', () => {
+  test.each([
+    [new Date(2026, 11, 24, 1, 30), '2026-12-23'],
+    [new Date(2026, 11, 24, 3, 59), '2026-12-23'],
+    [new Date(2026, 11, 24, 4, 0), '2026-12-24'],
+    [new Date(2027, 0, 1, 0, 5), '2026-12-31'],
+  ])('%s belongs to %s', (now, day) => expect(dayOf(now)).toBe(day))
+
+  test('names and weekdays', () => {
+    expect([weekdayName(TODAY), dateName(TODAY), monthName('2026-09-01')]).toEqual(['Wednesday', '23 December', 'Sep'])
+    expect([weekdayOf('2026-12-21'), weekdayOf('2026-12-27')]).toEqual([0, 6])
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+  })
+})
+
+describe('the lists', () => {
+  const names = (street: Street) => views.tasksToday(street, TODAY).map(({ task }) => task.id)
+
+  test('one-time tasks carry over until done, and stay on the day they were done', () => {
+    const street: Street = {
+      ...EMPTY,
+      tasks: [task('late', { due: '2026-12-20' }), task('now'), task('done-before'), task('future', { due: '2026-12-24' })],
+      done: [{ task_id: 'done-before', day: '2026-12-22' }],
+    }
+    expect(names(street)).toEqual(['now', 'late'])
+    expect(views.tasksToday(street, TODAY)[1]?.carriedFrom).toBe('2026-12-20')
+    const ticked = apply(street, { do: 'tick-task', id: 'late', day: TODAY, on: true })
+    expect(views.tasksToday(ticked, TODAY)[1]).toMatchObject({ done: true, carriedFrom: '2026-12-20' })
+    expect(views.tasksToday(ticked, '2026-12-24').map(({ task }) => task.id)).toEqual(['future', 'now'])
+  })
+
+  test('repeating tasks fall on their weekdays, never before their first day, and never carry over', () => {
+    const street = { ...EMPTY, tasks: [task('mwf', { due: '2026-12-01', repeat_days: '024' }), task('new', { due: '2026-12-24', repeat_days: '0123456' })] }
+    expect(names(street)).toEqual(['mwf'])
+    expect(views.tasksToday(street, '2026-12-24').map(({ task }) => task.id)).toEqual(['new'])
+    expect(views.tasksTomorrow(street, TODAY).map(({ id }) => id)).toEqual(['new'])
+  })
+
+  test('every task is on one of the three lists, so all can be found', () => {
+    const street: Street = {
+      ...EMPTY,
+      tasks: [
+        task('today'),
+        task('tomorrow', { due: '2026-12-24' }),
+        task('new-year', { due: '2027-01-01' }),
+        task('sundays', { due: '2026-12-01', repeat_days: '6' }),
+        task('from-next-week', { due: '2026-12-29', repeat_days: '0' }),
+      ],
+    }
+    expect(views.tasksTomorrow(street, TODAY).map(({ id }) => id)).toEqual(['tomorrow'])
+    expect(views.tasksLater(street, TODAY).map(({ task, day }) => [task.id, day])).toEqual([
+      ['sundays', '2026-12-27'],
+      ['new-year', '2027-01-01'],
+      ['from-next-week', '2027-01-04'],
+    ])
+  })
+})
+
+describe('streaks', () => {
+  const line = (more: Partial<Habit>, short = false) => views.streakLine(habit(more), TODAY, short)
+
+  test('seven a week counts days, and today only counts once it is lit', () => {
+    expect(line({ days: back(0, 1, 2) })).toBe('3 days running')
+    expect(line({ days: back(0) })).toBe('1 day running')
+    expect(line({ days: back(1, 2, 3, 4, 5) })).toBe('5 days, tick to keep it')
+    expect(line({ days: back(2, 3) })).toBe('Not yet today')
+    expect(line({ days: back(1, 2) }, true)).toBe('Not yet today')
+  })
+
+  test('fewer a week counts weeks that reached the target; a rest day costs nothing', () => {
+    const lastTwoWeeks = ['2026-12-14', '2026-12-16', '2026-12-19', '2026-12-08', '2026-12-10', '2026-12-13']
+    expect(line({ per_week: 3, days: lastTwoWeeks })).toBe('0 of 3, 2 weeks running')
+    expect(line({ per_week: 3, days: [...lastTwoWeeks, ...back(0, 1, 2)] })).toBe('3 of 3, 3 weeks running')
+    expect(line({ per_week: 3, days: [...lastTwoWeeks, ...back(0)] }, true)).toBe('1 of 3 this week')
+    expect(line({ per_week: 4, days: lastTwoWeeks })).toBe('0 of 4 this week')
+  })
+
+  test('the summary names two habits and counts more', () => {
+    const gym = habit({ days: [TODAY] })
+    const reading = habit({ id: 'h2', name: 'Reading' })
+    expect(views.habitsLine([gym, reading], TODAY)).toBe('Gym is lit. Reading is still dark.')
+    expect(views.habitsLine([gym, reading, reading], TODAY)).toBe('1 of 3 lit today')
+    expect(views.habitsLine([gym, gym], TODAY)).toBe('All lit for today.')
+  })
+})
+
+test('windows end today, with the days to come left out', () => {
+  const weeks = views.weeksOf(habit({ days: back(0, 2, 7) }), TODAY, 2)
+  expect(weeks).toEqual([
+    [false, false, true, false, false, false, false],
+    [true, false, true, null, null, null, null],
+  ])
+  expect(views.monthsOf(TODAY, 26).map(({ label }) => label)).toEqual(['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
+})
+
+test('days and repeats in words', () => {
+  expect(['0123456', '01234', '024'].map(views.repeats)).toEqual(['Every day', 'Weekdays', 'Mon, Wed, Fri'])
+  const words = ['2026-12-22', '2026-12-24', '2026-12-20', '2026-12-27', '2026-12-10'].map((day) => views.dayFrom(day, TODAY))
+  expect(words).toEqual(['yesterday', 'tomorrow', 'Sunday', 'Sunday', '10 December'])
+})
+
+describe('changes made on the phone match what the server does', () => {
+  const read = task('read', { repeat_days: '0123456', due: '2026-12-01' })
+  const linked: Street = { ...EMPTY, tasks: [read], habits: [habit({ task_id: 'read' })] }
+
+  test('one tick for a task and its habit, from either side, sent twice or not', () => {
+    for (const id of [{ do: 'tick-task', id: 'read' }, { do: 'tick-habit', id: 'h1' }] as const) {
+      const on: Op = { ...id, day: TODAY, on: true }
+      const ticked = run(linked, on, on)
+      expect(ticked.done).toEqual([{ task_id: 'read', day: TODAY }])
+      expect(ticked.habits[0]?.days).toEqual([TODAY])
+      const off = run(ticked, { ...on, on: false })
+      expect([off.done, off.habits[0]?.days]).toEqual([[], []])
+    }
+  })
+
+  test('a deleted or one-time task lets go of its habit, which keeps its days', () => {
+    const ticked = run(linked, { do: 'tick-task', id: 'read', day: TODAY, on: true })
+    const ends: Op[] = [
+      { do: 'delete-task', id: 'read' },
+      { do: 'edit-task', id: 'read', change: { repeat_days: null } },
+    ]
+    for (const op of ends) expect(run(ticked, op).habits[0]).toMatchObject({ task_id: null, days: [TODAY] })
+  })
+
+  test('linking a task lights the days it was done', () => {
+    const street: Street = { ...linked, habits: [habit({ days: ['2026-12-20'] })], done: [{ task_id: 'read', day: TODAY }] }
+    const now = run(street, { do: 'edit-habit', id: 'h1', change: { task_id: 'read' } })
+    expect(now.habits[0]?.days).toEqual(['2026-12-20', TODAY])
+  })
+
+  test('a one-time task is done once, and adding twice adds once', () => {
+    const add: Op = { do: 'add-task', task: { id: 'eggs', subject: 'Buy eggs', due: TODAY, repeat_days: null } }
+    const street = run(EMPTY, add, add, { do: 'tick-task', id: 'eggs', day: '2026-12-22', on: true }, { do: 'tick-task', id: 'eggs', day: TODAY, on: true })
+    expect(street.tasks).toHaveLength(1)
+    expect(street.done).toEqual([{ task_id: 'eggs', day: '2026-12-22' }])
+  })
+})

@@ -1,0 +1,228 @@
+import { apply, EMPTY, request, type Op, type Street } from './ops'
+import { Refused, SignedOut, Unreachable, type Ask } from './server'
+import type { Kept, Queued, Storage } from './storage'
+
+/** How long a delete waits before it is sent, so "Undo" only has to drop it. */
+export const UNDO_MS = 8_000
+const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000]
+
+export type View = {
+  phase: 'opening' | 'signed-out' | 'ready'
+  /** The server's data with every waiting change on top. */
+  street: Street
+  /** False until the server's data has arrived once. */
+  loaded: boolean
+  queue: readonly Queued[]
+  /** When the connection was lost; null while it works. */
+  lostSince: Date | null
+}
+
+type Options = {
+  storage: Storage
+  ask: Ask
+  /** The phone app keeps a token. A browser has a cookie, so there is none to keep. */
+  keep: 'token' | 'cookie'
+  now?: () => number
+}
+
+/**
+ * The app's copy of the data and the changes still to be sent. Screens read `view` and call
+ * `change`; they never wait for the server.
+ */
+export class Store {
+  view: View = { phase: 'opening', street: EMPTY, loaded: false, queue: [], lostSince: null }
+
+  private kept: Kept = { token: null, street: null }
+  private queue: Queued[] = []
+  private readonly listeners = new Set<() => void>()
+  private readonly now: () => number
+  private syncing: Promise<void> | null = null
+  private wanted = false
+  private failures = 0
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private made = 0
+  /** Goes up at every sign-in and sign-out, so an answer that comes too late is ignored. */
+  private session = 0
+
+  constructor(private readonly options: Options) {
+    this.now = options.now ?? (() => Date.now())
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => void this.listeners.delete(listener)
+  }
+  getView = () => this.view
+
+  /** Shows what the device has, then catches up with the server. */
+  async open() {
+    const { kept, queue } = await this.options.storage.load()
+    this.kept = kept
+    this.queue = queue
+    const known = this.options.keep === 'token' ? kept.token !== null : kept.street !== null
+    if (known) this.show({ phase: 'ready' })
+    else if (this.options.keep === 'token') this.show({ phase: 'signed-out' })
+    // A browser may still have its cookie, though nothing was kept here.
+    if (known || this.options.keep === 'cookie') await this.sync()
+  }
+
+  /** Makes a change: shown at once, stored on the device, sent when possible. */
+  async change(op: Op, about: string, holdMs = 0): Promise<string> {
+    const item: Queued = { key: this.nextKey(), op, about }
+    if (holdMs) item.holdUntil = this.now() + holdMs
+    this.queue.push(item)
+    this.show()
+    try {
+      await this.options.storage.put(item)
+    } finally {
+      void this.sync()
+    }
+    return item.key
+  }
+
+  /** Takes back a change that has not been sent, or gives up one that was refused. */
+  async drop(key: string) {
+    this.queue = this.queue.filter((item) => item.key !== key)
+    this.show()
+    await this.options.storage.drop(key)
+  }
+
+  async retry(key: string) {
+    const item = this.queue.find((queued) => queued.key === key)
+    if (!item) return
+    const { refused: _, ...waiting } = item
+    this.replace(waiting)
+    await this.sync()
+  }
+
+  async signIn(name: string, password: string) {
+    const { ask, keep, storage } = this.options
+    const answer = (await ask('POST', '/auth/login', null, { name, password, keep })) as { token?: string }
+    this.session++
+    this.kept = { ...this.kept, token: answer.token ?? null }
+    await storage.keep(this.kept)
+    this.show({ phase: 'ready' })
+    await this.sync()
+  }
+
+  /** Forgets everything on this device, sent or not. */
+  async signOut() {
+    const { token } = this.kept
+    clearTimeout(this.timer)
+    this.session++
+    this.kept = { token: null, street: null }
+    this.queue = []
+    this.show({ phase: 'signed-out', lostSince: null })
+    await this.options.storage.clear()
+    await this.options.ask('POST', '/auth/logout', token).catch(() => undefined) // offline: it runs out by itself
+  }
+
+  /**
+   * Sends what is waiting, then fetches the latest. Runs one at a time; the promise covers every
+   * change made before this call.
+   */
+  sync(): Promise<void> {
+    this.wanted = true
+    return (this.syncing ??= this.syncWhileWanted())
+  }
+
+  private async syncWhileWanted() {
+    try {
+      while (this.wanted) {
+        this.wanted = false
+        await this.run()
+      }
+    } finally {
+      this.syncing = null
+    }
+  }
+
+  private async run() {
+    clearTimeout(this.timer)
+    const session = this.session
+    try {
+      await this.sendQueue()
+      const street = (await this.ask('GET', '/state')) as Street
+      if (session !== this.session) return
+      this.kept = { ...this.kept, street }
+      this.failures = 0
+      this.show({ phase: 'ready', lostSince: null })
+      await this.options.storage.keep(this.kept)
+      this.syncAgainIn(this.untilHeldIsDue())
+    } catch (error) {
+      if (session !== this.session) return
+      if (error instanceof SignedOut) {
+        this.kept = { ...this.kept, token: null }
+        this.show({ phase: 'signed-out', lostSince: null }) // the queue stays, for after signing in
+        await this.options.storage.keep(this.kept)
+      } else if (error instanceof Unreachable) {
+        const phase = this.view.phase === 'opening' ? 'signed-out' : this.view.phase
+        this.show({ phase, lostSince: this.view.lostSince ?? new Date(this.now()) })
+        this.syncAgainIn(RETRY_MS[Math.min(this.failures++, RETRY_MS.length - 1)])
+      } else {
+        throw error
+      }
+    }
+  }
+
+  private async sendQueue() {
+    const session = this.session
+    for (const { key } of [...this.queue]) {
+      const item = this.queue.find((queued) => queued.key === key)
+      if (!item) continue // taken back meanwhile
+      if (item.refused !== undefined) continue
+      if (item.holdUntil && item.holdUntil > this.now()) continue
+      try {
+        const { method, path, body } = request(item.op)
+        await this.ask(method, path, body)
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error
+        if (session !== this.session) return
+        const refused = { ...item, refused: error.message, refusals: (item.refusals ?? 0) + 1 }
+        this.replace(refused)
+        await this.options.storage.put(refused)
+        continue
+      }
+      if (session !== this.session) return
+      // Now part of the server's data, so our copy of that has it too.
+      if (this.kept.street) this.kept = { ...this.kept, street: apply(this.kept.street, item.op) }
+      this.queue = this.queue.filter((queued) => queued.key !== key)
+      this.show()
+      await this.options.storage.drop(key)
+    }
+  }
+
+  private ask(method: string, path: string, body?: unknown) {
+    return this.options.ask(method, path, this.kept.token, body)
+  }
+
+  private syncAgainIn(ms: number | undefined) {
+    if (ms !== undefined) this.timer = setTimeout(() => void this.sync(), ms)
+  }
+
+  private untilHeldIsDue(): number | undefined {
+    const due = this.queue.flatMap(({ holdUntil, refused }) => (holdUntil && refused === undefined ? [holdUntil] : []))
+    return due.length ? Math.max(0, Math.min(...due) - this.now()) : undefined
+  }
+
+  private replace(item: Queued) {
+    this.queue = this.queue.map((queued) => (queued.key === item.key ? item : queued))
+    this.show()
+  }
+
+  private nextKey() {
+    const count = String(this.made++).padStart(5, '0')
+    return `${String(this.now()).padStart(14, '0')}-${count}-${Math.random().toString(36).slice(2, 8)}`
+  }
+
+  private show(changes: Partial<Pick<View, 'phase' | 'lostSince'>> = {}) {
+    this.view = {
+      ...this.view,
+      ...changes,
+      street: this.queue.reduce((street, { op }) => apply(street, op), this.kept.street ?? EMPTY),
+      loaded: this.kept.street !== null,
+      queue: this.queue,
+    }
+    this.listeners.forEach((listener) => listener())
+  }
+}

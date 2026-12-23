@@ -1,0 +1,223 @@
+import 'fake-indexeddb/auto'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { apply, EMPTY, type Op, type Street } from './ops'
+import { Refused, SignedOut, Unreachable, type Ask } from './server'
+import { deviceStorage } from './storage'
+import { Store, UNDO_MS } from './store'
+
+const DAY = '2026-12-23'
+const EGGS: Op = { do: 'add-task', task: { id: 'task-eggs', subject: 'Buy eggs', due: DAY, repeat_days: null } }
+const tick = (on = true): Op => ({ do: 'tick-task', id: 'task-eggs', day: DAY, on })
+
+/** A pretend server: keeps a street, and can be unplugged, told to refuse, or lose its answers. */
+class Server {
+  street: Street = { ...EMPTY, tasks: [{ id: 'task-eggs', subject: 'Buy eggs', due: DAY, repeat_days: null, actor: 'human' }] }
+  mode: 'fine' | 'down' | 'refuse' | 'loses answers' | 'signed out' = 'fine'
+  wrote: string[] = []
+  beforeAnswer: (() => Promise<void>) | undefined
+
+  ask: Ask = async (method, path, token) => {
+    if (this.mode === 'down') throw new Unreachable('No connection')
+    if (path === '/auth/login') return { token: 'key' }
+    if (path === '/auth/logout') return {}
+    if (this.mode === 'signed out' || token !== 'key') throw new SignedOut('Sign in first.')
+    if (path === '/state') {
+      await this.beforeAnswer?.()
+      return this.street
+    }
+    if (this.mode === 'refuse') throw new Refused('This task was deleted.')
+    this.wrote.push(`${method} ${path}`)
+    const [, , id = '', , day = ''] = path.split('/')
+    if (path.includes('/done/')) {
+      this.street = apply(this.street, { do: 'tick-task', id, day, on: method === 'PUT' })
+    } else if (method === 'DELETE') {
+      this.street = apply(this.street, { do: 'delete-task', id })
+    }
+    if (this.mode === 'loses answers') throw new Unreachable('No connection')
+    return {}
+  }
+}
+
+let server: Server
+let name = 0
+let device: string
+const openStores: Store[] = []
+
+/** The app being started on the same phone. */
+async function start() {
+  const store = new Store({ storage: deviceStorage(device), ask: (...args) => server.ask(...args), keep: 'token' })
+  openStores.push(store)
+  await store.open()
+  return store
+}
+async function startSignedIn() {
+  const store = await start()
+  await store.signIn('Yashas', 'olive press at noon')
+  return store
+}
+/** Killing the app: whatever it still planned to do never happens. */
+function kill(store: Store) {
+  store.sync = () => Promise.resolve()
+}
+const isDone = (street: Street) => street.done.some(({ task_id }) => task_id === 'task-eggs')
+
+beforeEach(() => {
+  server = new Server()
+  device = `phone-${name++}`
+})
+afterEach(() => {
+  openStores.splice(0).forEach(kill)
+  vi.useRealTimers()
+})
+
+test('a new phone asks for the login; after that it opens by itself', async () => {
+  const first = await start()
+  expect(first.view.phase).toBe('signed-out')
+  await first.signIn('Yashas', 'olive press at noon')
+  expect(first.view).toMatchObject({ phase: 'ready', loaded: true, lostSince: null })
+  kill(first)
+  expect((await start()).view.phase).toBe('ready')
+})
+
+test('a tick shows at once and is sent once', async () => {
+  const store = await startSignedIn()
+  const changing = store.change(tick(), 'Buy eggs')
+  expect(isDone(store.view.street)).toBe(true)
+  await changing
+  await store.sync()
+  expect(server.wrote).toEqual([`PUT /tasks/task-eggs/done/${DAY}`])
+  expect(store.view.queue).toEqual([])
+})
+
+test('airplane mode: a tick survives the app being closed and is saved once', async () => {
+  const before = await startSignedIn()
+  server.mode = 'down'
+  await before.change(tick(), 'Buy eggs')
+  kill(before)
+
+  const after = await start()
+  expect(isDone(after.view.street)).toBe(true)
+  expect(after.view.queue).toHaveLength(1)
+  expect(after.view.lostSince).toBeInstanceOf(Date)
+
+  server.mode = 'fine'
+  await after.sync()
+  expect(server.wrote).toEqual([`PUT /tasks/task-eggs/done/${DAY}`])
+  expect(after.view).toMatchObject({ queue: [], lostSince: null })
+  kill(after)
+  expect(isDone((await start()).view.street)).toBe(true)
+})
+
+test('an answer that got lost is asked for again, and nothing is saved twice', async () => {
+  const store = await startSignedIn()
+  server.mode = 'loses answers'
+  await store.change(tick(), 'Buy eggs')
+  await store.sync()
+  expect(store.view.queue).toHaveLength(1)
+  server.mode = 'fine'
+  await store.sync()
+  expect(server.wrote.length).toBeGreaterThan(1) // it really was sent again
+  expect(server.street.done).toHaveLength(1)
+  expect(store.view.queue).toEqual([])
+})
+
+test('changes are sent in the order they were made', async () => {
+  const store = await startSignedIn()
+  server.mode = 'down'
+  await store.change(tick(), 'Buy eggs')
+  await store.change(tick(false), 'Buy eggs')
+  await store.change(tick(), 'Buy eggs')
+  server.mode = 'fine'
+  await store.sync()
+  expect(server.wrote.map((line) => line.split(' ')[0])).toEqual(['PUT', 'DELETE', 'PUT'])
+  expect(isDone(server.street)).toBe(true)
+})
+
+test('it tries again by itself when the connection returns', async () => {
+  const store = await startSignedIn()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  server.mode = 'down'
+  await store.sync()
+  expect(store.view.lostSince).not.toBeNull()
+  server.mode = 'fine'
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(store.view.lostSince).toBeNull()
+})
+
+test('a refused change is kept, does not block others, and can be retried or discarded', async () => {
+  const store = await startSignedIn()
+  server.mode = 'refuse'
+  const key = await store.change(tick(), 'Buy eggs')
+  await store.sync()
+  expect(store.view.queue[0]).toMatchObject({ refused: 'This task was deleted.', refusals: 1 })
+  await store.retry(key)
+  expect(store.view.queue[0]).toMatchObject({ refusals: 2 })
+  kill(store)
+
+  const later = await start()
+  expect(later.view.queue[0]).toMatchObject({ about: 'Buy eggs', refusals: 2 })
+  server.mode = 'fine'
+  await later.change({ do: 'edit-task', id: 'task-eggs', change: { subject: 'Eggs' } }, 'Eggs')
+  await later.sync()
+  expect(server.wrote).toEqual(['PATCH /tasks/task-eggs'])
+  await later.drop(key)
+  expect(later.view.queue).toEqual([])
+  kill(later)
+  expect((await start()).view.queue).toEqual([])
+})
+
+test('a delete can be taken back for eight seconds, then it is sent', async () => {
+  const store = await startSignedIn()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  const remove: Op = { do: 'delete-task', id: 'task-eggs' }
+  const key = await store.change(remove, 'Buy eggs', UNDO_MS)
+  await store.sync()
+  expect(store.view.street.tasks).toEqual([])
+  expect(server.wrote).toEqual([])
+  await store.drop(key)
+  expect(store.view.street.tasks).toHaveLength(1)
+
+  await store.change(remove, 'Buy eggs', UNDO_MS)
+  await store.sync()
+  await vi.advanceTimersByTimeAsync(UNDO_MS + 100)
+  expect(server.wrote).toEqual(['DELETE /tasks/task-eggs'])
+})
+
+test('when the login ends, changes wait until after signing in again', async () => {
+  const store = await startSignedIn()
+  server.mode = 'signed out'
+  await store.change(tick(), 'Buy eggs')
+  await store.sync()
+  expect(store.view.phase).toBe('signed-out')
+  server.mode = 'fine'
+  await store.signIn('Yashas', 'olive press at noon')
+  expect(isDone(server.street)).toBe(true)
+  expect(store.view.queue).toEqual([])
+})
+
+test('signing out leaves nothing on the phone, even if an answer arrives late', async () => {
+  const store = await startSignedIn()
+  let answer = () => {}
+  server.beforeAnswer = () => new Promise((resolve) => (answer = resolve))
+  const late = store.sync()
+  await vi.waitFor(() => expect(answer).not.toBe(undefined))
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  await store.signOut()
+  answer()
+  await late
+  expect(store.view).toMatchObject({ phase: 'signed-out', loaded: false, street: EMPTY })
+  expect(await deviceStorage(device).load()).toEqual({ kept: { token: null, street: null }, queue: [] })
+})
+
+test('a new task made offline can be ticked before it was ever sent', async () => {
+  const store = await startSignedIn()
+  server.street = EMPTY
+  await store.sync()
+  server.mode = 'down'
+  await store.change(EGGS, 'Buy eggs')
+  await store.change(tick(), 'Buy eggs')
+  expect(isDone(store.view.street)).toBe(true)
+  server.mode = 'fine'
+  await store.sync()
+  expect(server.wrote).toEqual(['POST /tasks', `PUT /tasks/task-eggs/done/${DAY}`])
+})

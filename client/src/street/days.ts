@@ -1,0 +1,44 @@
+/** A day as 'YYYY-MM-DD'. It runs from 04:00 to 04:00: at 01:30 it is still the evening before. */
+export type Day = string
+
+const DAY_STARTS = 4
+
+export function dayOf(now: Date): Day {
+  const shifted = new Date(now)
+  shifted.setHours(now.getHours() - DAY_STARTS)
+  return format(shifted.getFullYear(), shifted.getMonth() + 1, shifted.getDate())
+}
+
+export function addDays(day: Day, days: number): Day {
+  const date = utc(day)
+  date.setUTCDate(date.getUTCDate() + days)
+  return format(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate())
+}
+
+/** Monday 0 to Sunday 6. */
+export function weekdayOf(day: Day): number {
+  return (utc(day).getUTCDay() + 6) % 7
+}
+
+export function mondayOf(day: Day): Day {
+  return addDays(day, -weekdayOf(day))
+}
+
+const formatter = (options: Intl.DateTimeFormatOptions) => {
+  const intl = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' })
+  return (day: Day) => intl.format(utc(day))
+}
+/** 'Wednesday' */
+export const weekdayName = formatter({ weekday: 'long' })
+/** '23 December' */
+export const dateName = formatter({ day: 'numeric', month: 'long' })
+/** 'Dec' */
+export const monthName = (day: Day) => formatter({ month: 'short' })(day).slice(0, 3)
+
+function utc(day: Day): Date {
+  return new Date(`${day}T00:00:00Z`)
+}
+
+function format(year: number, month: number, date: number): Day {
+  return `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`
+}
