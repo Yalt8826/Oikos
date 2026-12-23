@@ -24,10 +24,16 @@ No raw hex outside this file — enforced by grep in CI.
 rules (masthead under, totals overline, double rule) render in `bone`, not `rule` — the book's
 skeleton must read in the dark. Red and olive are never adjacent accents in one component.
 
-## Icons
-Drawn 1.6px-stroke SVG line-work, `stroke-linecap="round"`, 18px grid, colored `tan`
-(capture icons), bone (checkmarks inside filled ticks). Repertoire v1: camera, mic, check,
-plus. **No emoji anywhere** — grep-enforced in CI alongside raw-hex lint.
+## Icons — Greek vernacular (Yashas, 2026-12-23)
+Two families, both 1.6px-stroke SVG line-work, round caps, 18px grid:
+- **Identity icons (Greek)**: meander key (Today — also the masthead band, the only place it
+  appears) · Doric column (Tasks) · wax tablet (Notes) · kylix (Food) · olive branch (Habits) ·
+  klepsydra (sessions/timers) · laurel (streaks) · torch (capture). Stroke `tan` on
+  ground/sheet; in switcher rows each carries its Greek name in mono (`ΕΡΓΑ`, `ΣΙΤΙΑ`, `ΕΘΗ`…).
+- **Functional icons (geometric)**: camera, mic, check, plus, exit. Bone (in filled ticks) or
+  `mut`/`tan` per placement.
+
+No emoji anywhere — grep-enforced in CI alongside raw-hex lint.
 
 ## Type
 | Role | Face | Weight/size | Notes |
