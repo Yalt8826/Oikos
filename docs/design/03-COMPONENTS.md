@@ -62,7 +62,7 @@ time. Agent names in `agent`, yours in `text`.
 
 Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit›, or
 "All lit" (disabled) when none are left · Task detail = Start.
-Food changes to Photo only if the G0 photo test passes (PLAN §Build order).
+Food changes to Photo only if the photo test passes (PLAN §Phase 4).
 Close any sheet by picking, tapping outside, or system back.
 
 ## Sheets

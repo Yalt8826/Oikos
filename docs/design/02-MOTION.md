@@ -33,4 +33,4 @@ never animated for attention.
   its own element so a tick never redraws the rest
 - Queue drain is one grouped change, never one animation per item
 - Cold Today render ≤400ms to interactive; habit scroll ≥55fps (`adb shell` dumpsys framestats)
-- Gate: the P1 phase exit includes a reduced-motion pass and the framestats check
+- Gate: the end of Phase 1 includes a reduced-motion pass and the framestats check

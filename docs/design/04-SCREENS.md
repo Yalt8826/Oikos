@@ -62,7 +62,7 @@ long-press), search (v1.1).
 the keyboard up; three words are enough; a photo is one more tap. Pending meals are unmistakable
 (mint dashes and the agent's name), totals never count them.
 **When Hygeia does not answer:** after 2 hours the entry says so and offers "Ask again" and "Type
-it in" (kcal and protein). If the G0 photo test passes, the Kiosk becomes "Photo" and opens the camera.
+it in" (kcal and protein). If the photo test in Phase 4 passes, the Kiosk becomes "Photo" and opens the camera.
 **Structure:** diner with totals → text entry → meals, newest first (time, kcal, protein, or who is
 estimating) → Kiosk.
 **Not on this screen:** recipe features, history beyond today (v1.1 scroll-back), manual

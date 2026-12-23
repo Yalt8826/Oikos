@@ -1,4 +1,6 @@
-# OIKOS — Plan v2 (DRAFT for red-pen)
+# OIKOS — Plan v2
+
+**Status:** approved 2026-12-23. Building, phase by phase (§Build order).
 
 οἶκος — the household of one. A small, personal life-OS: today's plan, instant
 capture, food log, habits. Runs on olympus, lives in your pocket as a TWA.
@@ -15,8 +17,9 @@ in ~2–3 weekends.
 1. **Forcing function or it doesn't exist.** Nothing enters the schema without
    naming the live data that fills it and who fills it.
 2. **Offline-tolerant capture.** Capture and ticks queue when offline, sync later.
-3. **Agents are API citizens.** No agent UI. Agents read/write via token-auth'd
-   REST, same data the phone sees, `actor` recorded on every write.
+3. **Agents are API citizens.** No agent UI. Agents read and change everything the phone
+   sees, through the same API with their own key. `actor` is recorded on every write, and
+   any agent change can be undone (ADR-002).
 4. **Small phases, exit-tested, rollback stated.** If a phase can't state its
    exit test, it isn't a phase.
 5. **Git from commit 1.** This repo rotted once when it lost its `.git`. Never again.
@@ -44,10 +47,10 @@ in ~2–3 weekends.
 
 ### 3. Food log (Hygeia estimates)
 - Capture a meal as **text**, with an optional **photo** (camera works in TWA). A photo always
-  carries a few words until the G0 photo test passes: in v1 Hygeia could not read images, so
+  carries a few words until the photo test passes (Phase 4): in v1 Hygeia could not read images, so
   photo-only meals were never estimated.
 - Entry lands **pending**; **Hygeia** fills kcal/protein/carbs/fat via the API
-  (async, OpenRouter free-tier; food-db knowledge it already has).
+  (async, on whatever model Hygeia runs; using the food list she already has).
 - Day view: today's entries + running totals; pending entries shown as pending.
 - **No answer after 2 hours = late.** The entry says so and offers "Ask again" or "Type it in"
   (kcal and protein by hand). An agent being down must never block the food log.
@@ -61,8 +64,7 @@ in ~2–3 weekends.
   (Monday to Sunday) that reached the target. A rest day never breaks a streak.
 - View = **one GitHub-style contribution heatmap per habit** — the motivation
   loop is the grid itself.
-- Reminders: **none in v1** (assumption to red-pen — agent-side nudge is the
-  first candidate post-v1).
+- Reminders: **none in v1**. An agent-side nudge is the first candidate after it.
 
 ### Infrastructure (v1 IN)
 - First-party login (the app asks you; single user; session cookie the TWA keeps).
@@ -71,9 +73,12 @@ in ~2–3 weekends.
   it is never dropped silently.
 - **The day ends at 04:00**, local time. A tick at 01:30 belongs to the evening before. The phone
   decides the day and sends it with the write.
-- The server restarts itself, and the database is backed up nightly. v1 was down for 12 days
-  (6–18 Nov) before it was fixed.
-- Agent API with **per-agent tokens** (Hygeia gets the food-estimate scope).
+- The server restarts itself. The database is backed up nightly and before every deploy, and the
+  backups are copied to athena. v1 was down for 12 days (6–18 Nov) before it was fixed.
+- The live app runs from `~/oikos` on olympus's own disk, not from NFS.
+- **Agent access** (ADR-002): one key per agent, full read and change on tasks, sessions, notes,
+  food and habits; no access to logins or keys. One shared `oikos` skill with a small command.
+- **Change history:** every write saves the previous version for 90 days, so it can be undone.
 - Phone transport: **TWA + Cloudflare tunnel at `oikos.yalt8826.com`**, new
   signing keystore, scheme `web+oikos`, package `com.yalt8826.oikos`.
 - PC: same PWA, installable from the browser — one codebase, both platforms. Same screens, laid out
@@ -109,23 +114,29 @@ food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
 habit(id, name, per_week 1..7, task_id null, position)           -- task_id: the task that lights it
 habit_tick(habit_id, day)                                        -- unique(habit_id, day)
 user(id, name, password_hash)                                    -- single row, effectively
-agent_token(id, name, token_hash, scopes)                        -- e.g. hygeia: food:estimate
+agent_key(id, name, key_hash, created_at, last_used_at, revoked_at)  -- one per agent, same rights
+change(id, at, actor, tbl, row_id, op, before, undone_by)        -- row as it was before the write; 90 days
 ```
 Derived, never stored: carried over (one-time, due before today, no `task_done`) · a lit window
 (`habit_tick`, or `task_done` of the linked task) · late (pending, `asked_at` over 2 hours ago) ·
 streaks and totals.
 
 Deliberately NOT the v1 append-only event spine — plain tables + soft-delete;
-small-and-ships wins. (Revisit only if audit history proves needed.)
+small-and-ships wins. `change` exists because six agents can edit: it is for undo, and nothing is
+ever rebuilt from it.
 
 ## Agent API surface (v1)
-`/api/auth/login` · `/api/tasks` (+ `/done`, `/subtasks`, `/sessions` start/stop/log/note) ·
-`/api/notes` · `/api/food` (POST entry; PATCH estimate — Hygeia-scoped, or typed in by you;
-POST ask again) · `/api/habits` (+ `/ticks`) · all writes carry `actor`, `day` and a client-made
-id; agent writes carry token.
+`/api/health` · `/api/auth/login` · `/api/tasks` (+ `/done`, `/subtasks`, `/sessions` start/stop/log/note) ·
+`/api/notes` · `/api/food` (POST entry; PATCH estimate, by an agent or typed in by you;
+POST ask again) · `/api/habits` (+ `/ticks`) · `/api/summary` (one day, everything) ·
+`/api/changes` (+ `/undo`). Writes carry `day` and a client-made id. The server sets `actor` from
+the login or the agent's key; a request cannot name its own.
 
-## Stack proposal → ADR-001 (decide at red-pen)
-**Recommendation: FastAPI + SQLite (WAL) + React PWA (Vite/TS), API serves the
+The agents' command covers the same ground: `oikos today`, `add-task`, `done`, `log-session`, `note`,
+`meals --pending`, `estimate`, `tick`, `summary`, `undo`.
+
+## Stack (ADR-001, accepted)
+**FastAPI + SQLite (WAL) + React PWA (Vite/TS), API serves the
 built SPA in prod; Bubblewrap TWA.**
 - Same shape as v1's working parts; zero new paradigms; olympus-proven.
 - Alternatives rejected for v1: React Native (the Nov `mobile/` attempt stalled —
@@ -136,34 +147,92 @@ built SPA in prod; Bubblewrap TWA.**
   `UV_PROJECT_ENVIRONMENT` (medintel lesson).
 
 ## Build order
-Rewritten 2026-12-23. The old order (G0, B1–B3, T1) put the phone install last. v1 had plenty
-built and still went unused, so now **the app is on the phone from the first phase**, and every
-phase ends with something you use that day.
+Rewritten 2026-12-23. v1 had plenty built and still went unused, so **the app is on the phone from
+the first phase**, and every phase ends with something you use that day.
 
-**Gate between phases:** the last phase was used on 5 of the previous 7 days. If it was not, fix
-why before building more.
+**Working rules**
+- One branch per phase, one commit per step. Tests pass before each commit; each commit is pushed.
+- A phase is merged and tagged only after its "Done when" passes on the phone.
+- **Gate:** the next phase starts once the last one was used on 5 of the previous 7 days. If it was
+  not, fix why before building more.
+- Rollback for every phase: redeploy the previous tag. Migrations only add, so an older version
+  still opens the database; the backup taken before the deploy is there if it does not.
+- Nothing on olympus outside `~/oikos` changes without asking Yashas first.
+- One builder at a time: Claude or Praxis, not both.
 
-| Phase | Ships | Exit test | Rollback |
-|---|---|---|---|
-| **G0 groundwork** | GitHub private remote, DNS `oikos.yalt8826.com` + cloudflared ingress + caddy dispatch, new keystore in vault, assetlinks, signed Bubblewrap app opening a stub page; **photo test**: send Hygeia 5 meal photos | the installed app opens the stub **off-tailnet** with no browser bar; photo test has a yes or no | rm DNS+ingress entries; uninstall APK |
-| **P1 first light** | login; Today and Habits; one-time and recurring tasks with due, repeat, carry-over and tomorrow; edit and delete with undo (tapping a row opens the edit sheet until P2); ticks; new habit; hold-to-switch; offline queue for ticks and new tasks; "didn't save" state; self-restarting server and nightly backup | on the phone: airplane-mode tick survives force-stop and syncs exactly once; a 01:30 tick lands on the evening before; a killed server comes back by itself; last night's backup opens | redeploy the previous tag; restore last night's backup |
-| **P2 sessions** | Task detail: timer, subtasks, session notes, log a past session, Edit button; session start/stop joins the queue | a running timer survives force-stop; a session stopped offline keeps its time and note | previous tag; tables are additive |
-| **P3 notes + food with agents** | Notes; capture from anywhere; food log; per-agent tokens; Hygeia estimate contract; late, ask again, type it in | meal logged on the phone → pending → estimated; with Hygeia switched off it turns late after 2 hours and can be typed in; an agent writes a note end to end | revoke tokens; previous tag |
-| **P4 PC** | wide layouts, keyboard shortcuts, installable on PC | a tick on the PC shows on the phone when it is next opened; every phone action can be done with keyboard and mouse | previous tag; the phone layout still works on a PC |
+### Phase 0 — Groundwork (`v0.0`)
+1. Design and plan work: `docs: lit windows design, PC screens, build order`
+2. Agents, backups, hosting: `docs: agent access and hosting (ADR-002)`
+3. Private GitHub repo; empty server and client with tests: `chore: server and client skeleton`
+4. Checks on every push: `ci: run checks on push`
+5. Deploy that checks health and goes back if it fails: `feat(deploy): deploy with rollback`
+6. `oikos.yalt8826.com` through the tunnel and Caddy, no Authelia: `feat(deploy): public address`
+7. Signing key and Android app: `feat(android): signed app shell`
 
-Why this order: P1 is the motivation loop (the lit windows) plus the list you open daily, and needs
-no agents. P3 waits because it depends on Hygeia, the least reliable part of v1. Until P4 the PC
-browser shows the phone layout in a centered column, so nothing is blocked.
+**Done when** the installed app opens a test page on mobile data, with no browser bar.
 
-## Open items (red-pen these)
-1. Reminders assumption (none in v1) — correct?
-2. ADR-001 stack sign-off.
-3. Keystore password: generated at G0, stored in vault — OK?
-4. Hygeia side: estimation adapter is a Hygeia-profile skill update — do it in
-   P3 window (I can write it) or you drive Hygeia's build?
+### Phase 1 — First usable version (`v0.1`)
+1. Database, migrations, saved previous versions: `feat(server): database and change history`
+2. Login with a limit on wrong attempts: `feat(server): login`
+3. Tasks and habits: repeats, carry-over, streaks, the 04:00 day: `feat(server): tasks and habits`
+4. Buildings, windows, Kiosk, sheets: `feat(client): lit windows parts`
+5. Login, Today with tomorrow, Habits, first day, add and edit sheets (tapping a task opens its
+   edit sheet until Phase 3): `feat(client): login, today, habits`
+6. Offline ticks and new tasks, "didn't save" and Retry: `feat(client): offline queue`
+7. Nightly backup, copied to athena: `feat(deploy): nightly backup`
+
+**Done when** a tick made in airplane mode survives closing the app and saves once, a 01:30 tick
+counts for the evening before, a killed server restarts itself, and a backup restores.
+
+### Phase 2 — Agents on tasks and habits (`v0.2`)
+1. Create and revoke keys: `feat(server): agent keys`
+2. Day summary, recent changes, undo: `feat(server): summary, changes, undo`
+3. The skill and command, tested against a test server: `feat(agents): oikos skill`
+4. What agents changed, with Undo: `feat(client): agent changes`
+5. Install for Noesis first, then the other five; replace their Eudaimonia notes after Yashas has
+   seen the edits: `docs(agents): setup and key steps`
+
+**Done when** Noesis is asked to add a task for tomorrow and it appears on the phone with its name,
+it can be undone, and a revoked key is refused.
+
+### Phase 3 — Sessions (`v0.3`)
+1. Timers, subtasks, session notes, past sessions: `feat(server): sessions and subtasks`
+2. Task screen, running and not running: `feat(client): task screen`
+3. Start and stop while offline: `feat(client): offline sessions`
+4. Commands for agents: `feat(agents): session commands`
+
+**Done when** a timer survives closing the app, and a session stopped offline keeps its time and note.
+
+### Phase 4 — Notes and food (`v0.4`)
+1. Notes, and capture from any screen: `feat: notes and capture`
+2. Meals, photo upload, late estimates, typing it in: `feat(server): food log`
+3. Food screens: `feat(client): food`
+4. Hygeia's meal check and estimating steps, with her existing food list: `feat(agents): meal estimates`
+5. **Photo test:** send her 5 meal photos, record the result. If she reads them, the Kiosk on Food
+   becomes "Photo": `docs: photo test result`
+
+**Needs first:** Hygeia on a working model (Yashas). Steps 1–3 do not wait for it.
+**Done when** a meal goes from waiting to estimated, and with Hygeia off it turns late and can be
+typed in.
+
+### Phase 5 — PC (`v1.0`)
+1. Wide layouts for all six screens: `feat(client): PC layouts`
+2. Keyboard shortcuts, dropping a photo: `feat(client): PC input`
+3. Full pass on speed, contrast and reduced motion: `fix: v1 polish`
+
+**Done when** everything the phone can do works with keyboard and mouse, and a tick here shows on
+the phone when it is next opened. Until then the PC browser shows the phone layout in a centered
+column.
+
+**Why this order:** Phase 1 is the motivation loop (the lit windows) plus the list opened daily, and
+needs no agents. Agents come next because tasks and habits are enough to make them useful. Food
+waits because it depends on Hygeia, the least reliable part of v1.
 
 ## Decided 2026-12-23
 - Design direction: **Lit windows**, dark-only (`design/README.md`).
 - Finishing a task lights its habit · the day ends at 04:00 · streaks count against the weekly
   target · tomorrow lives at the bottom of Today · tasks are edited and deleted on their own screen.
-- Build order: phone first (above).
+- Stack as in ADR-001 · no reminders in v1 · Claude writes Hygeia's side of the estimates.
+- Signing password: generated in Phase 0, one copy in the vault and one on athena, because the vault
+  sync is down.
+- Which model each agent runs on is set by Yashas, outside this repo.
