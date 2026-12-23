@@ -253,7 +253,10 @@ A running agent picks its key up by itself, so nothing had to be restarted.
 
 **Needs first:** Hygeia on a working model (Yashas). Steps 1–3 do not wait for it.
 **Where it is** (23 December 2026): steps 1–4 are built and live as `v0.4-beta`. Hygeia is
-woken the moment a meal is saved, not on a timer. Left: a model that answers, the photo test, then `v0.4`.
+woken the moment a meal is saved, not on a timer. Left: the photo test, then `v0.4`.
+**Photo test so far, 1 of 5:** a chicken salad. She named all five vegetables, which were only in the photo,
+and was about 10% under on kcal and 2 g over on protein, against a count made with the real ingredients.
+What she adds to her food list is hers to decide, from the entries (Yashas, 2026-12-23).
 **Done when** a meal goes from waiting to estimated, and with Hygeia off it turns late and can be
 typed in.
 
@@ -263,8 +266,10 @@ typed in.
 3. Full pass on speed, contrast and reduced motion: `fix: v1 polish`
 
 **Done when** everything the phone can do works with keyboard and mouse, and a tick here shows on
-the phone when it is next opened. Until then the PC browser shows the phone layout in a centered
-column.
+the phone when it is next opened.
+**Where it is** (23 December 2026): begun while the photo test of Phase 4 collects meals, because Yashas asked
+for it. Steps 1–3 are built and tested in a browser at 1920×1080, 1360×768 and 1024×768, with keys and mouse.
+Left: using it for real, and a tick made on the PC seen on the phone.
 
 ### Phase 6 — Phone widgets (`v1.1`)
 Drawn in native Android code inside the same app (ADR-003), because a widget cannot show the app's
