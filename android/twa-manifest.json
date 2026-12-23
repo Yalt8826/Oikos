@@ -15,7 +15,7 @@
   "backgroundColor": "#091A1B",
   "splashScreenFadeOutDuration": 200,
   "enableNotifications": false,
-  "enableSiteSettingsShortcut": false,
+  "enableSiteSettingsShortcut": true,
   "fallbackType": "customtabs",
   "minSdkVersion": 26,
   "protocolHandlers": [{ "protocol": "web+oikos", "url": "/?open=%s" }],

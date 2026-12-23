@@ -4,6 +4,8 @@
 // Bubblewrap's own command only accepts JDK 17. Raise appVersionCode in twa-manifest.json
 // before building an app that should replace an installed one.
 //
+// enableSiteSettingsShortcut has to stay true: without that activity the app crashes on opening.
+//
 // Needs JDK 17 or 21, the Android SDK, and the signing key (see README).
 import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
