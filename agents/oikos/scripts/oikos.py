@@ -5,12 +5,15 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from email.message import Message
+from pathlib import Path
 
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 KINDS = {  # what /api/state calls them, their name in words, and where they are changed
@@ -19,8 +22,10 @@ KINDS = {  # what /api/state calls them, their name in words, and where they are
     "sessions": ("session", "/sessions"),
     "notes": ("note on a task", "/task-notes"),
     "notebook": ("note", "/notes"),
+    "meals": ("meal", "/meals"),
     "quotes": ("quote", "/quotes"),
 }
+LATE = timedelta(hours=2)  # after this the app offers to type the numbers in
 TRIES = 3
 
 
@@ -42,7 +47,17 @@ _open = urllib.request.build_opener(_NoRedirects).open
 
 
 def ask(method: str, path: str, body: dict | None = None) -> tuple[object, str]:
-    """The answer, and the id of the change it made. Safe to repeat: new rows carry their own id."""
+    """The answer, and the id of the change it made."""
+    answer, headers = _send(method, path, body)
+    return json.loads(answer), headers.get("Oikos-Change", "")
+
+
+def fetch(path: str) -> bytes:
+    return _send("GET", path)[0]
+
+
+def _send(method: str, path: str, body: dict | None = None) -> tuple[bytes, Message]:
+    """Safe to repeat: new rows carry their own id."""
     url, key = os.environ.get("OIKOS_URL", "").rstrip("/"), os.environ.get("OIKOS_KEY", "")
     if not url or not key:
         raise Problem("OIKOS_URL and OIKOS_KEY are not set. Load the oikos skill, then try again.")
@@ -63,7 +78,7 @@ def ask(method: str, path: str, body: dict | None = None) -> tuple[object, str]:
     for left in reversed(range(TRIES)):
         try:
             with _open(request, timeout=20) as answer:
-                return json.load(answer), answer.headers.get("Oikos-Change", "")
+                return answer.read(), answer.headers
         except urllib.error.HTTPError as error:
             if error.code < 500:
                 raise Problem(_why(error)) from None
@@ -225,12 +240,54 @@ def show_day(given: argparse.Namespace) -> None:
         print(f"\nSessions, {_spell(sum(s['minutes'] for s in found['sessions']))}")
         for row in found["sessions"]:
             print(_session_line(data, row, row["subject"], _spell(row["minutes"])))
+    if found["meals"]:
+        print(f"\nMeals, {_eaten(found['meals'])}")
+        for meal in found["meals"]:
+            print(_meal_line(data, meal))
     if found["notes"] or found["notebook"]:
         print("\nNotes")
         for note in found["notes"]:
             print(_line("-", note["subject"], note["text"], _by(note), data.short(note["id"])))
         for page in found["notebook"]:
             print(_line("-", page["text"], _by(page), data.short(page["id"])))
+
+
+def _eaten(meals: list[dict]) -> str:
+    """'1,650 kcal and 96 g protein, 1 waiting for an estimate'"""
+    waiting = sum(meal["counted_by"] is None for meal in meals)
+    kcal, protein = (sum(meal[name] or 0 for meal in meals) for name in ("kcal", "protein"))
+    known = f"{kcal:,} kcal and {protein} g protein"
+    return known + (f", {waiting} waiting for an estimate" if waiting else "")
+
+
+def _meal_line(data: Data, meal: dict) -> str:
+    at = f"{datetime.fromisoformat(meal['eaten_at']).astimezone():%H:%M}"
+    count = "waiting for an estimate"
+    if meal["counted_by"]:
+        parts = (("protein", "protein"), ("carbs", "carbs"), ("fat", "fat"))
+        grams = [f"{meal[name]} g {word}" for name, word in parts if meal[name] is not None]
+        how = "typed in" if meal["counted_by"] == "human" else "estimated"
+        count = ", ".join([f"{how} {meal['kcal']} kcal", *grams])
+    photo = "has a photo" if meal["photo"] else ""
+    return _line(
+        "-", at, meal["text"], photo, count, meal["basis"], _by(meal), data.short(meal["id"])
+    )
+
+
+def show_waiting(_: argparse.Namespace) -> None:
+    """For the scheduled check: the last line decides whether the agent is started at all. A meal
+    nobody could estimate in two hours is left to Yashas, who can ask again."""
+    data = Data()
+    since = datetime.now(UTC) - LATE
+    waiting = [
+        meal
+        for meal in data.state["meals"]
+        if meal["counted_by"] is None and datetime.fromisoformat(meal["asked_at"]) > since
+    ]
+    for meal in waiting:
+        print(_meal_line(data, meal))
+    if not waiting:
+        print(json.dumps({"wakeAgent": False}))
 
 
 def show_tasks(_: argparse.Namespace) -> None:
@@ -386,18 +443,7 @@ def log_session(given: argparse.Namespace) -> None:
     data = Data()
     task, day = data.find(given.task, "tasks"), data.day(given.day)
     long = timedelta(minutes=given.minutes)
-    if given.at:
-        try:
-            clock = datetime.strptime(given.at, "%H:%M").time()
-        except ValueError:
-            raise Problem(f"{given.at} is not a time. Use one like 16:40.") from None
-        # Hours before 04:00 still belong to the day that began the morning before.
-        on = day + timedelta(days=1) if clock.hour < 4 else day
-        began = datetime.combine(on, clock).astimezone()
-    elif day == data.today:
-        began = datetime.now(UTC) - long
-    else:
-        raise Problem("For another day, say when it started with --at, like --at 16:40.")
+    began = moment(data, day, given.at) or datetime.now(UTC) - long
     if began + long > datetime.now(UTC) + timedelta(minutes=1):
         raise Problem("That session would end in the future.")
     body = {
@@ -411,8 +457,56 @@ def log_session(given: argparse.Namespace) -> None:
     change("POST", "/sessions", body)
 
 
-def _utc(moment: datetime) -> str:
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+def log_meal(given: argparse.Namespace) -> None:
+    data = Data()
+    day = data.day(given.day)
+    eaten = moment(data, day, given.at) or datetime.now(UTC)
+    if eaten > datetime.now(UTC) + timedelta(minutes=1):
+        raise Problem("That is in the future. Meals are logged once they are eaten.")
+    body = {"text": words(given.text), "day": day.isoformat(), "eaten_at": _utc(eaten)}
+    change("POST", "/meals", {"id": str(uuid.uuid4()), **body})
+
+
+def edit_meal(given: argparse.Namespace) -> None:
+    meal = Data().find(given.meal, "meals")
+    change("PATCH", f"/meals/{meal['id']}", {"text": words(given.text)})
+
+
+def estimate(given: argparse.Namespace) -> None:
+    meal = Data().find(given.meal, "meals")
+    names = ("kcal", "protein", "carbs", "fat", "basis", "replace")
+    body = {name: getattr(given, name) for name in names}
+    change("PUT", f"/meals/{meal['id']}/count", body)
+
+
+def save_photo(given: argparse.Namespace) -> None:
+    meal = Data().find(given.meal, "meals")
+    if not meal["photo"]:
+        raise Problem("This meal has no photo. Estimate it from its words.")
+    path = Path(tempfile.gettempdir()) / f"oikos-meal-{meal['id']}.jpg"
+    path.unlink(missing_ok=True)
+    with path.open("xb") as file:  # never through a link someone else put there
+        file.write(fetch(f"/meals/{meal['id']}/photo"))
+    print(f"The photo is in {path}. Delete it once you have looked at it.")
+
+
+def moment(data: Data, day: date, at: str | None) -> datetime | None:
+    """A time like 16:40 on that day. Nothing: it is today and was not said."""
+    if not at:
+        if day == data.today:
+            return None
+        raise Problem("For another day, say when it was with --at, like --at 16:40.")
+    try:
+        clock = datetime.strptime(at, "%H:%M").time()
+    except ValueError:
+        raise Problem(f"{at} is not a time. Use one like 16:40.") from None
+    # Hours before 04:00 still belong to the day that began the morning before.
+    on = day + timedelta(days=1) if clock.hour < 4 else day
+    return datetime.combine(on, clock).astimezone()
+
+
+def _utc(when: datetime) -> str:
+    return when.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def note(given: argparse.Namespace) -> None:
@@ -465,7 +559,7 @@ def _parser() -> argparse.ArgumentParser:
             made.add_argument(each)
         return made
 
-    command("today", show_day, "today: tasks, habits, sessions and notes")
+    command("today", show_day, "today: tasks, habits, sessions, meals and notes")
     command("summary", show_day, "the same for one day").add_argument("day", nargs="?")
     command("tasks", show_tasks, "every task: to do, repeating, finished lately")
     command("task", show_task, "one task with all its sessions and notes", "task")
@@ -509,11 +603,25 @@ def _parser() -> argparse.ArgumentParser:
     listing.add_argument("--most", type=int, default=20)
     command("write", write, "write a note in the notebook").add_argument("text", nargs="+")
     command("edit-note", edit_note, "replace a note's text", "note").add_argument("text", nargs="+")
+    logging = command("log-meal", log_meal, "log something eaten; it then waits for an estimate")
+    logging.add_argument("text", nargs="+")
+    logging.add_argument("--day", help="yesterday or a date; today if left out")
+    logging.add_argument("--at", metavar="TIME", help="when it was eaten, like 13:10")
+    editing = command("edit-meal", edit_meal, "replace what was eaten", "meal")
+    editing.add_argument("text", nargs="+")
+    counting = command("estimate", estimate, "give a meal its numbers", "meal")
+    counting.add_argument("--kcal", type=int, required=True)
+    for name in ("protein", "carbs", "fat"):
+        counting.add_argument(f"--{name}", type=int, required=True, help="grams")
+    counting.add_argument("--basis", required=True, help="the amounts you assumed, in one line")
+    counting.add_argument("--replace", action="store_true", help="when asked to correct numbers")
+    command("meal-photo", save_photo, "save a meal's photo to a file to look at", "meal")
+    command("waiting", show_waiting, "the meals that wait for an estimate")
     command("quotes", show_quotes, "the quotes Today picks from")
     quoting = command("add-quote", add_quote, "add a quote")
     quoting.add_argument("text", nargs="+")
     quoting.add_argument("--author", default="")
-    command("delete", delete, "delete a task, habit, session, note or quote", "id")
+    command("delete", delete, "delete a task, habit, session, note, meal or quote", "id")
 
     listing = command("changes", show_changes, "what was changed lately, and by whom")
     listing.add_argument("--most", type=int, default=20)

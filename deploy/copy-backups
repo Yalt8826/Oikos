@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the database backups from olympus to this PC, and warns on the desktop when the newest
+# Copies the database backups and the photos of meals from olympus to this PC, and warns on the desktop when the newest
 # nightly one is more than 3 days old: v1 was down for 12 days before anyone looked.
 #
 #   deploy/copy-backups             copy now
@@ -50,9 +50,9 @@ copied=0
 # No --delete: a backup lost on olympus has to survive here.
 rsync -a --timeout=60 --include='*.db' --exclude='*' -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' \
     "$host:$from/" "$to/" || copied=$?
-# The photos of meals are files beside the database, not in it.
-rsync -a --timeout=60 --include='*.jpg' --exclude='*' -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' \
-    "$host:${OIKOS_DEPLOY_HOME:-oikos}/photos/" "$to/photos/" || copied=$?
+# The photos are files beside the database, not in it. There is no folder before the first one.
+rsync -a --timeout=60 --include='*/' --include='*.jpg' --exclude='*' -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' \
+    --ignore-missing-args "$host:${from%/backups}/photos" "$to/" || copied=$?
 
 mapfile -t nights < <(find "$to" -maxdepth 1 -name 'night-*.db' -printf '%f\n' | sort -r)
 for old in "${nights[@]:$keep_nights}"; do rm -- "$to/$old"; done

@@ -1,19 +1,24 @@
 """The agents' command, run against a real server over a real connection."""
 
+import base64
 import importlib.util
 import io
+import os
 import re
+import shutil
 import sqlite3
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 import uvicorn
 
-from oikos import agent_keys
+from oikos import agent_keys, meals
 from oikos.app import create_app
 from oikos.config import Settings
 from oikos.db import connect, rows, write
@@ -74,9 +79,11 @@ def run(
 
 
 class _Clock(datetime):
+    time_is = NOW
+
     @classmethod
     def now(cls, tz=None):
-        return NOW.astimezone(tz)
+        return cls.time_is.astimezone(tz)
 
 
 def id_of(shown: str, name: str) -> str:
@@ -183,6 +190,84 @@ def test_the_notebook(run: Run) -> None:
     assert run("edit-note", room, "Ask about both").startswith("Changed the note “Ask about both”")
     assert run("delete", room).startswith("Deleted the note “Ask about both”.")
     assert "1 of 1 shown" in run("notebook", "--most", "1")
+
+
+FOOD = ("--kcal", "410", "--protein", "18", "--carbs", "66", "--fat", "5")
+
+
+def test_a_meal_is_logged_and_estimated(run: Run) -> None:
+    logged = run("log-meal", "2 rotis,", "dal", "--at", "13:10")
+    assert logged.startswith("Logged the meal “2 rotis, dal”.")
+    shown = run("waiting")
+    assert "- 13:10 | 2 rotis, dal | waiting for an estimate" in shown
+    assert "wakeAgent" not in shown
+    meal = id_of(shown, "dal")
+    counted = run("estimate", meal, *FOOD, "--basis", "1 cup dal")
+    assert counted.startswith("Estimated 410 kcal for “2 rotis, dal”.")
+    assert run("waiting") == '{"wakeAgent": false}\n'
+    today = run("today")
+    assert "Meals, 410 kcal and 18 g protein\n" in today
+    line = "estimated 410 kcal, 18 g protein, 66 g carbs, 5 g fat | 1 cup dal | by noesis"
+    assert line in today
+    assert "already has numbers" in run("estimate", meal, *FOOD, "--basis", "", fails=True)
+    run("estimate", meal, *FOOD, "--basis", "asked to correct it", "--replace")
+    run("edit-meal", meal, "3 rotis, dal")
+    assert "0 kcal and 0 g protein, 1 waiting for an estimate" in run("today")
+
+
+def test_a_meal_nobody_could_estimate_stops_waking_the_agent(
+    run: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run("log-meal", "Curd")
+    monkeypatch.setattr(_Clock, "time_is", NOW + timedelta(hours=2, minutes=1))
+    assert run("waiting") == '{"wakeAgent": false}\n'
+
+
+def test_a_meals_photo(run: Run, server: str, data: sqlite3.Connection, tmp_path: Path) -> None:
+    picture = b"\xff\xd8\xff a bowl"
+    key = agent_keys.add_key(data, "hygeia", NOW)
+    os.environ["OIKOS_KEY"] = key
+    command.ask(
+        "POST",
+        "/meals",
+        {
+            "id": "meal-lunch",
+            "day": "2026-12-23",
+            "eaten_at": "2026-12-23T07:00:00Z",
+            "text": "Rice bowl",
+            "photo": base64.b64encode(picture).decode(),
+        },
+    )
+    assert "Rice bowl | has a photo | waiting" in run("waiting")
+    saved = Path(run("meal-photo", "meal-lunch").split(" in ")[1].split(". Delete")[0])
+    assert saved.read_bytes() == picture
+    saved.unlink()
+    run("log-meal", "Curd")
+    assert "has no photo" in run("meal-photo", id_of(run("waiting"), "Curd"), fails=True)
+
+
+def test_the_scheduled_check(server: str, data: sqlite3.Connection, tmp_path: Path) -> None:
+    """As Hermes runs it: from the profile's scripts folder, without the keys in its environment."""
+    skill = tmp_path / "skills" / "productivity" / "oikos" / "scripts"
+    skill.mkdir(parents=True)
+    shutil.copy(SCRIPT, skill)
+    (tmp_path / "scripts").mkdir()
+    check = shutil.copy(SCRIPT.parents[2] / "hygeia" / "oikos_meals.py", tmp_path / "scripts")
+    key = agent_keys.add_key(data, "hygeia", NOW)
+
+    def looks(address: str) -> str:
+        (tmp_path / ".env").write_text(f"OTHER=1\nOIKOS_URL={address}\nOIKOS_KEY={key}\n")
+        done = subprocess.run(  # noqa: S603
+            [sys.executable, check], capture_output=True, text=True, env={}, check=True
+        )
+        return done.stdout.splitlines()[-1]
+
+    assert looks(server) == '{"wakeAgent": false}'
+    with write(data, "human", datetime.now(UTC)) as w:
+        meal = {"id": "meal-now", "day": "2026-12-23", "text": "Idli", "eaten_at": w.now}
+        meals.add_meal(w, meal, None, tmp_path)
+    assert "Idli" in looks(server)
+    assert looks("http://127.0.0.1:9") == '{"wakeAgent": false}'  # nobody there
 
 
 def test_ids_are_never_guessed(run: Run, data: sqlite3.Connection) -> None:

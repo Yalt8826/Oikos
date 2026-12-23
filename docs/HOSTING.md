@@ -9,7 +9,7 @@ phone → Cloudflare → tunnel "hermes-dashboard" → Caddy :9120 → OIKOS 127
 ## Everything OIKOS put there
 | What | Where |
 |---|---|
-| Releases, database, uploads, backups, the newest phone app | `~/oikos` |
+| Releases, database, photos of meals, backups, the newest phone app | `~/oikos` |
 | Service, starts at boot and restarts after a crash | `~/.config/systemd/user/oikos.service` (written by `deploy/activate.py`) |
 | Daily copy of the backups, **on athena** | `~/.config/systemd/user/oikos-copy-backups.*` |
 | Tunnel entry for the address | `~/.cloudflared/config.yml` |
@@ -55,8 +55,8 @@ if it was off by then:
 | `by-hand-….db` | `~/oikos/current/deploy/admin backup` | until you delete it |
 | `replaced-….db` | by a restore: what was there before it | until you delete it |
 
-Changes older than 90 days leave the history on the same occasion. athena copies all of them every
-morning to `~/.local/share/oikos/backups` (`deploy/copy-backups --daily` sets that up) and shows a
+Changes older than 90 days leave the history on the same occasion. The photos of meals are files in
+`~/oikos/photos`. athena copies the backups and the photos every morning to `~/.local/share/oikos/backups` (`deploy/copy-backups --daily` sets that up) and shows a
 desktop warning when the newest night is more than 3 days old.
 
 **Putting one back**, with the server running:
@@ -79,11 +79,17 @@ both machines. The key is never shown. It makes a new key each time; the one bef
 | | |
 |---|---|
 | Skill | `~/.hermes/profiles/<agent>/skills/productivity/oikos` on olympus, copied from the live release |
+| Hygeia's check | `scripts/oikos_meals.py` in that profile, and the scheduled job `oikos-meals` in Hermes |
 | Key | `OIKOS_URL` and `OIKOS_KEY` in `~/.hermes/profiles/<agent>/.env`, on olympus and athena |
 
 `deploy/agents update` after a deploy that changed the skill, `deploy/agents cut-off noesis` to stop one
 at once, `deploy/agents list` to see when each key was last used. Hermes reads an agent's `.env` at every
 turn, so no restart is needed. A chat that was already open may not know a new skill.
+
+**Estimating meals.** `deploy/agents meals hygeia` makes the scheduled job, or brings it up to date.
+Every 5 minutes its script asks OIKOS whether a meal waits. Only then is Hygeia started; otherwise no
+model is called. A meal nobody estimated within 2 hours is left alone until "Ask again". What the job
+said is in `hermes -p hygeia cron runs`; it writes to no chat.
 
 ## The phone app
 `deploy/app --install` builds, signs and installs it over USB. `deploy/app --publish` puts it in
