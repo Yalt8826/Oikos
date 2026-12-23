@@ -46,6 +46,8 @@ export class Store {
   private failures = 0
   private timer: ReturnType<typeof setTimeout> | undefined
   private made = 0
+  /** The newest change the server told of. */
+  private heard: number | null = null
   /** Goes up at every sign-in and sign-out, so an answer that comes too late is ignored. */
   private session = 0
 
@@ -154,17 +156,16 @@ export class Store {
    */
   async follow(until: AbortSignal) {
     const askNews = this.options.askNews ?? this.options.ask
-    let last: number | null = null
     while (!until.aborted) {
       try {
-        const path = last === null ? '/changes/last' : `/changes/last?after=${last}`
+        const path = this.heard === null ? '/changes/last' : `/changes/last?after=${this.heard}`
         const news = (await askNews('GET', path, this.kept.token)) as { last: number }
         if (until.aborted) return
-        if (news.last === last) continue
-        last = news.last
+        if (news.last === this.heard) continue
+        this.heard = news.last
         await this.sync()
       } catch {
-        last = null // what happened meanwhile is not known, so the next answer fetches
+        this.heard = null // what happened meanwhile is not known, so the next answer fetches
         await new Promise((go) => setTimeout(go, ASK_AGAIN_MS))
       }
     }

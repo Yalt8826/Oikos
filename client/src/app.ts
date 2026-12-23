@@ -3,7 +3,6 @@ import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { dayOf, type Day } from './street/days'
-import { justAsked } from './street/meals'
 import type { Change } from './street/ops'
 import { askServer, askServerFile } from './street/server'
 import { deviceStorage } from './street/storage'
@@ -36,7 +35,14 @@ const watchWidth = (onChange: () => void) => {
 }
 export const useWide = () => useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE).matches)
 
-/** Catches up whenever the app is opened again or the connection returns. */
+const watchSight = (onChange: () => void) => {
+  document.addEventListener('visibilitychange', onChange)
+  return () => document.removeEventListener('visibilitychange', onChange)
+}
+/** Whether the app is on the screen, not behind another one or in a pocket. */
+const useInSight = () => useSyncExternalStore(watchSight, () => document.visibilityState === 'visible')
+
+/** Catches up when the app is opened again or the connection returns, and follows along while it is open. */
 export function useKeepingUp() {
   useEffect(() => {
     void navigator.storage.persist() // asks the device not to clear our copy when space is short
@@ -44,28 +50,24 @@ export function useKeepingUp() {
     const sync = () => {
       if (document.visibilityState === 'visible' && store.view.phase === 'ready') void store.sync()
     }
-    // An estimate takes a minute or so, and should land while its meal is being looked at.
-    const soon = () => store.view.street.meals.some((meal) => meal.kcal === null && justAsked(meal, Date.now()))
-    const timer = window.setInterval(() => soon() && sync(), 10_000)
     if (!onPhone) window.addEventListener('focus', sync)
     window.addEventListener('online', sync)
     document.addEventListener('visibilitychange', sync)
     return () => {
-      window.clearInterval(timer)
       window.removeEventListener('focus', sync)
       window.removeEventListener('online', sync)
       document.removeEventListener('visibilitychange', sync)
     }
   }, [])
 
-  // The phone is opened when it is needed. A PC may have this in view all day, beside other windows.
+  const inSight = useInSight()
   const ready = useView().phase === 'ready'
   useEffect(() => {
-    if (onPhone || !ready) return
+    if (!ready || !inSight) return
     const closed = new AbortController()
     void store.follow(closed.signal)
     return () => closed.abort()
-  }, [ready])
+  }, [ready, inSight])
 }
 
 /** The current day, moving on at 04:00 even while the app is open. */

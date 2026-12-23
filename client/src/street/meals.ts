@@ -38,9 +38,6 @@ export function stateOf(meal: Meal, now: number): 'counted' | 'waiting' | 'late'
   return now - Date.parse(meal.asked_at) > LATE_MS ? 'late' : 'waiting'
 }
 
-/** An answer is on its way: worth looking for it often. */
-export const justAsked = (meal: Meal, now: number) => now - Date.parse(meal.asked_at) < 10 * 60_000
-
 const grouped = new Intl.NumberFormat('en-US')
 /** '1,650' */
 export const figure = (n: number | null) => grouped.format(n ?? 0)

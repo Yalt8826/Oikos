@@ -24,6 +24,7 @@ const LIVED_IN: Street = {
 }
 
 let street: Street
+let listened: number
 let refuse = false
 /** Whether the window has room for the wide layouts. */
 let wide = false
@@ -89,6 +90,7 @@ const button = (name: string | RegExp) => screen.findByRole('button', { name })
 beforeEach(async () => {
   street = LIVED_IN
   refuse = false
+  listened = 0
   wide = false
   wrote = []
   history.replaceState(null, '', '/')
@@ -98,7 +100,7 @@ beforeEach(async () => {
   // Asked for news, the server says nothing until there is some.
   const silence = new Promise<Response>(() => undefined)
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
-    url.includes('/changes/last') ? silence : Promise.resolve(answer(url, init)),
+    url.includes('/changes/last') ? (listened++, silence) : Promise.resolve(answer(url, init)),
   )
   vi.stubGlobal('scrollTo', () => undefined)
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }))
@@ -736,4 +738,17 @@ test('a window that stays open shows what changed elsewhere once it is looked at
   street = { ...street, done: [{ task_id: 'task-read', day: WEDNESDAY }] }
   fireEvent.focus(window)
   expect(await screen.findAllByRole('button', { name: 'Read 30 pages is done, tap to undo' })).toBeTruthy()
+})
+
+test('it listens for changes only while it is on the screen', async () => {
+  const turn = (now: DocumentVisibilityState) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: now })
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+  }
+  turn('hidden')
+  await start()
+  await button('Mark Read 30 pages done')
+  expect(listened).toBe(0)
+  turn('visible')
+  await waitFor(() => expect(listened).toBe(1))
 })

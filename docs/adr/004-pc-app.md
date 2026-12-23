@@ -19,8 +19,10 @@ for "a pc app and not just web browser": its own window, launcher entry and icon
 - **The page cannot leave.** It has no access to the PC beyond a web page's, loads nothing from other
   sites, and cannot open other addresses or windows.
 - **It hears of changes at once** (added the same day): asking once a minute was too slow beside the phone.
-  A PC now keeps one question open, `GET /api/changes/last?after=N`, which the server answers when there is
-  a newer change or after 10 seconds. No socket to keep alive, and it works through the tunnel as it is.
+  Every app that is on a screen, the phone's too, now keeps one question open:
+  `GET /api/changes/last?after=N`. The server answers when there is a newer change, or after 10 seconds.
+  There is no socket to keep alive, and it works through the tunnel as it is. Out of sight an app asks
+  nothing, so it costs the phone no battery in a pocket.
 - `deploy/pc` installs and updates it, without sudo. The web address keeps working in any browser.
 
 ## Alternatives rejected
@@ -32,6 +34,6 @@ for "a pc app and not just web browser": its own window, launcher entry and icon
 ## Consequences
 + Opens at once, with or without a connection, and has its own place in Hyprland (class `oikos`).
 − A change to the screens reaches it only with `deploy/pc`.
-− Stopping the server takes up to 10 seconds while a PC is open, because it waits for that question.
+− Stopping the server takes up to 10 seconds while an app is open, because it waits for that question.
 − If Obsidian and every other app that needs Electron are removed, pacman may remove Electron as well. The
   app then says what to install.

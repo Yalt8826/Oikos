@@ -268,10 +268,10 @@ typed in.
 
 **Done when** everything the phone can do works with keyboard and mouse, and a tick here shows on
 the phone when it is next opened.
-**Where it is** (23 December 2026): begun while the photo test of Phase 4 collects meals, because Yashas asked
-for it. Step 4 was added the same day, also at Yashas's wish. Steps 1–3 are built and tested in a browser at 1920×1080, 1360×768 and 1024×768, with keys and mouse;
-step 4 was tested as an installed app, with and without a connection. Ticks go from PC to phone; from phone to
-PC they took up to a minute, fixed the same evening. Left: using it for real.
+**Done 2026-12-23**, confirmed by Yashas on the PC and the phone, as `v1.0-beta2`. The app of step 4 was added
+at Yashas's wish. So was hearing of changes at once: what is written on one device shows on the others within a
+second or two, on the phone from `v1.0-beta3`. This branch sits on top of Phase 4, so it is merged and tagged
+`v1.0` once the photo test there is through.
 
 ### Phase 6 — Phone widgets (`v1.1`)
 Drawn in native Android code inside the same app (ADR-003), because a widget cannot show the app's
