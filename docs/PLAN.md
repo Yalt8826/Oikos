@@ -252,6 +252,8 @@ A running agent picks its key up by itself, so nothing had to be restarted.
    becomes "Photo": `docs: photo test result`
 
 **Needs first:** Hygeia on a working model (Yashas). Steps 1–3 do not wait for it.
+**Where it is** (23 December 2026): steps 1–4 are built and live as `v0.4-beta`. Left: the scheduled job
+(`deploy/agents meals hygeia`), the photo test, then `v0.4`.
 **Done when** a meal goes from waiting to estimated, and with Hygeia off it turns late and can be
 typed in.
 
