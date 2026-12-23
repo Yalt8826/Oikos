@@ -1,0 +1,27 @@
+<!-- docs/design/mockups/widgets.html, Habits B. Either all fit in the row, or they are in the list. Why the
+     list is turned and half as large: HabitsWidget.java. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_sheet"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        android:id="@+id/row"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingHorizontal="5dp" />
+
+    <ListView
+        android:id="@+id/list"
+        android:layout_width="380dp"
+        android:layout_height="760dp"
+        android:layout_gravity="center"
+        android:rotation="-90"
+        android:scaleX="0.5"
+        android:scaleY="0.5"
+        android:divider="@null"
+        android:listSelector="@android:color/transparent"
+        android:scrollbars="none" />
+</FrameLayout>

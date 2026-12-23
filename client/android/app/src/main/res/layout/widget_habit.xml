@@ -1,0 +1,58 @@
+<!-- One habit. All of it is the button. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tile"
+    android:layout_width="120dp"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_press"
+    android:gravity="center_vertical">
+
+    <ImageView
+        android:id="@+id/rule"
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginVertical="20dp"
+        android:importantForAccessibility="no"
+        android:src="@color/rule" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="6dp">
+
+        <ImageView
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scaleType="fitStart" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:id="@+id/line"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:scaleType="fitStart" />
+
+            <ImageView
+                android:id="@+id/box"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/tick_open" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/days"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-3dp" />
+    </LinearLayout>
+</LinearLayout>

@@ -28,7 +28,7 @@ import org.json.JSONObject;
 final class Widgets {
     static final int DP = TypedValue.COMPLEX_UNIT_DIP;
     private static final List<Class<? extends Widget>> ALL =
-        List.of();
+        List.of(HabitsWidget.class);
     static final int NEWS = 1, SEND = 2;
     private static final long QUARTER = 15 * 60_000L;
 

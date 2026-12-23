@@ -4,4 +4,6 @@
     <string name="title_activity_main">OIKOS</string>
     <string name="package_name">com.yalt8826.oikos</string>
     <string name="custom_url_scheme">com.yalt8826.oikos</string>
+    <string name="widget_habits">Habits</string>
+    <string name="widget_habits_about">Your habits with their last weeks. A tap ticks today.</string>
 </resources>

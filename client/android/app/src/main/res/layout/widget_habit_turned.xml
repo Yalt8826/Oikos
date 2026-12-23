@@ -1,0 +1,23 @@
+<!-- A habit in the list that lies on its side: turned back, and as large again. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <FrameLayout
+        android:id="@+id/turned"
+        android:layout_width="match_parent"
+        android:layout_height="240dp"
+        android:clipChildren="false">
+
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:rotation="90"
+            android:scaleX="2"
+            android:scaleY="2">
+
+            <include layout="@layout/widget_habit" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

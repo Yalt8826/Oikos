@@ -36,6 +36,18 @@
 
         <!-- The widgets for the home screen: docs/adr/005-widgets.md -->
         <receiver
+            android:name=".widgets.HabitsWidget"
+            android:enabled="@bool/has_widgets"
+            android:exported="false"
+            android:label="@string/widget_habits">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_habits" />
+        </receiver>
+        <receiver
             android:name=".widgets.WidgetEvents"
             android:exported="false">
             <intent-filter>
