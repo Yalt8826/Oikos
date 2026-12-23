@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { lookOf, windowPaths, type Weeks } from './kit'
+import { GRIDS, lookOf, windowPaths, type Weeks } from './kit'
 
 test('no two of the first sixteen habits look the same', () => {
   const looks = Array.from({ length: 16 }, (_, n) => lookOf(n))
@@ -13,7 +13,7 @@ test('windows split into lit and unlit, without today or days to come', () => {
     [true, false, true, false, false, false, false],
     [true, false, true, null, null, null, null],
   ]
-  const { lit, unlit } = windowPaths(weeks, { week: 1, day: 2 })
+  const { lit, unlit } = windowPaths(GRIDS.habits, weeks, { week: 1, day: 2 })
   expect(lit.match(/M/g)).toHaveLength(3)
   expect(unlit.match(/M/g)).toHaveLength(6)
   expect(lit).toContain('M13.35 0h')

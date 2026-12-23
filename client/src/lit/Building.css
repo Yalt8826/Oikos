@@ -91,32 +91,61 @@
   opacity: 0;
   transition: opacity var(--lights-on);
 }
-.building[data-done='true'] .today-light {
+.building:is([data-light='done'], [data-light='queued']) .today-light {
   opacity: 1;
+}
+/* Half drawn while it waits for a connection; rises when it has been saved. */
+.building .blind {
+  fill: var(--unlit);
+  opacity: 0;
+  transition: opacity var(--blind);
+}
+.building[data-light='queued'] .blind {
+  opacity: 1;
+  transition: none;
+}
+.building .loose {
+  fill: var(--light);
 }
 
 .building .ground-floor {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  width: 100%;
   min-height: 62px;
-  padding: 0 var(--inset-right) 0 var(--inset-left);
-  border: 0;
   background: var(--shade);
+}
+.building .ground-floor > button {
+  border: 0;
+  background: none;
   color: var(--light);
   font: inherit;
   text-align: left;
   touch-action: manipulation;
 }
+.building .ground-floor > .words {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 8px 8px var(--inset-left);
+}
+.building .ground-floor > .tick {
+  display: grid;
+  place-items: center;
+  padding: 0 var(--inset-right) 0 8px;
+}
 .building .words > span {
   display: block;
 }
 .building .name {
+  overflow: hidden;
   font: 700 24px/1.05 var(--title);
+  color: var(--light);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .building .status {
   font-size: 14px;
+  line-height: 1.3;
   color: var(--quiet);
 }
 
@@ -124,6 +153,8 @@
 .building .sign {
   display: grid;
   font: 800 20px/1 var(--title);
+  text-align: center;
+  white-space: nowrap;
 }
 .building .sign > span {
   grid-area: 1 / 1;
@@ -136,9 +167,37 @@
   color: var(--ink);
   opacity: 0;
 }
-.building[data-done='true'] .sign .done {
+.building:is([data-light='done'], [data-light='queued']) .sign .done {
   opacity: 1;
 }
-.building .ground-floor:active .sign {
+.building .tick:active .sign {
   opacity: 0.75;
+}
+
+.building.small {
+  --inset-left: 12px;
+  --inset-right: 10px;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+.building.small .roof {
+  height: 34px;
+}
+.building.small .cornice {
+  display: block;
+  height: 7px;
+}
+.building.small .ground-floor {
+  min-height: 58px;
+}
+.building.small .name {
+  font-size: 21px;
+}
+.building.preview .ground-floor {
+  min-height: 44px;
+  padding: 10px var(--inset-left) 0;
 }

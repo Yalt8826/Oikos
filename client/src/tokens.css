@@ -20,6 +20,9 @@
   --frame: #6f948c;
 
   --today: #ffffff;
+  --mullion-lit: #7c7440;
+  --mullion-dark: #41655f;
+  --frame-quiet: #35605a;
   --scrim: rgb(4 14 14 / 74%);
 
   --wall-1: #54261f;
@@ -46,6 +49,19 @@
   --unlit-4: #2a1f0b;
   --quiet-4: #e6d5ac;
 
+  /* Scenery: the front door on Login */
+  --door: #8a3324;
+  --door-panel: #722819;
+  --door-edge: #531a10;
+  --door-field: #2b0f0a;
+  --door-text: #ffe9da;
+  --door-frame: #1a4a47;
+  --iron: #06100f;
+  --halo: #123a39;
+  --halo-near: #1c4d4b;
+  --step: #2f5c57;
+  --pavement: #1f4744;
+
   --title: 'Sofia Sans Condensed Variable', sans-serif;
   --body: 'Sofia Sans Variable', sans-serif;
   --gutter: 20px;
@@ -53,5 +69,6 @@
   /* docs/design/02-MOTION.md */
   --lights-on: 140ms ease-out;
   --settle: 160ms ease-out;
+  --blind: 240ms ease-in-out;
   --awning-moves: 200ms ease-out;
 }

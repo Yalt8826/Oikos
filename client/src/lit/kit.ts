@@ -15,20 +15,25 @@ export function lookOf(position: number): Look {
 /** One column per week, oldest first; seven days, Monday first; null for days still to come. */
 export type Weeks = readonly (readonly (boolean | null)[])[]
 
-export const WINDOW = { width: 8.4, height: 11, pitchX: 13.35, pitchY: 17 }
+/** Window sizes on the phone: 26 weeks on Habits, 14 on Today. */
+export const GRIDS = {
+  habits: { weeks: 26, width: 8.4, height: 11, pitchX: 13.35, pitchY: 17 },
+  today: { weeks: 14, width: 7.4, height: 11, pitchX: 12, pitchY: 17.5 },
+}
+export type Grid = (typeof GRIDS)[keyof typeof GRIDS]
 
 /**
  * All past windows as two shapes, however many days there are. Today is left out: it is drawn on
  * its own, so a tick never redraws the rest.
  */
-export function windowPaths(weeks: Weeks, today: { week: number; day: number }) {
+export function windowPaths(grid: Grid, weeks: Weeks, today: { week: number; day: number }) {
   let lit = ''
   let unlit = ''
   weeks.forEach((days, week) => {
     days.forEach((done, day) => {
       if (done === null || (week === today.week && day === today.day)) return
-      const { x, y } = windowAt(week, day)
-      const shape = `M${x} ${y}h${WINDOW.width}v${WINDOW.height}h-${WINDOW.width}z`
+      const { x, y } = windowAt(grid, week, day)
+      const shape = `M${x} ${y}h${grid.width}v${grid.height}h-${grid.width}z`
       if (done) lit += shape
       else unlit += shape
     })
@@ -36,6 +41,6 @@ export function windowPaths(weeks: Weeks, today: { week: number; day: number }) 
   return { lit, unlit }
 }
 
-export function windowAt(week: number, day: number) {
-  return { x: Number((week * WINDOW.pitchX).toFixed(2)), y: day * WINDOW.pitchY }
+export function windowAt(grid: Grid, week: number, day: number) {
+  return { x: Number((week * grid.pitchX).toFixed(2)), y: day * grid.pitchY }
 }

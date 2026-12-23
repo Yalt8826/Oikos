@@ -1,61 +1,141 @@
 import { memo, type ReactNode } from 'react'
-import { WINDOW, windowAt, windowPaths, type Look, type Roof, type Weeks } from './kit'
+import { GRIDS, windowAt, windowPaths, type Grid, type Look, type Roof, type Weeks } from './kit'
 import './Building.css'
 
-type Props = {
-  name: string
-  status: string
+/** What today's window and the sign show. queued: ticked, waiting for a connection. */
+export type Light = 'open' | 'done' | 'queued' | 'stuck'
+
+type Shape = {
   look: Look
   weeks: Weeks
-  today: { week: number; day: number }
-  done: boolean
-  /** Month names on the cornice, by week. */
-  months: readonly { week: number; label: string }[]
-  onTick: () => void
+  /** Weekday of today, Monday 0; today is always in the last week. */
+  weekday: number
+  light: Light
 }
 
-/** A habit: windows for the days, and a ground floor that is the button. */
-export const Building = memo(function Building(props: Props) {
-  const { name, status, look, weeks, today, done, months, onTick } = props
-  const width = weeks.length * WINDOW.pitchX
+type HabitProps = Shape & {
+  name: string
+  status: string
+  months: readonly { week: number; label: string }[]
+  onTick: () => void
+  onEdit: () => void
+}
+
+/** A habit on the Habits screen: windows for the days, and a ground floor that is the button. */
+export const Building = memo(function Building(props: HabitProps) {
+  const { name, status, look, weeks, weekday, light, months, onTick, onEdit } = props
   return (
-    <section className={`building wall-${look.wall}`} data-done={done}>
+    <section className={`building wall-${look.wall}`} data-light={light}>
       <RoofShape roof={look.roof} />
-      <div className="cornice" aria-hidden="true">
-        <div className="months">
-          {months.map(({ week, label }) => (
-            <span key={week} style={{ left: `${(week / weeks.length) * 100}%` }}>
-              {label}
-            </span>
-          ))}
-        </div>
-      </div>
-      <svg className="windows" viewBox={`-3 -3 ${width + 3} ${7 * WINDOW.pitchY}`} aria-hidden="true">
-        <PastWindows weeks={weeks} week={today.week} day={today.day} />
-        <TodayWindow {...windowAt(today.week, today.day)} />
-      </svg>
-      <button
-        type="button"
-        className="ground-floor"
-        aria-pressed={done}
-        aria-label={done ? `${name}: done today, tap to undo` : `Tick ${name} for today`}
-        onClick={onTick}
-      >
-        <span className="words">
+      <Cornice months={months} weeks={weeks.length} />
+      <Windows grid={GRIDS.habits} weeks={weeks} weekday={weekday} light={light} />
+      <div className="ground-floor">
+        <button type="button" className="words" onClick={onEdit} aria-label={`Change ${name}`}>
           <span className="name">{name}</span>
           <span className="status">{status}</span>
-        </span>
-        <span className="sign">
-          <span className="todo">Tick today</span>
-          <span className="done">Done today</span>
-        </span>
-      </button>
+        </button>
+        <button
+          type="button"
+          className="tick"
+          onClick={onTick}
+          aria-pressed={light !== 'open'}
+          aria-label={tickLabel(name, light)}
+        >
+          <span className="sign" aria-hidden="true">
+            <span className="todo">{light === 'stuck' ? 'Retry' : 'Tick today'}</span>
+            <span className="done">{light === 'queued' ? 'Will sync' : 'Done today'}</span>
+          </span>
+        </button>
+      </div>
     </section>
   )
 })
 
-const PastWindows = memo(function PastWindows(props: { weeks: Weeks; week: number; day: number }) {
-  const { lit, unlit } = windowPaths(props.weeks, { week: props.week, day: props.day })
+function tickLabel(name: string, light: Light) {
+  if (light === 'open') return `Tick ${name} for today`
+  if (light === 'stuck') return `The tick for ${name} didn't save. Try again`
+  return `${name}: done today, tap to undo`
+}
+
+type SmallProps = Shape & { name: string; status: string; onOpen: () => void }
+
+/** A habit on Today: smaller, and the whole building opens Habits. */
+export const SmallBuilding = memo(function SmallBuilding(props: SmallProps) {
+  const { name, status, look, weeks, weekday, light, onOpen } = props
+  return (
+    <button
+      type="button"
+      className={`building small wall-${look.wall}`}
+      data-light={light}
+      onClick={onOpen}
+      aria-label={`${name}: ${status}. Open Habits`}
+    >
+      <RoofShape roof={look.roof} />
+      <span className="cornice" />
+      <Windows grid={GRIDS.today} weeks={weeks} weekday={weekday} light={light} />
+      <span className="ground-floor">
+        <span className="words">
+          <span className="name">{name}</span>
+          <span className="status">{status}</span>
+        </span>
+      </span>
+    </button>
+  )
+})
+
+/** The building a new habit will get, shown while it is being named. */
+export function PreviewBuilding({ name, look }: { name: string; look: Look }) {
+  const weeks: Weeks = Array.from({ length: GRIDS.today.weeks }, () => Array<false>(7).fill(false))
+  return (
+    <div className={`building small preview wall-${look.wall}`} data-light="open" aria-hidden="true">
+      <RoofShape roof={look.roof} />
+      <span className="cornice" />
+      <Windows grid={GRIDS.today} weeks={weeks} weekday={6} light="open" />
+      <span className="ground-floor">
+        <span className="name">{name}</span>
+      </span>
+    </div>
+  )
+}
+
+function Cornice({ months, weeks }: { months: HabitProps['months']; weeks: number }) {
+  return (
+    <div className="cornice" aria-hidden="true">
+      <div className="months">
+        {months.map(({ week, label }) => (
+          <span key={week} style={{ left: `${(week / weeks) * 100}%` }}>
+            {label}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+type WindowsProps = { grid: Grid; weeks: Weeks; weekday: number; light: Light }
+
+function Windows({ grid, weeks, weekday, light }: WindowsProps) {
+  const { x, y } = windowAt(grid, weeks.length - 1, weekday)
+  const { width, height } = grid
+  return (
+    <svg
+      className="windows"
+      viewBox={`-3 -3 ${weeks.length * grid.pitchX + 3} ${7 * grid.pitchY}`}
+      aria-hidden="true"
+    >
+      <PastWindows grid={grid} weeks={weeks} weekday={weekday} />
+      <rect className="unlit" x={x} y={y} width={width} height={height} />
+      <rect className="lit today-light" x={x} y={y} width={width} height={height} />
+      <rect className="blind" x={x} y={y + height / 2} width={width} height={height / 2} />
+      {light === 'stuck' && <path className="loose" d={`M${x} ${y}h${width}v3l-${width} 5z`} />}
+      <rect className="today-ring" x={x - 2.2} y={y - 2.2} width={width + 4.4} height={height + 4.4} />
+    </svg>
+  )
+}
+
+const PastWindows = memo(function PastWindows(props: Omit<WindowsProps, 'light'>) {
+  const today = { week: props.weeks.length - 1, day: props.weekday }
+  const { lit, unlit } = windowPaths(props.grid, props.weeks, today)
   return (
     <>
       <path className="unlit" d={unlit} />
@@ -63,17 +143,6 @@ const PastWindows = memo(function PastWindows(props: { weeks: Weeks; week: numbe
     </>
   )
 })
-
-function TodayWindow({ x, y }: { x: number; y: number }) {
-  const { width, height } = WINDOW
-  return (
-    <>
-      <rect className="unlit" x={x} y={y} width={width} height={height} />
-      <rect className="lit today-light" x={x} y={y} width={width} height={height} />
-      <rect className="today-ring" x={x - 2.2} y={y - 2.2} width={width + 4.4} height={height + 4.4} />
-    </>
-  )
-}
 
 const ROOF_SHAPES: Record<Roof, ReactNode> = {
   tank: (
@@ -105,7 +174,7 @@ const ROOF_SHAPES: Record<Roof, ReactNode> = {
 
 function RoofShape({ roof }: { roof: Roof }) {
   return (
-    <svg className="roof" viewBox="0 0 384 36" aria-hidden="true">
+    <svg className="roof" viewBox="0 0 384 36" preserveAspectRatio="none" aria-hidden="true">
       {ROOF_SHAPES[roof]}
     </svg>
   )

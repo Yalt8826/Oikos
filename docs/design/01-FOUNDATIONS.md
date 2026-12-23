@@ -34,6 +34,10 @@ Habit n takes roof n and wall n; after four, shift the pairing by one so no two 
 
 Lit window on every wall ≥ 9.26:1; quiet text on every shade ≥ 9.73:1 and cornice ≥ 5.57:1.
 
+**Scenery.** A few more colours belong to one drawing each and carry no meaning: the front door on
+Login, window mullions, the skyline. They are named in `client/src/tokens.css` and used nowhere else.
+Label on the door: `#FFE9DA`, 8.81:1 on its panels and 6.95:1 on the door itself.
+
 **Windows.** One column per week, seven rows Monday to Sunday, newest week on the right. Lit or
 unlit only: `habit_tick` is one row per day, so there are no levels to show. Days still to come have
 no window. Today has a white outline whether lit or not.

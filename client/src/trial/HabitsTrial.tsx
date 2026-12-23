@@ -9,7 +9,7 @@ import { Sheet } from '../lit/Sheet'
 import { HABITS, MONTHS } from './sample'
 import './HabitsTrial.css'
 
-const TODAY = { week: 25, day: 2 }
+const WEDNESDAY = 2
 const PLACES = [
   ['Today', '1 of 4 done'],
   ['Habits', 'You are here'],
@@ -66,10 +66,11 @@ export function HabitsTrial() {
               status={status}
               look={looks[position] ?? lookOf(position)}
               weeks={weeks}
-              today={TODAY}
+              weekday={WEDNESDAY}
               months={MONTHS}
-              done={done.has(id)}
+              light={done.has(id) ? 'done' : 'open'}
               onTick={ticks.get(id) ?? close}
+              onEdit={close}
             />
           </div>
         ))}
