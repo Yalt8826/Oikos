@@ -1,0 +1,29 @@
+import { store } from './app'
+import type { Note, Page, Task } from './street/ops'
+import { stamp } from './street/sessions'
+
+/** A note on a task: a new one, or new words for one that is there. */
+export function saveTaskNote(task: Task, note: Note | undefined, text: string) {
+  if (note) {
+    if (text !== note.text) void store.change({ do: 'edit-note', id: note.id, text }, task.subject)
+    return
+  }
+  const made = { id: crypto.randomUUID(), task_id: task.id, text, written_at: stamp(new Date()) }
+  void store.change({ do: 'add-note', note: made }, task.subject)
+}
+
+/** The same for the notebook. */
+export function savePage(page: Page | undefined, text: string) {
+  if (page) {
+    if (text !== page.text) void store.change({ do: 'edit-page', id: page.id, text }, firstWords(text))
+    return
+  }
+  const made = { id: crypto.randomUUID(), text, written_at: stamp(new Date()) }
+  void store.change({ do: 'add-page', page: made }, firstWords(text))
+}
+
+/** What a longer text is called where there is one line for it. */
+export function firstWords(text: string) {
+  const line = text.trim().split('\n')[0] ?? ''
+  return line.length <= 60 ? line : `${line.slice(0, 59).trimEnd()}…`
+}

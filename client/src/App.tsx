@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { buzz, NAMES, store, useBack, useKeepingUp, usePlace, useToday, useView, type Part } from './app'
+import { buzz, NAMES, store, useBack, useKeepingUp, usePlace, useToday, useView, type Part, type Place } from './app'
 import { ActionButton } from './parts/ActionButton'
 import { Elapsed } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
@@ -7,12 +7,14 @@ import { Sheet } from './parts/Sheet'
 import { Agents } from './screens/Agents'
 import { Habits } from './screens/Habits'
 import { Login } from './screens/Login'
+import { Notes } from './screens/Notes'
 import { SessionPage } from './screens/SessionPage'
 import { Settings } from './screens/Settings'
 import { TaskPage } from './screens/TaskPage'
 import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
-import { doneLine } from './screens/words'
+import { doneLine, pagesLine } from './screens/words'
+import { CaptureSheet } from './sheets/CaptureSheet'
 import { HabitSheet } from './sheets/HabitSheet'
 import { NoteSheet } from './sheets/NoteSheet'
 import { QuoteSheet } from './sheets/QuoteSheet'
@@ -20,27 +22,32 @@ import { SessionSheet } from './sheets/SessionSheet'
 import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { addDays, type Day } from './street/days'
-import type { Habit, Note, Op, Quote, Session, Task } from './street/ops'
+import type { Habit, Note, Op, Page, Quote, Session, Task } from './street/ops'
 import { runningSession } from './street/sessions'
 import { UNDO_MS } from './street/store'
 import { habitsLine, tasksLine, tasksToday } from './street/views'
 import { startTimer, tickHabit } from './timer'
+import { savePage, saveTaskNote } from './writing'
 import './App.css'
 
 type Shown =
   | { sheet: 'places' }
-  | { sheet: 'task'; task?: Task; due?: Day }
+  | { sheet: 'capture' }
+  | { sheet: 'task'; task?: Task; subject?: string; due?: Day }
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'session'; session: Session; about: string }
   | { sheet: 'note'; note?: Note; task: Task }
+  | { sheet: 'page'; page?: Page }
   | { sheet: 'quote'; quote?: Quote | undefined }
 
 const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   places: { label: 'Switch screens', of: 'home' },
+  capture: { label: 'Capture', of: 'home' },
   task: { label: 'Task', of: 'tasks' },
   habit: { label: 'Habit', of: 'habits' },
   session: { label: 'Session', of: 'tasks' },
   note: { label: 'Note', of: 'tasks' },
+  page: { label: 'Note', of: 'notes' },
   quote: { label: 'Quote', of: 'home' },
 }
 
@@ -77,15 +84,18 @@ function Street() {
   }, [])
   const close = useCallback(() => setOpen(false), [])
 
-  const [deleted, setDeleted] = useState<{ key: string; name: string } | null>(null)
+  /** A line above the action button for a few seconds, with one thing to do about it. */
+  const [said, setSaid] = useState<{ text: string; label: string; act: () => void; leadsTo?: Place } | null>(null)
   useEffect(() => {
-    if (!deleted) return
-    const timer = window.setTimeout(() => setDeleted(null), UNDO_MS)
+    if (!said) return
+    const timer = window.setTimeout(() => setSaid(null), UNDO_MS)
     return () => window.clearTimeout(timer)
-  }, [deleted])
+  }, [said])
   const remove = (op: Op, name: string) => {
     close()
-    void store.change(op, name, UNDO_MS).then((key) => setDeleted({ key, name }))
+    void store
+      .change(op, name, UNDO_MS)
+      .then((key) => setSaid({ text: `Deleted ${name}.`, label: 'Undo', act: () => void store.drop(key) }))
   }
 
   useBack(
@@ -119,9 +129,14 @@ function Street() {
       }
       return { of: 'tasks' as const, label: 'New session', icon: 'play' as const, tag: 'New session', onTap }
     }
-    if (place === 'today' || place === 'tasks') {
-      const of = place === 'today' ? ('home' as const) : ('tasks' as const)
-      return { of, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
+    if (place === 'today') {
+      return { of: 'home' as const, label: 'Capture', icon: 'add' as const, onTap: () => show({ sheet: 'capture' }) }
+    }
+    if (place === 'tasks') {
+      return { of: 'tasks' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
+    }
+    if (place === 'notes') {
+      return { of: 'notes' as const, label: 'New note', icon: 'write' as const, onTap: () => show({ sheet: 'page' }) }
     }
     if (place === 'settings') {
       return { of: 'home' as const, label: 'Add a quote', icon: 'add' as const, onTap: () => show({ sheet: 'quote' }) }
@@ -171,6 +186,13 @@ function Street() {
             }
             onNote={(note) => show({ sheet: 'note', note, task })}
           />
+        ) : place === 'notes' ? (
+          <Notes
+            view={view}
+            today={today}
+            onNew={() => show({ sheet: 'page' })}
+            onPage={(page) => show({ sheet: 'page', page })}
+          />
         ) : place === 'tasks' ? (
           <Tasks view={view} today={today} onTask={openTask} />
         ) : place === 'habits' ? (
@@ -197,6 +219,7 @@ function Street() {
             onNewHabit={() => show({ sheet: 'habit' })}
             onTasks={() => go({ place: 'tasks' })}
             onHabits={() => go({ place: 'habits' })}
+            onNotes={() => go({ place: 'notes' })}
             onNewQuote={() => {
               go({ place: 'settings' })
               show({ sheet: 'quote' })
@@ -204,17 +227,17 @@ function Street() {
             onAgents={() => go({ place: 'agents' })}
           />
         )}
-        {deleted && (
+        {said && said.leadsTo !== place && (
           <div className="undo" role="status">
-            <span>Deleted {deleted.name}.</span>
+            <span>{said.text}</span>
             <button
               type="button"
               onClick={() => {
-                void store.drop(deleted.key)
-                setDeleted(null)
+                said.act()
+                setSaid(null)
               }}
             >
-              Undo
+              {said.label}
             </button>
           </div>
         )}
@@ -238,11 +261,26 @@ function Street() {
               today: doneLine(tasksToday(street, today)) || 'No tasks today',
               tasks: tasksLine(street, today),
               habits: habitsLine(street.habits, today),
+              notes: pagesLine(street.notebook, today),
               settings: 'Quotes, agents, signing out',
             }}
             onGo={(to) => {
               close()
               go({ place: to })
+            }}
+            onCapture={() => show({ sheet: 'capture' })}
+            onClose={close}
+          />
+        )}
+        {what.sheet === 'capture' && (
+          <CaptureSheet
+            key={number}
+            onTask={(subject) => show({ sheet: 'task', subject })}
+            onNote={(text) => {
+              savePage(undefined, text)
+              close()
+              const act = () => go({ place: 'notes' })
+              setSaid({ text: 'Kept in Notes.', label: 'Open', act, leadsTo: 'notes' })
             }}
             onClose={close}
           />
@@ -253,6 +291,7 @@ function Street() {
             today={today}
             habits={street.habits}
             task={what.task}
+            subject={what.subject}
             due={what.due}
             onClose={close}
             onDelete={({ id, subject }) => {
@@ -283,10 +322,21 @@ function Street() {
         {what.sheet === 'note' && (
           <NoteSheet
             key={number}
-            note={what.note}
-            task={what.task}
+            was={what.note?.text}
+            maxLength={5000}
+            onSave={(text) => saveTaskNote(what.task, what.note, text)}
             onClose={close}
-            onDelete={({ id }) => remove({ do: 'delete-note', id }, 'the note')}
+            onDelete={() => what.note && remove({ do: 'delete-note', id: what.note.id }, 'the note')}
+          />
+        )}
+        {what.sheet === 'page' && (
+          <NoteSheet
+            key={number}
+            was={what.page?.text}
+            maxLength={10_000}
+            onSave={(text) => savePage(what.page, text)}
+            onClose={close}
+            onDelete={() => what.page && remove({ do: 'delete-page', id: what.page.id }, 'the note')}
           />
         )}
         {what.sheet === 'quote' && (

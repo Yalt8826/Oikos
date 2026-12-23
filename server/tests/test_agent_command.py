@@ -172,6 +172,19 @@ def test_longer_text_comes_from_standard_input(run: Run, monkeypatch: pytest.Mon
     assert run("delete", note).startswith("Deleted a note on “Thesis”.")
 
 
+def test_the_notebook(run: Run) -> None:
+    assert run("write", "Ask about", "the room").startswith("Wrote the note “Ask about the room”.")
+    run("write", "Rent is due on the 5th")
+    assert "- Ask about the room | by noesis" in run("today")
+    shown = run("notebook", "--find", "ROOM")
+    assert "Rent" not in shown
+    assert "1 of 1 shown" in shown
+    room = id_of(shown, "the room")
+    assert run("edit-note", room, "Ask about both").startswith("Changed the note “Ask about both”")
+    assert run("delete", room).startswith("Deleted the note “Ask about both”.")
+    assert "1 of 1 shown" in run("notebook", "--most", "1")
+
+
 def test_ids_are_never_guessed(run: Run, data: sqlite3.Connection) -> None:
     with write(data, "human", NOW) as w:
         for row_id in ("thesis-one", "thesis-two"):

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { newFromAgents } from '../app'
+import { By } from '../parts/By'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
@@ -14,6 +15,7 @@ import type { View } from '../street/store'
 import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
+import { writtenLine } from './Notes'
 import { TickableTask } from './TickableTask'
 import { ToAgents } from './ToAgents'
 import { agentName, capital, joinLines, lostLine, taskLine, todayLine } from './words'
@@ -27,12 +29,13 @@ type Props = {
   onNewHabit: () => void
   onTasks: () => void
   onHabits: () => void
+  onNotes: () => void
   onNewQuote: () => void
   onAgents: () => void
 }
 
 export function Today(props: Props) {
-  const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
+  const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNotes, onNewQuote, onAgents } = props
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
   const tomorrow = useMemo(() => tasksTomorrow(street, today), [street, today])
@@ -46,7 +49,8 @@ export function Today(props: Props) {
   // A habit's card has its own Retry, so its tick is listed only once there is a Discard to offer.
   const onCard = ({ op, refusals = 0 }: Queued) => op.do === 'tick-habit' && refusals < 2
   const stuck = queue.filter((item) => item.refused !== undefined && !inRows.has(item.key) && !onCard(item))
-  const { habits } = street
+  const { habits, notebook } = street
+  const newest = notebook.at(-1)
   const tasksDone = tasks.filter(({ done }) => done).length
   const habitsDone = habits.filter(({ days }) => days.includes(today)).length
   const carried = tasks.filter(({ carriedFrom, done }) => carriedFrom && !done).length
@@ -143,6 +147,17 @@ export function Today(props: Props) {
           </button>
         )}
       </Section>
+
+      {newest && (
+        <Section of="notes" icon="notes" title="Notes" note={notebook.length > 1 ? `The newest of ${notebook.length}` : ''}>
+          <button type="button" className="newest-note" onClick={onNotes}>
+            <span className="text">{newest.text}</span>
+            <span className="meta">
+              <By name={agentName(newest.actor)} after={writtenLine(newest, today)} />
+            </span>
+          </button>
+        </Section>
+      )}
 
       <Section of="home" icon="today" title={weekdayName(addDays(today, 1))} note="Tomorrow" label="Tomorrow">
         {tomorrow.length > 0 && (

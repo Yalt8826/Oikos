@@ -1,6 +1,6 @@
 import { dayFrom, repeats, type TodayTask } from '../street/views'
-import type { Day } from '../street/days'
-import type { Change, Habit, Session, Task } from '../street/ops'
+import { dayOf, type Day } from '../street/days'
+import type { Change, Habit, Page, Session, Task } from '../street/ops'
 
 /** 'Every day. Counts for Reading' */
 export function taskLine(task: Task, habits: readonly Habit[]): string {
@@ -35,6 +35,15 @@ export function newsLine(changes: readonly Change[]): string {
   const names = [...new Set(changes.map(({ actor }) => agentName(actor)))]
   const who = names.length > 2 ? `${names.length} agents` : names.join(' and ')
   return `${who} changed ${changes.length} ${changes.length === 1 ? 'thing' : 'things'}`
+}
+
+/** '4 notes, the last today' */
+export function pagesLine(notebook: readonly Page[], today: Day): string {
+  const last = notebook.at(-1)
+  if (!last) return 'Nothing written yet'
+  const day = dayOf(new Date(last.written_at))
+  const when = day === today ? 'today' : dayFrom(day, today)
+  return notebook.length === 1 ? `1 note, from ${when}` : `${notebook.length} notes, the last from ${when}`
 }
 
 export const joinLines = (...parts: string[]) => parts.filter(Boolean).join('. ')

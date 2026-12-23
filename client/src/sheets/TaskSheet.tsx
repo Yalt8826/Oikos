@@ -9,6 +9,8 @@ type Props = {
   habits: readonly Habit[]
   /** Nothing: a new task. */
   task?: Task | undefined
+  /** For a new one: what was already written, and the day it was asked for. */
+  subject?: string | undefined
   due?: Day | undefined
   onClose: () => void
   onDelete: (task: Task) => void
@@ -19,9 +21,9 @@ const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 type Repeat = 'never' | 'daily' | 'some'
 
-export function TaskSheet({ today, habits, task, due: firstDue, onClose, onDelete }: Props) {
+export function TaskSheet({ today, habits, task, subject: written = '', due: firstDue, onClose, onDelete }: Props) {
   const tomorrow = addDays(today, 1)
-  const [subject, setSubject] = useState(task?.subject ?? '')
+  const [subject, setSubject] = useState(task?.subject ?? written)
   const [due, setDue] = useState(task?.due ?? firstDue ?? today)
   const [picking, setPicking] = useState(due !== today && due !== tomorrow)
   const [days, setDays] = useState(task?.repeat_days ?? '')

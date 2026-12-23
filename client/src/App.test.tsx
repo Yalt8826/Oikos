@@ -15,6 +15,7 @@ const LIVED_IN: Street = {
   next_position: 2,
   sessions: [],
   notes: [],
+  notebook: [],
   quotes: [],
   changes: [],
 }
@@ -48,8 +49,11 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
       sessions: { do: 'start-session', session: made },
       'task-notes': { do: 'add-note', note: made },
       quotes: { do: 'add-quote', quote: made },
+      notes: { do: 'add-page', page: made },
     }
     street = apply(street, ops[kind ?? ''] as Op)
+  } else if (kind === 'notes' && method === 'PATCH') {
+    street = apply(street, { do: 'edit-page', id, text: (JSON.parse(String(body)) as { text: string }).text })
   } else if (path.startsWith('/sessions/') && method === 'PATCH') {
     street = apply(street, { do: 'edit-session', id, change: JSON.parse(String(body)) as SessionChange })
   }
@@ -101,18 +105,65 @@ test('at 01:30 it is still the evening before', async () => {
   await waitFor(() => expect(wrote).toMatchObject([{ path: `/tasks/task-eggs/done/${WEDNESDAY}` }]))
 })
 
-test('a new task is on the list at once, and the sheet is empty the next time', async () => {
+const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
+
+test('captured as a task: it goes on to its day, then is on the list at once', async () => {
   await start()
-  fireEvent.click(await button(/^Add task\. Hold/))
-  const sheet = screen.getByRole('dialog', { name: 'Task' })
-  const save = within(sheet).getByRole<HTMLButtonElement>('button', { name: 'Add task' })
-  expect(save.disabled).toBe(true)
-  fireEvent.change(within(sheet).getByLabelText('What needs doing?'), { target: { value: '  Call the bank ' } })
-  fireEvent.click(save)
+  fireEvent.click(await button(/^Capture\. Hold/))
+  const capture = within(screen.getByRole('dialog', { name: 'Capture' }))
+  expect(capture.getByRole<HTMLButtonElement>('button', { name: 'Task' }).disabled).toBe(true)
+  type(capture.getByLabelText('What is it?'), '  Call the bank ')
+  fireEvent.click(capture.getByRole('button', { name: 'Task' }))
+  const sheet = within(screen.getByRole('dialog', { name: 'Task' }))
+  expect(sheet.getByLabelText<HTMLInputElement>('What needs doing?').value).toBe('Call the bank')
+  fireEvent.click(sheet.getByRole('button', { name: 'Add task' }))
   expect(await button('Mark Call the bank done')).toBeTruthy()
   await waitFor(() => expect(wrote[0]?.body).toMatchObject({ subject: 'Call the bank', due: WEDNESDAY, repeat_days: null }))
-  fireEvent.click(await button(/^Add task\. Hold/))
-  expect(within(sheet).getByLabelText<HTMLInputElement>('What needs doing?').value).toBe('')
+  fireEvent.click(await button(/^Capture\. Hold/))
+  expect(capture.getByLabelText<HTMLTextAreaElement>('What is it?').value).toBe('')
+})
+
+test('captured as a note: kept from any screen, and one tap from being read', async () => {
+  await start()
+  fireEvent.keyDown(await button(/^Capture\. Hold/), { key: 'Enter', shiftKey: true })
+  fireEvent.click(await button('Capture anything'))
+  const capture = within(screen.getByRole('dialog', { name: 'Capture' }))
+  type(capture.getByLabelText('What is it?'), `Ask about the room\n${'x'.repeat(200)}`)
+  expect(capture.getByRole<HTMLButtonElement>('button', { name: 'Task' }).disabled).toBe(true) // too long for one
+  fireEvent.click(capture.getByRole('button', { name: 'Note' }))
+  expect(await screen.findByText('Kept in Notes.')).toBeTruthy()
+  fireEvent.click(await button('Open'))
+  expect(location.pathname).toBe('/notes')
+  expect(await button(/^Ask about the room[^]*Today, 18:10$/)).toBeTruthy()
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'POST', path: '/notes' }]))
+})
+
+test('a note is opened, changed, and deleted with a way back', async () => {
+  street = {
+    ...LIVED_IN,
+    notebook: [
+      { id: 'page-rent', text: 'Rent on the 5th', written_at: '2026-12-22T06:00:00Z', actor: 'human' },
+      { id: 'page-room', text: 'Ask about the room', written_at: '2026-12-23T06:00:00Z', actor: 'agent:noesis' },
+    ],
+  }
+  history.replaceState(null, '', '/notes')
+  await start()
+  const rows = (await screen.findAllByRole('listitem')).map((row) => row.textContent)
+  expect(rows.slice(0, 2)).toEqual([
+    'Ask about the roomToday, 11:30. Added by Noesis',
+    'Rent on the 5thYesterday, 11:30',
+  ])
+  fireEvent.click(await button(/^Rent on the 5th/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
+  type(sheet.getByLabelText('Note'), 'Rent on the 1st')
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'PATCH', path: '/notes/page-rent', body: { text: 'Rent on the 1st' } }]))
+  fireEvent.click(await button(/^Ask about the room/))
+  fireEvent.click(sheet.getByRole('button', { name: 'Delete' }))
+  expect(screen.queryByRole('button', { name: /^Ask about the room/ })).toBeNull()
+  fireEvent.click(await button('Undo'))
+  expect(await button(/^Ask about the room/)).toBeTruthy()
+  expect(wrote).toHaveLength(1)
 })
 
 test('some days: the chosen weekdays are sent', async () => {

@@ -20,7 +20,7 @@ class NotAllowed(Exception):
 
 def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
     """What the app keeps a copy of: tasks that still matter with every session and note, every
-    habit with all its days, and the quotes."""
+    habit with all its days, the notebook, and the quotes."""
     since = (today - RECENT).isoformat()
     tasks = rows(
         db,
@@ -64,6 +64,11 @@ def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
         "done": done,
         "sessions": [row for row in sessions if row["task_id"] in listed],
         "notes": [row for row in notes if row["task_id"] in listed],
+        "notebook": rows(
+            db,
+            """select id, text, written_at, actor from note
+               where deleted_at is null order by written_at, id""",
+        ),
         "quotes": rows(
             db,
             """select id, text, author, day from quote

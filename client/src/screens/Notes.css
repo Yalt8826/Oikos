@@ -1,0 +1,42 @@
+.notes-page > :is(.dashed, .card) {
+  width: calc(100% - 2 * var(--gutter));
+  margin: 16px var(--gutter) 0;
+}
+.notes-page > .card + .dashed {
+  margin-top: 12px;
+}
+/* A long one shows its beginning; a tap opens all of it. */
+.notes-page .text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+}
+
+.newest-note {
+  display: block;
+  width: 100%;
+  min-height: 62px;
+  padding: 11px 13px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+}
+.newest-note .text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.newest-note .meta {
+  display: block;
+  margin-top: 3px;
+  font: 400 13px/1.4 var(--figures);
+  color: var(--text-quiet);
+}

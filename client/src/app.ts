@@ -54,12 +54,13 @@ export function useToday(): Day {
   return today
 }
 
-export const PLACES = ['today', 'tasks', 'habits', 'settings'] as const
+export const PLACES = ['today', 'tasks', 'habits', 'notes', 'settings'] as const
 export type Place = (typeof PLACES)[number]
 export const NAMES: Record<Place, string> = {
   today: 'Today',
   tasks: 'Tasks',
   habits: 'Habits',
+  notes: 'Notes',
   settings: 'Settings',
 }
 /** The two lists of a task, and the page of the session that runs now. */

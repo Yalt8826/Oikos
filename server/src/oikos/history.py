@@ -169,6 +169,11 @@ def _quote(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
     return f"{_verb(op, before, after)} the quote {_quoted((after or before)['text'])}"
 
 
+def _page(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    verb = _verb(op, before, after).replace("Added", "Wrote")
+    return f"{verb} the note {_quoted((after or before)['text'])}"
+
+
 _WORDS: dict[str, Any] = {
     "task": _task,
     "task_done": _tick,
@@ -177,6 +182,7 @@ _WORDS: dict[str, Any] = {
     "session": _session,
     "task_note": _note,
     "quote": _quote,
+    "note": _page,
 }
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")

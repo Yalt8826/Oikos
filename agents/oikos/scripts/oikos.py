@@ -17,7 +17,8 @@ KINDS = {  # what /api/state calls them, their name in words, and where they are
     "tasks": ("task", "/tasks"),
     "habits": ("habit", "/habits"),
     "sessions": ("session", "/sessions"),
-    "notes": ("note", "/task-notes"),
+    "notes": ("note on a task", "/task-notes"),
+    "notebook": ("note", "/notes"),
     "quotes": ("quote", "/quotes"),
 }
 TRIES = 3
@@ -224,10 +225,12 @@ def show_day(given: argparse.Namespace) -> None:
         print(f"\nSessions, {_spell(sum(s['minutes'] for s in found['sessions']))}")
         for row in found["sessions"]:
             print(_session_line(data, row, row["subject"], _spell(row["minutes"])))
-    if found["notes"]:
+    if found["notes"] or found["notebook"]:
         print("\nNotes")
         for note in found["notes"]:
             print(_line("-", note["subject"], note["text"], _by(note), data.short(note["id"])))
+        for page in found["notebook"]:
+            print(_line("-", page["text"], _by(page), data.short(page["id"])))
 
 
 def show_tasks(_: argparse.Namespace) -> None:
@@ -276,6 +279,16 @@ def show_task(given: argparse.Namespace) -> None:
     for note in reversed([n for n in data.state["notes"] if n["task_id"] == task["id"]]):
         day = f"{datetime.fromisoformat(note['written_at']).astimezone():%Y-%m-%d}"
         print(_line("-", day, note["text"], _by(note), data.short(note["id"])))
+
+
+def show_notebook(given: argparse.Namespace) -> None:
+    data = Data()
+    word = (given.find or "").casefold()
+    pages = [page for page in data.state["notebook"] if word in page["text"].casefold()]
+    for page in pages[::-1][: given.most]:
+        at = f"{datetime.fromisoformat(page['written_at']).astimezone():%Y-%m-%d %H:%M}"
+        print(_line("-", at, page["text"], _by(page), data.short(page["id"])))
+    print(f"{min(given.most, len(pages))} of {len(pages)} shown, the last first")
 
 
 def show_quotes(_: argparse.Namespace) -> None:
@@ -408,10 +421,15 @@ def note(given: argparse.Namespace) -> None:
     change("POST", "/task-notes", {"id": str(uuid.uuid4()), **body})
 
 
+def write(given: argparse.Namespace) -> None:
+    body = {"text": words(given.text), "written_at": _utc(datetime.now(UTC))}
+    change("POST", "/notes", {"id": str(uuid.uuid4()), **body})
+
+
 def edit_note(given: argparse.Namespace) -> None:
-    """Replaces the text, of a note or of the note a session has."""
-    row = (data := Data()).find(given.note, "notes", "sessions")
-    name = "text" if data.kind[row["id"]] == "notes" else "note"
+    """Replaces the text, of any note or of the note a session has."""
+    row = (data := Data()).find(given.note, "notes", "notebook", "sessions")
+    name = "note" if data.kind[row["id"]] == "sessions" else "text"
     change("PATCH", f"{KINDS[data.kind[row['id']]][1]}/{row['id']}", {name: words(given.text)})
 
 
@@ -486,6 +504,10 @@ def _parser() -> argparse.ArgumentParser:
     logging.add_argument("--note")
 
     command("note", note, "write a note on a task", "task").add_argument("text", nargs="+")
+    listing = command("notebook", show_notebook, "the notes that belong to no task")
+    listing.add_argument("--find", metavar="WORD")
+    listing.add_argument("--most", type=int, default=20)
+    command("write", write, "write a note in the notebook").add_argument("text", nargs="+")
     command("edit-note", edit_note, "replace a note's text", "note").add_argument("text", nargs="+")
     command("quotes", show_quotes, "the quotes Today picks from")
     quoting = command("add-quote", add_quote, "add a quote")

@@ -33,6 +33,8 @@ export type Session = {
 }
 /** Written on a task outside a session. */
 export type Note = { id: string; task_id: string; text: string; written_at: string; actor: string }
+/** In the notebook: it belongs to no task. */
+export type Page = { id: string; text: string; written_at: string; actor: string }
 export type Quote = {
   id: string
   text: string
@@ -60,7 +62,10 @@ export type Street = {
   /** Where the next habit is built; places are never reused. */
   next_position: number
   sessions: readonly Session[]
+  /** Those written on tasks. */
   notes: readonly Note[]
+  /** Those that belong to no task, the oldest first. */
+  notebook: readonly Page[]
   quotes: readonly Quote[]
   /** What agents did, the newest first. */
   changes: readonly Change[]
@@ -86,6 +91,9 @@ export type Op =
   | { do: 'add-note'; note: Omit<Note, 'actor'> }
   | { do: 'edit-note'; id: string; text: string }
   | { do: 'delete-note'; id: string }
+  | { do: 'add-page'; page: Omit<Page, 'actor'> }
+  | { do: 'edit-page'; id: string; text: string }
+  | { do: 'delete-page'; id: string }
   | { do: 'add-quote'; quote: Quote }
   | { do: 'edit-quote'; id: string; change: Partial<Pick<Quote, 'text' | 'author'>> }
   | { do: 'delete-quote'; id: string }
@@ -97,6 +105,7 @@ export const EMPTY: Street = {
   next_position: 0,
   sessions: [],
   notes: [],
+  notebook: [],
   quotes: [],
   changes: [],
 }
@@ -131,6 +140,12 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'PATCH', path: `/task-notes/${op.id}`, body: { text: op.text } }
     case 'delete-note':
       return { method: 'DELETE', path: `/task-notes/${op.id}` }
+    case 'add-page':
+      return { method: 'POST', path: '/notes', body: op.page }
+    case 'edit-page':
+      return { method: 'PATCH', path: `/notes/${op.id}`, body: { text: op.text } }
+    case 'delete-page':
+      return { method: 'DELETE', path: `/notes/${op.id}` }
     case 'add-quote':
       return { method: 'POST', path: '/quotes', body: op.quote }
     case 'edit-quote':
@@ -199,6 +214,13 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, notes: changed(street.notes, op.id, { text: op.text }) }
     case 'delete-note':
       return { ...street, notes: without(street.notes, op.id) }
+    case 'add-page':
+      if (street.notebook.some(({ id }) => id === op.page.id)) return street
+      return { ...street, notebook: [...street.notebook, { ...op.page, actor: 'human' }] }
+    case 'edit-page':
+      return { ...street, notebook: changed(street.notebook, op.id, { text: op.text }) }
+    case 'delete-page':
+      return { ...street, notebook: without(street.notebook, op.id) }
     case 'add-quote':
       if (street.quotes.some(({ id }) => id === op.quote.id)) return street
       return { ...street, quotes: [...street.quotes, op.quote] }

@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { Writing } from '../parts/Form'
+import { Icon, type IconName } from '../parts/Icon'
+import type { Owner } from '../parts/GreekKey'
+import './CaptureSheet.css'
+
+type Props = {
+  onNote: (text: string) => void
+  /** A task still needs its day, so it goes on to its own sheet. */
+  onTask: (text: string) => void
+  onClose: () => void
+}
+
+/** Write first, decide what it is afterwards. */
+export function CaptureSheet({ onNote, onTask, onClose }: Props) {
+  const [text, setText] = useState('')
+  const said = text.trim()
+  const kinds: { of: Owner; icon: IconName; label: string; longest: number; onChoose: (text: string) => void }[] = [
+    { of: 'tasks', icon: 'tasks', label: 'Task', longest: 200, onChoose: onTask },
+    { of: 'notes', icon: 'notes', label: 'Note', longest: 10_000, onChoose: onNote },
+  ]
+  return (
+    <div>
+      <h2>Capture</h2>
+      <Writing
+        label="What is it?"
+        hideLabel
+        placeholder="Write first, choose below what it is"
+        value={text}
+        onChange={setText}
+        maxLength={10_000}
+        data-autofocus
+      />
+      <div className="keep-as" role="group" aria-label="Keep it as">
+        {kinds.map(({ of, icon, label, longest, onChoose }) => (
+          <button
+            key={label}
+            type="button"
+            className={`of-${of}`}
+            disabled={!said || said.length > longest}
+            onClick={() => onChoose(said)}
+          >
+            <Icon name={icon} size={22} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="bottom">
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  )
+}

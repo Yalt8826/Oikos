@@ -30,17 +30,23 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
            where task_note.deleted_at is null and task.deleted_at is null
            order by written_at, task_note.id""",
     )
+    pages = rows(
+        db,
+        """select id, text, written_at, actor from note
+           where deleted_at is null order by written_at, id""",
+    )
+
+    def of_day(written: Row) -> bool:
+        return day_of(datetime.fromisoformat(written["written_at"]), zone) == day
+
     return {
         "day": iso,
         "today": today.isoformat(),
         "tasks": _tasks(db, day, today),
         "habits": _habits(db, day),
         "sessions": sessions,
-        "notes": [
-            note
-            for note in notes
-            if day_of(datetime.fromisoformat(note["written_at"]), zone) == day
-        ],
+        "notes": [note for note in notes if of_day(note)],
+        "notebook": [page for page in pages if of_day(page)],
     }
 
 

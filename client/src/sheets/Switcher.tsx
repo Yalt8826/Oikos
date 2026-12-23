@@ -7,15 +7,19 @@ type Props = {
   here: Place | undefined
   lines: Record<Place, string>
   onGo: (place: Place) => void
+  onCapture: () => void
   onClose: () => void
 }
 
-export function Switcher({ here, lines, onGo, onClose }: Props) {
+export function Switcher({ here, lines, onGo, onCapture, onClose }: Props) {
   return (
     <nav aria-label="Places">
+      <button type="button" className="capture" onClick={onCapture}>
+        Capture anything
+      </button>
       <ul className="places">
         {PLACES.map((place) => (
-          <li key={place} className={place === 'tasks' || place === 'habits' ? `of-${place}` : 'of-home'}>
+          <li key={place} className={place === 'today' || place === 'settings' ? 'of-home' : `of-${place}`}>
             <button type="button" onClick={() => onGo(place)} aria-current={place === here ? 'page' : undefined}>
               <Icon name={place} size={26} />
               <span>
