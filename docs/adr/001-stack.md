@@ -1,6 +1,6 @@
-# ADR-001 — Stack: FastAPI + SQLite + React PWA + Bubblewrap TWA
+# ADR-001 — Stack: FastAPI + SQLite + React
 
-**Status:** Accepted · **Date:** 2026-12-23
+**Status:** Accepted; the phone part is replaced by ADR-003 · **Date:** 2026-12-23
 
 ## Context
 OIKOS v1 needs: single-user personal server on olympus, phone-first client as a TWA at
@@ -15,7 +15,7 @@ long-lived servers run on **olympus**. The live copy does not run from the mount
   (`UV_PROJECT_ENVIRONMENT=$HOME/.venvs/oikos`) — medintel lesson.
 - **Client:** React 19 + TypeScript + Vite, pnpm. No Node in prod (static `dist/` served by
   the API). Service worker owns the offline queue (capture, ticks, session start/stop).
-- **Phone:** Bubblewrap TWA (new signing keystore, ADR-002 and PLAN §Decided), `web+oikos` scheme,
+- **Phone (replaced by ADR-003):** Bubblewrap TWA (new signing keystore, ADR-002 and PLAN §Decided), `web+oikos` scheme,
   package `com.yalt8826.oikos`, first-party login session cookie.
 - **PC:** the same PWA, installable from Chrome/Edge (standalone window, taskbar icon);
   wide layouts from 1024px, a centered phone column below that (04 §Desktop). No Electron/Tauri.

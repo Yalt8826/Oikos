@@ -24,3 +24,16 @@ test('tokens.css has the colours the design doc gives', () => {
     tokens.forEach((token, i) => expect(css).toContain(`--${token}: ${hexes[i]};`))
   }
 })
+
+test('tokens.css has the building kit the design doc gives', () => {
+  const css = readFileSync(join(src, 'tokens.css'), 'utf8')
+  const kit = readFileSync(design, 'utf8').split('## Building kit')[1]?.split('\n## ')[0] ?? ''
+  const rows = [...kit.matchAll(/^\| (\d) \|.*$/gm)]
+  expect(rows).toHaveLength(4)
+  for (const [row, number] of rows) {
+    const hexes = [...row.matchAll(/#[0-9A-F]{6}/g)].map((m) => m[0].toLowerCase())
+    const parts = ['wall', 'shade', 'cornice', 'unlit', 'quiet']
+    expect(hexes).toHaveLength(parts.length)
+    parts.forEach((part, i) => expect(css).toContain(`--${part}-${number}: ${hexes[i]};`))
+  }
+})

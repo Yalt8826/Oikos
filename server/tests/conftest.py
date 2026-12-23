@@ -13,11 +13,9 @@ def client_dir(tmp_path: Path) -> Path:
     (tmp_path / "secret.txt").write_text("private")
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
-    (dist / ".well-known").mkdir()
     (dist / "index.html").write_text("<title>OIKOS</title>")
     (dist / "assets" / "app-1a2b.js").write_text("let x")
     (dist / "manifest.webmanifest").write_text("{}")
-    (dist / ".well-known" / "assetlinks.json").write_text("[]")
     return dist
 
 

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Builds the signed Android app from the working folder: build/oikos.apk
+#
+#   deploy/app              build it
+#   deploy/app --install    build it and install it on the phone connected by USB
+#
+# Needs a JDK 21 in ~/.jdks, the Android SDK in ~/Android/Sdk, and the signing key in
+# ~/.config/oikos/signing (docs/HOSTING.md).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
+if [ -z "${OIKOS_JAVA_HOME:-}" ]; then
+    OIKOS_JAVA_HOME=$(find "$HOME/.jdks" -maxdepth 1 -name 'jdk-21*' | sort -V | tail -1)
+fi
+export JAVA_HOME=$OIKOS_JAVA_HOME
+[ -x "$JAVA_HOME/bin/java" ] || { echo "No JDK 21 in ~/.jdks. Set OIKOS_JAVA_HOME." >&2; exit 1; }
+signing=${OIKOS_SIGNING_DIR:-$HOME/.config/oikos/signing}
+[ -f "$signing/oikos.jks" ] || { echo "No signing key in $signing." >&2; exit 1; }
+
+version=$(git describe --tags --always --dirty)
+code=$(git rev-list --count HEAD) # only ever grows, which Android requires of an update
+
+(cd client && pnpm install --frozen-lockfile --silent && pnpm build && pnpm exec cap sync android) >/dev/null
+(cd client/android && ./gradlew assembleRelease --quiet --console=plain \
+    -PoikosVersion="$version" -PoikosVersionCode="$code")
+
+mkdir -p build
+cp client/android/app/build/outputs/apk/release/app-release.apk build/oikos.apk
+echo "Built build/oikos.apk, version $version ($code)."
+
+if [ "${1:-}" = --install ]; then
+    "$ANDROID_HOME/platform-tools/adb" install -r build/oikos.apk
+fi

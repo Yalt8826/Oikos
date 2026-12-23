@@ -19,7 +19,39 @@
   --on-awning: #fff3e2;
   --frame: #6f948c;
 
+  --today: #ffffff;
+  --scrim: rgb(4 14 14 / 74%);
+
+  --wall-1: #54261f;
+  --shade-1: #3e1a17;
+  --cornice-1: #6b3329;
+  --unlit-1: #33130f;
+  --quiet-1: #e8c9bc;
+
+  --wall-2: #0c2b2b;
+  --shade-2: #0a2222;
+  --cornice-2: #1a4a47;
+  --unlit-2: #174440;
+  --quiet-2: #b4ccc3;
+
+  --wall-3: #43233f;
+  --shade-3: #321830;
+  --cornice-3: #5b3355;
+  --unlit-3: #2a1228;
+  --quiet-3: #e0c6db;
+
+  --wall-4: #4b3817;
+  --shade-4: #372911;
+  --cornice-4: #644c22;
+  --unlit-4: #2a1f0b;
+  --quiet-4: #e6d5ac;
+
   --title: 'Sofia Sans Condensed Variable', sans-serif;
   --body: 'Sofia Sans Variable', sans-serif;
   --gutter: 20px;
+
+  /* docs/design/02-MOTION.md */
+  --lights-on: 140ms ease-out;
+  --settle: 160ms ease-out;
+  --awning-moves: 200ms ease-out;
 }

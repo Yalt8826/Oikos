@@ -1,0 +1,63 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { Kiosk } from './Kiosk'
+
+const onTap = vi.fn()
+const onHold = vi.fn()
+const underneath = vi.fn()
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  render(
+    <>
+      <button onClick={underneath}>Notes</button>
+      <Kiosk label="Tick Gym" onTap={onTap} onHold={onHold} />
+    </>,
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.runAllTimers() // let the dropped-tap listener go before the next test
+  vi.useRealTimers()
+  vi.clearAllMocks()
+})
+const kiosk = () => screen.getByRole('button', { name: /Tick Gym/ })
+const row = () => screen.getByRole('button', { name: 'Notes' })
+
+test('a tap does the action and does not open the switcher', () => {
+  fireEvent.pointerDown(kiosk(), { button: 0 })
+  vi.advanceTimersByTime(200)
+  fireEvent.pointerUp(kiosk())
+  vi.advanceTimersByTime(1000)
+  expect(onTap).toHaveBeenCalledTimes(1)
+  expect(onHold).not.toHaveBeenCalled()
+})
+
+test('holding opens the switcher, and letting go does nothing more', () => {
+  fireEvent.pointerDown(kiosk(), { button: 0 })
+  vi.advanceTimersByTime(350)
+  expect(onHold).toHaveBeenCalledTimes(1)
+  fireEvent.pointerUp(kiosk())
+  fireEvent.click(row()) // the browser taps what the sheet put under the finger
+  expect(onTap).not.toHaveBeenCalled()
+  expect(underneath).not.toHaveBeenCalled()
+})
+
+test('the next real tap works', () => {
+  fireEvent.pointerDown(kiosk(), { button: 0 })
+  vi.advanceTimersByTime(900)
+  fireEvent.pointerUp(kiosk()) // a long hold makes no tap of its own
+  vi.advanceTimersByTime(100)
+  fireEvent.click(row())
+  expect(underneath).toHaveBeenCalledTimes(1)
+})
+
+test('sliding off the Kiosk before it fills cancels', () => {
+  fireEvent.pointerDown(kiosk(), { button: 0 })
+  vi.advanceTimersByTime(200)
+  fireEvent.pointerLeave(kiosk())
+  fireEvent.pointerUp(kiosk())
+  vi.advanceTimersByTime(1000)
+  expect(onHold).not.toHaveBeenCalled()
+  expect(onTap).not.toHaveBeenCalled()
+})

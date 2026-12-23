@@ -1,0 +1,97 @@
+.habits {
+  position: relative;
+  overflow: clip;
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+  background: linear-gradient(var(--sky-top), var(--sky-low) 420px, var(--ground) 420px);
+  animation: arrive var(--settle);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.habits header {
+  position: relative;
+  padding: calc(24px + env(safe-area-inset-top)) var(--gutter) 22px;
+}
+.habits h1 {
+  font: 800 44px/1 var(--title);
+  letter-spacing: -0.01em;
+}
+.habits header p {
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-quiet);
+}
+.habits .skyline {
+  position: absolute;
+  top: calc(86px + env(safe-area-inset-top));
+  width: 100%;
+  height: 220px;
+}
+.habits .skyline path {
+  fill: var(--far);
+}
+.habits .plot {
+  position: relative;
+  margin-bottom: 14px;
+  border-bottom: 5px solid var(--street);
+}
+/* Buildings run off alternate edges of the screen, as on a street. */
+.habits .plot:nth-of-type(odd) > .building {
+  --inset-left: 30px;
+  margin: 0 16px 0 -10px;
+}
+.habits .plot:nth-of-type(even) > .building {
+  --inset-right: 24px;
+  margin: 0 -10px 0 16px;
+}
+
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.places li + li {
+  border-top: 1px solid var(--street);
+}
+.places button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 800 31px/1 var(--title);
+}
+.places button[aria-current] {
+  color: var(--light);
+}
+.places small {
+  font: 500 15px var(--body);
+  color: var(--text-quiet);
+}
+.sheet .close {
+  display: block;
+  height: 48px;
+  margin: 10px 0 0 auto;
+  padding: 0 22px;
+  border: 0;
+  background: var(--sky-low);
+  color: var(--text);
+  font: 600 16px var(--body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

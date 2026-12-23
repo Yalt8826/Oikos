@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- docs/design/01-FOUNDATIONS.md -->
+<resources>
+    <color name="ground">#091A1B</color>
+    <color name="sky_low">#1F504C</color>
+</resources>

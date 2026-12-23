@@ -1,0 +1,55 @@
+.kiosk {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 1;
+  width: 168px;
+  height: calc(90px + env(safe-area-inset-bottom));
+  margin-left: -84px;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border: 0;
+  border-bottom: 8px solid var(--street);
+  background: none;
+  color: var(--ink);
+  touch-action: none;
+  user-select: none;
+}
+.kiosk .awning {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  width: 152px;
+}
+.kiosk .counter {
+  position: absolute;
+  inset: 14px 16px 0;
+  overflow: hidden;
+  border: solid var(--ground);
+  border-width: 0 6px;
+  background: var(--light);
+}
+.kiosk .fill {
+  position: absolute;
+  inset: 0;
+  background: var(--awning);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 80ms ease-out;
+  will-change: transform;
+}
+.kiosk[data-holding='true'] .fill {
+  transform: none;
+  /* A tap is over before the colour shows, so a tap never flashes red. */
+  transition: transform 270ms linear 80ms;
+}
+.kiosk .label {
+  position: absolute;
+  inset: 20px 0 env(safe-area-inset-bottom);
+  display: grid;
+  place-items: center;
+  font: 800 22px/1 var(--title);
+}
+.kiosk[data-holding='true'] .label {
+  color: var(--on-awning);
+  transition: color 0s 200ms;
+}

@@ -45,7 +45,7 @@ without a service unit dies quietly (6–18 Nov), and a database on NFS is a ris
     version. If the answer is wrong it switches back by itself.
 14. **A systemd user unit** restarts the server after a crash or a reboot.
 15. **Backups:** nightly on olympus and before every deploy, copied to athena when it is on.
-16. **Public address without Authelia.** The installed app cannot get past a second login page, so
+16. **Public address without Authelia.** The phone app cannot get past a second login page, so
     OIKOS uses its own login, with a limit on wrong attempts. The server listens on loopback only.
 
 ## Limits to know about

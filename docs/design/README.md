@@ -3,7 +3,8 @@
 Chosen 2026-12-23 by Yashas, over Red-figure and Rooms, after Almanac was rejected in dark.
 
 ## Hard constraints (Phase 0 — nothing below overrides these)
-1. PWA inside an Android TWA — no browser chrome, system back gesture, status-bar theming, webview camera input
+1. A real Android app with the screens inside it (ADR-003) — system back gesture, drawn behind the status and
+   navigation bars. The same screens open in a PC browser
 2. Exactly 6 screens in v1 (Login, Today, Task detail, Notes, Food, Habits); everything else is a
    sheet over one of them (capture, log a meal, new/edit task, log a session, new habit, switcher)
 3. Offline is a first-class state — queued/pending visually distinct everywhere
@@ -34,7 +35,8 @@ New habits come from a building kit, never from new artwork.
 | `03-COMPONENTS.md` | state matrices incl. domain states (queued, pending, carried) |
 | `04-SCREENS.md` | all 6 screens, each with Worst moment + Not on this screen; sheets; desktop; questions |
 | `../PLAN.md` | what the app does, the data model, the build order |
-| `../adr/001-stack.md` | stack decision (FastAPI + SQLite + React PWA + TWA) |
+| `../adr/001-stack.md` | stack decision (FastAPI + SQLite + React) |
+| `../adr/003-phone-app.md` | why the phone app is built with Capacitor, and the smoothness test |
 | `../adr/002-agents-and-hosting.md` | how agents reach the data, undo, deploys, backups |
 | `../HOSTING.md` | what is installed on olympus, and how to undo it |
 

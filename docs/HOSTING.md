@@ -49,6 +49,11 @@ curl -s http://127.0.0.1:8000/api/health     # names the running version
 - Cloudflare adds its analytics script to pages. The app's security policy blocks it, which shows as
   one harmless error in the browser console.
 
+## The phone app
+`deploy/app --install` builds, signs and installs it. The key and its password are in
+`~/.config/oikos/signing/` on athena, with a copy in the vault under `Projects/OIKOS`. An app signed
+with another key cannot replace the installed one.
+
 ## Take it all away
 Remove the two blocks above and restart both services; delete the DNS record in Cloudflare;
 `systemctl --user disable --now oikos`; delete the unit file; then `~/oikos`, which holds the

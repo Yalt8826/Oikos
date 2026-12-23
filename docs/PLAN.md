@@ -3,7 +3,7 @@
 **Status:** approved 2026-12-23. Building, phase by phase (§Build order).
 
 οἶκος — the household of one. A small, personal life-OS: today's plan, instant
-capture, food log, habits. Runs on olympus, lives in your pocket as a TWA.
+capture, food log, habits. Runs on olympus, lives in your pocket as an Android app.
 Successor of Eudaimonia (archived 2026-12-23 → `~/archive/OIKOS-RESET-RECORD-2026-12-23.md`).
 
 **Thesis:** v1 died of ambition (~5 phases built, usage stopped Nov 20). OIKOS
@@ -46,7 +46,7 @@ in ~2–3 weekends.
   On Today, tapping it lets you file the text as a note, a meal or a task instead.
 
 ### 3. Food log (Hygeia estimates)
-- Capture a meal as **text**, with an optional **photo** (camera works in TWA). A photo always
+- Capture a meal as **text**, with an optional **photo** (from the camera). A photo always
   carries a few words until the photo test passes (Phase 4): in v1 Hygeia could not read images, so
   photo-only meals were never estimated.
 - Entry lands **pending**; **Hygeia** fills kcal/protein/carbs/fat via the API
@@ -67,8 +67,8 @@ in ~2–3 weekends.
 - Reminders: **none in v1**. An agent-side nudge is the first candidate after it.
 
 ### Infrastructure (v1 IN)
-- First-party login (the app asks you; single user; session cookie the TWA keeps).
-- Offline queue (SW) for captures + ticks + session start/stop. Each queued item has its own id, so
+- First-party login (the app asks you once; single user).
+- The app keeps its own copy of the data, so it opens without a connection. Offline queue for captures + ticks + session start/stop. Each queued item has its own id, so
   a retry never saves twice. An item the server refuses is shown as "didn't save" with a Retry;
   it is never dropped silently.
 - **The day ends at 04:00**, local time. A tick at 01:30 belongs to the evening before. The phone
@@ -79,9 +79,9 @@ in ~2–3 weekends.
 - **Agent access** (ADR-002): one key per agent, full read and change on tasks, sessions, notes,
   food and habits; no access to logins or keys. One shared `oikos` skill with a small command.
 - **Change history:** every write saves the previous version for 90 days, so it can be undone.
-- Phone transport: **TWA + Cloudflare tunnel at `oikos.yalt8826.com`**, new
-  signing keystore, scheme `web+oikos`, package `com.yalt8826.oikos`.
-- PC: same PWA, installable from the browser — one codebase, both platforms. Same screens, laid out
+- Phone: **a real Android app** (ADR-003), package `com.yalt8826.oikos`, with the screens inside it.
+  It reaches the server at `oikos.yalt8826.com` through the Cloudflare tunnel, for data only.
+- PC: the same screens in the browser, from the same address and the same code, laid out
   wide (design/04 §Desktop).
 
 ## OUT of v1 (explicit)
@@ -136,12 +136,12 @@ The agents' command covers the same ground: `oikos today`, `add-task`, `done`, `
 `meals --pending`, `estimate`, `tick`, `summary`, `undo`.
 
 ## Stack (ADR-001, accepted)
-**FastAPI + SQLite (WAL) + React PWA (Vite/TS), API serves the
-built SPA in prod; Bubblewrap TWA.**
+**FastAPI + SQLite (WAL) + React (Vite/TS). The server gives a PC browser the built
+screens; the phone has them inside a Capacitor app (ADR-003).**
 - Same shape as v1's working parts; zero new paradigms; olympus-proven.
 - Alternatives rejected for v1: React Native (the Nov `mobile/` attempt stalled —
-  iteration speed on PWA wins; RN stays possible post-v1 via the same API),
-  Postgres/BaaS (ops cost for a single user), server-side templating (offline queue needs JS anyway).
+  iteration speed on the web wins; RN stays possible post-v1 via the same API),
+  Postgres/BaaS (ops cost for a single user), server-side templating (the offline queue needs JS anyway).
 - Known NFS gotchas baked in: `core.fileMode=false`, `WATCHFILES_FORCE_POLLING=true`
   (uvicorn), `CHOKIDAR_USEPOLLING=true` (vite), `.venv` off-NFS via
   `UV_PROJECT_ENVIRONMENT` (medintel lesson).
@@ -169,8 +169,11 @@ the first phase**, and every phase ends with something you use that day.
 5. Deploy that checks health and goes back if it fails: `feat(deploy): deploy with rollback`
 6. `oikos.yalt8826.com` through the tunnel and Caddy, no Authelia: `feat(deploy): public address`
 7. Signing key and Android app: `feat(android): signed app shell`
+8. The screens inside the app instead of in Chrome, tested for smoothness on the phone (ADR-003):
+   `feat(android): app with the screens inside`
 
 **Done when** the installed app opens a test page on mobile data, with no browser bar.
+**Done 2026-12-23**, tagged before step 8.
 
 ### Phase 1 — First usable version (`v0.1`)
 1. Database, migrations, saved previous versions: `feat(server): database and change history`
@@ -179,8 +182,10 @@ the first phase**, and every phase ends with something you use that day.
 4. Buildings, windows, Kiosk, sheets: `feat(client): lit windows parts`
 5. Login, Today with tomorrow, Habits, first day, add and edit sheets (tapping a task opens its
    edit sheet until Phase 3): `feat(client): login, today, habits`
-6. Offline ticks and new tasks, "didn't save" and Retry: `feat(client): offline queue`
-7. Nightly backup, copied to athena: `feat(deploy): nightly backup`
+6. The app's own copy of the data; offline ticks and new tasks; "didn't save" and Retry:
+   `feat(client): offline queue`
+7. The app says when a new version is ready and downloads it: `feat(android): app updates`
+8. Nightly backup, copied to athena: `feat(deploy): nightly backup`
 
 **Done when** a tick made in airplane mode survives closing the app and saves once, a 01:30 tick
 counts for the evening before, a killed server restarts itself, and a backup restores.
@@ -233,7 +238,7 @@ waits because it depends on Hygeia, the least reliable part of v1.
 - Design direction: **Lit windows**, dark-only (`design/README.md`).
 - Finishing a task lights its habit · the day ends at 04:00 · streaks count against the weekly
   target · tomorrow lives at the bottom of Today · tasks are edited and deleted on their own screen.
-- Stack as in ADR-001 · no reminders in v1 · Claude writes Hygeia's side of the estimates.
+- Stack as in ADR-001, with the phone app as in ADR-003 · no reminders in v1 · Claude writes Hygeia's side of the estimates.
 - Signing password: generated in Phase 0, one copy in the vault and one on athena, because the vault
   sync is down.
 - Which model each agent runs on is set by Yashas, outside this repo.

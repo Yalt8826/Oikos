@@ -26,12 +26,6 @@ def test_hashed_files_are_cached_and_others_are_checked(http: TestClient) -> Non
     assert http.get("/manifest.webmanifest").headers["cache-control"] == "no-cache"
 
 
-def test_android_link_file_is_served_as_json(http: TestClient) -> None:
-    response = http.get("/.well-known/assetlinks.json")
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "application/json"
-
-
 @pytest.mark.parametrize("path", ["/api/nothing", "/api/", "/assets/gone.js", "/openapi.json"])
 def test_missing_things_are_404_and_never_the_page(http: TestClient, path: str) -> None:
     response = http.get(path)

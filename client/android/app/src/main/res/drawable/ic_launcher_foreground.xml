@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- client/public/icons/icon.svg, shrunk into the middle that every launcher shows -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="128" android:translateY="116">
+        <path android:fillColor="#54261F" android:pathData="M96 760V196L256 92l160 104v564z" />
+        <path android:fillColor="#6B3329" android:pathData="M72 196 256 72l184 124v28H72z" />
+        <path android:fillColor="#33130F" android:pathData="M320 268h56v72h-56z" />
+        <path android:fillColor="#F7EBA6" android:pathData="M136 268h56v72h-56zM228 268h56v72h-56zM136 372h56v72h-56zM228 372h56v72h-56zM320 372h56v72h-56z" />
+    </group>
+</vector>

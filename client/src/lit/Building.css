@@ -1,0 +1,144 @@
+.building {
+  --wall: var(--wall-1);
+  --shade: var(--shade-1);
+  --cornice: var(--cornice-1);
+  --unlit: var(--unlit-1);
+  --quiet: var(--quiet-1);
+  --inset-left: 14px;
+  --inset-right: 14px;
+  position: relative;
+  /* Each building is its own drawing: a tick or a scroll never touches the others. */
+  contain: layout style;
+}
+.building.wall-2 {
+  --wall: var(--wall-2);
+  --shade: var(--shade-2);
+  --cornice: var(--cornice-2);
+  --unlit: var(--unlit-2);
+  --quiet: var(--quiet-2);
+}
+.building.wall-3 {
+  --wall: var(--wall-3);
+  --shade: var(--shade-3);
+  --cornice: var(--cornice-3);
+  --unlit: var(--unlit-3);
+  --quiet: var(--quiet-3);
+}
+.building.wall-4 {
+  --wall: var(--wall-4);
+  --shade: var(--shade-4);
+  --cornice: var(--cornice-4);
+  --unlit: var(--unlit-4);
+  --quiet: var(--quiet-4);
+}
+
+.building .roof {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.building .roof .wall {
+  fill: var(--wall);
+}
+.building .roof .shade {
+  fill: var(--shade);
+}
+.building .roof .cor {
+  fill: var(--cornice);
+}
+.building .roof .off {
+  fill: var(--unlit);
+}
+.building .roof .legs {
+  stroke: var(--shade);
+  stroke-width: 4;
+}
+
+.building .cornice {
+  height: 22px;
+  margin: 0 -6px;
+  padding: 0 calc(var(--inset-right) + 6px) 0 calc(var(--inset-left) + 6px);
+  background: var(--cornice);
+}
+.building .months {
+  position: relative;
+}
+.building .cornice span {
+  position: absolute;
+  font: 500 13px/22px var(--body);
+  color: var(--quiet);
+}
+
+.building .windows {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px var(--inset-right) 0 var(--inset-left);
+  background: var(--wall);
+}
+.building .unlit {
+  fill: var(--unlit);
+}
+.building .lit {
+  fill: var(--light);
+}
+.building .today-ring {
+  fill: none;
+  stroke: var(--today);
+  stroke-width: 1.6;
+}
+.building .today-light {
+  opacity: 0;
+  transition: opacity var(--lights-on);
+}
+.building[data-done='true'] .today-light {
+  opacity: 1;
+}
+
+.building .ground-floor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 62px;
+  padding: 0 var(--inset-right) 0 var(--inset-left);
+  border: 0;
+  background: var(--shade);
+  color: var(--light);
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+.building .words > span {
+  display: block;
+}
+.building .name {
+  font: 700 24px/1.05 var(--title);
+}
+.building .status {
+  font-size: 14px;
+  color: var(--quiet);
+}
+
+/* Both signs are always there, one over the other, so only their opacity changes. */
+.building .sign {
+  display: grid;
+  font: 800 20px/1 var(--title);
+}
+.building .sign > span {
+  grid-area: 1 / 1;
+  padding: 8px 12px;
+  border: 2px solid var(--light);
+  transition: opacity var(--lights-on);
+}
+.building .sign .done {
+  background: var(--light);
+  color: var(--ink);
+  opacity: 0;
+}
+.building[data-done='true'] .sign .done {
+  opacity: 1;
+}
+.building .ground-floor:active .sign {
+  opacity: 0.75;
+}
