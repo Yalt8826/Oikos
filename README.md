@@ -5,6 +5,7 @@ and is installed on the phone.
 
 - What it does and the build order: [docs/PLAN.md](docs/PLAN.md)
 - How it looks: [docs/design/README.md](docs/design/README.md)
+- What is installed on olympus: [docs/HOSTING.md](docs/HOSTING.md)
 - Decisions: [stack](docs/adr/001-stack.md), [agents and hosting](docs/adr/002-agents-and-hosting.md)
 
 ## Work on it
@@ -28,3 +29,13 @@ deploy/deploy v0.1      # a tag or commit; also how to go back
 
 Run on athena. It builds from git, runs every check, uploads to `~/oikos` on olympus, backs up the
 database and restarts the server. If the new version does not answer, it puts the old one back.
+
+## Build the Android app
+```sh
+cd android && pnpm install && node build.js     # makes android/out/oikos.apk
+```
+
+The app is a thin shell around the site, so it is rebuilt only when `android/twa-manifest.json` or
+the icons change. It needs JDK 17 or 21 in `~/.jdks`, the Android SDK in `~/Android/Sdk`, and the
+signing key and its password in `~/.config/oikos/signing/` (a copy is in the vault, under
+`Projects/OIKOS`). An app signed with a different key cannot replace the installed one.

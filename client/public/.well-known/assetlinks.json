@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.yalt8826.oikos",
+      "sha256_cert_fingerprints": [
+        "80:7A:87:2D:0E:08:5B:06:29:A9:90:B6:01:7F:9D:19:00:96:75:24:B5:A6:6D:F5:C9:33:27:69:15:06:12:BA"
+      ]
+    }
+  }
+]

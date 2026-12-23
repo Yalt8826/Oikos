@@ -1,0 +1,9 @@
+{
+  "name": "oikos-android",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "dependencies": {
+    "@bubblewrap/core": "1.28.1"
+  }
+}
