@@ -266,7 +266,13 @@ def show_day(given: argparse.Namespace) -> None:
             about = (note["subject"], step, note["text"], _by(note))
             print(_line("-", *about, data.short(note["id"])))
         for page in found["notebook"]:
-            print(_line("-", page["text"], _by(page), data.short(page["id"])))
+            print(_line("-", *_page_parts(data, page)))
+
+
+def _page_parts(data: Data, page: dict) -> tuple[str, ...]:
+    photo = "has a photo" if page["photo"] else ""
+    tags = f"tags: {', '.join(page['tags'])}" if page["tags"] else ""
+    return page["text"], photo, tags, _by(page), data.short(page["id"])
 
 
 def _eaten(meals: list[dict]) -> str:
@@ -363,11 +369,19 @@ def show_task(given: argparse.Namespace) -> None:
 def show_notebook(given: argparse.Namespace) -> None:
     data = Data()
     word = (given.find or "").casefold()
-    pages = [page for page in data.state["notebook"] if word in page["text"].casefold()]
+    tag = (given.tag or "").casefold()
+    pages = [
+        page
+        for page in data.state["notebook"]
+        if word in page["text"].casefold()
+        and (not tag or tag in [each.casefold() for each in page["tags"]])
+    ]
     for page in pages[::-1][: given.most]:
         at = f"{datetime.fromisoformat(page['written_at']).astimezone():%Y-%m-%d %H:%M}"
-        print(_line("-", at, page["text"], _by(page), data.short(page["id"])))
+        print(_line("-", at, *_page_parts(data, page)))
     print(f"{min(given.most, len(pages))} of {len(pages)} shown, the last first")
+    if used := sorted({each for page in data.state["notebook"] for each in page["tags"]}):
+        print(f"Tags in use: {', '.join(used)}")
 
 
 def show_quotes(_: argparse.Namespace) -> None:
@@ -528,13 +542,14 @@ def estimate(given: argparse.Namespace) -> None:
 
 
 def save_photo(given: argparse.Namespace) -> None:
-    meal = Data().find(given.meal, "meals")
-    if not meal["photo"]:
-        raise Problem("This meal has no photo. Estimate it from its words.")
-    path = Path(tempfile.gettempdir()) / f"oikos-meal-{meal['id']}.jpg"
+    row = Data().find(given.row, given.of)
+    kind, address = KINDS[given.of]
+    if not row["photo"]:
+        raise Problem(f"This {kind} has no photo, only its words.")
+    path = Path(tempfile.gettempdir()) / f"oikos-{kind}-{row['id']}.jpg"
     path.unlink(missing_ok=True)
     with path.open("xb") as file:  # never through a link someone else put there
-        file.write(fetch(f"/meals/{meal['id']}/photo"))
+        file.write(fetch(f"{address}/{row['id']}/photo"))
     print(f"The photo is in {path}. Delete it once you have looked at it.")
 
 
@@ -565,8 +580,15 @@ def note(given: argparse.Namespace) -> None:
 
 
 def write(given: argparse.Namespace) -> None:
-    body = {"text": words(given.text), "written_at": _utc(datetime.now(UTC))}
+    body = {"text": words(given.text), "written_at": _utc(datetime.now(UTC)), "tags": given.tag}
     change("POST", "/notes", {"id": str(uuid.uuid4()), **body})
+
+
+def tag_note(given: argparse.Namespace) -> None:
+    """Replaces all of a note's tags."""
+    page = Data().find(given.note, "notebook")
+    tags = [] if given.tags == ["nothing"] else given.tags
+    change("PATCH", f"/notes/{page['id']}", {"tags": tags})
 
 
 def edit_note(given: argparse.Namespace) -> None:
@@ -665,8 +687,15 @@ def _parser() -> argparse.ArgumentParser:
         each.add_argument("--subtask", metavar="SUBTASK", help="the subtask it is for")
     listing = command("notebook", show_notebook, "the notes that belong to no task")
     listing.add_argument("--find", metavar="WORD")
+    listing.add_argument("--tag", help="only the notes with this tag")
     listing.add_argument("--most", type=int, default=20)
-    command("write", write, "write a note in the notebook").add_argument("text", nargs="+")
+    writing = command("write", write, "write a note in the notebook")
+    writing.add_argument("text", nargs="+")
+    writing.add_argument("--tag", action="append", default=[], help="once for each tag")
+    command("tag-note", tag_note, "replace the tags of a notebook note", "note").add_argument(
+        "tags", nargs="+", metavar="tag", help="each tag, or nothing"
+    )
+    command("note-photo", save_photo, "save a note's photo to a file", "row", of="notebook")
     command("edit-note", edit_note, "replace a note's text", "note").add_argument("text", nargs="+")
     logging = command("log-meal", log_meal, "log something eaten; it then waits for an estimate")
     logging.add_argument("text", nargs="+")
@@ -680,7 +709,7 @@ def _parser() -> argparse.ArgumentParser:
         counting.add_argument(f"--{name}", type=int, required=True, help="grams")
     counting.add_argument("--basis", required=True, help="the amounts you assumed, in one line")
     counting.add_argument("--replace", action="store_true", help="when asked to correct numbers")
-    command("meal-photo", save_photo, "save a meal's photo to a file to look at", "meal")
+    command("meal-photo", save_photo, "save a meal's photo to a file to look at", "row", of="meals")
     command("waiting", show_waiting, "the meals that wait for an estimate")
     command("quotes", show_quotes, "the quotes Today picks from")
     quoting = command("add-quote", add_quote, "add a quote")

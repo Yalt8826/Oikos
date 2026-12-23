@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 from .days import day_of
 from .db import Row, UndoRefused, Writer, row_at, rows, timestamp
+from .notes import tags_of
 from .street import let_go
 
 SHOWN = timedelta(days=14)
@@ -207,8 +208,14 @@ def _quote(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
 
 
 def _page(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
-    verb = _verb(op, before, after).replace("Added", "Wrote")
-    return f"{verb} the note {_quoted((after or before)['text'])}"
+    row = after or before
+    verb, name = _verb(op, before, after).replace("Added", "Wrote"), _quoted(row["text"])
+    if verb == "Changed" and row["photo"] and not before.get("photo"):
+        return f"Added a photo to the note {name}"
+    if verb == "Changed" and before["text"] == row["text"]:
+        tags = tags_of(row)
+        return f"Tagged the note {name}: {', '.join(tags)}" if tags else f"Untagged the note {name}"
+    return f"{verb} the note {name}"
 
 
 def _meal(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:

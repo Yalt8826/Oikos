@@ -177,6 +177,26 @@ def test_longer_text_comes_from_standard_input(run: Run, monkeypatch: pytest.Mon
     assert run("delete", note).startswith("Deleted a note on “Thesis”.")
 
 
+def test_tags_and_a_photo_in_the_notebook(run: Run) -> None:
+    run("write", "Heaps", "--tag", "DSA", "--tag", "to read")
+    picture = b"\xff\xd8\xff a board"
+    photo = base64.b64encode(picture).decode()
+    note = {"id": "note-board", "text": "The board", "written_at": "2026-12-23T12:00:00Z"}
+    command.ask("POST", "/notes", {**note, "tags": ["DSA"], "photo": photo})
+    assert "- The board | has a photo | tags: DSA" in run("today")
+    shown = run("notebook", "--tag", "TO READ")
+    assert "Heaps | tags: DSA, to read | by noesis" in shown
+    assert "The board" not in shown
+    assert "Tags in use: DSA, to read" in shown
+    heaps, board = id_of(shown, "Heaps"), id_of(run("notebook"), "The board")
+    assert run("tag-note", heaps, "exam").startswith("Tagged the note “Heaps”: exam.")
+    assert run("tag-note", heaps, "nothing").startswith("Untagged the note “Heaps”.")
+    saved = Path(re.search(r"/\S+\.jpg", run("note-photo", board))[0])
+    assert saved.read_bytes() == picture
+    saved.unlink()
+    assert "no photo" in run("note-photo", heaps, fails=True)
+
+
 def test_the_notebook(run: Run) -> None:
     assert run("write", "Ask about", "the room").startswith("Wrote the note “Ask about the room”.")
     run("write", "Rent is due on the 5th")

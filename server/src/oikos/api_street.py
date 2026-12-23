@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-from . import history, meals, street
+from . import history, meals, notes, street
 from .days import day_of
 from .db import UndoRefused, Writer, write
 from .request import Actor, Db, Now
@@ -98,6 +98,7 @@ def state(request: Request, db: Db, actor: Actor, today: Today, now: Now) -> dic
     by_agents = history.changes(db, now, zone, agents_only=True)
     return {
         **street.everything(db, today),
+        "notebook": notes.notebook(db),
         "meals": meals.meals(db, today),
         "food_days": meals.past_days(db, today),
         "changes": by_agents,

@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from .days import day_of
 from .db import Row, rows
 from .meals import meals
+from .notes import notebook
 
 
 def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) -> dict[str, Any]:
@@ -35,11 +36,6 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
            where task_note.deleted_at is null and task.deleted_at is null
            order by written_at, task_note.id""",
     )
-    pages = rows(
-        db,
-        """select id, text, written_at, actor from note
-           where deleted_at is null order by written_at, id""",
-    )
 
     def of_day(written: Row) -> bool:
         return day_of(datetime.fromisoformat(written["written_at"]), zone) == day
@@ -52,7 +48,7 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         "sessions": sessions,
         "meals": [meal for meal in meals(db, day) if meal["day"] == iso],
         "notes": [note for note in notes if of_day(note)],
-        "notebook": [page for page in pages if of_day(page)],
+        "notebook": [page for page in notebook(db) if of_day(page)],
     }
 
 

@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import Field, StringConstraints
 
-from . import meals
+from . import meals, photos
 from .api_sessions import Moment
 from .api_street import Body, Id, Today, Write, not_ahead
 from .db import Row, row_at
@@ -24,7 +24,7 @@ Basis = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 Kcal = Annotated[int, Field(ge=0, le=20_000)]
 Grams = Annotated[int, Field(ge=0, le=2000)]
 # Base64 is a third longer than the picture.
-Photo = Annotated[str, StringConstraints(max_length=meals.LONGEST_PHOTO * 4 // 3 + 4)]
+Photo = Annotated[str, StringConstraints(max_length=photos.LONGEST * 4 // 3 + 4)]
 
 
 class NewMeal(Body):

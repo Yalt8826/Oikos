@@ -1,19 +1,17 @@
 """The food log. A meal is saved at once and counted later, by an agent or by hand: nothing here
 calls a model, so an agent that is down never stops a meal from being logged."""
 
-import base64
-import binascii
 import sqlite3
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from .db import Row, Writer, rows
+from .photos import keep
 from .street import RECENT, NotAllowed, live
 
 NUMBERS = ("kcal", "protein", "carbs", "fat")
 UNCOUNTED: Row = {**dict.fromkeys(NUMBERS), "basis": "", "counted_by": None}
-LONGEST_PHOTO = 3 * 1024 * 1024  # the app sends about a tenth of this
 
 
 def meals(db: sqlite3.Connection, today: date) -> list[dict[str, Any]]:
@@ -46,7 +44,7 @@ def add_meal(w: Writer, values: Row, photo: str | None, photos: Path) -> Row:
     if existing:
         return existing  # sent again after a lost answer
     if photo is not None:
-        _keep(photo, photos / f"{values['id']}.jpg")
+        keep(photo, photos / f"{values['id']}.jpg")
     asked = {"photo": int(photo is not None), "asked_at": w.now}
     return w.insert("meal", {**values, **UNCOUNTED, **asked})
 
@@ -74,18 +72,3 @@ def count_meal(w: Writer, meal_id: str, values: Row, *, replace: bool) -> Row:
 def ask_again(w: Writer, meal_id: str) -> Row:
     live(w, "meal", meal_id)
     return w.update("meal", (meal_id,), {**UNCOUNTED, "asked_at": w.now})
-
-
-def _keep(photo: str, path: Path) -> None:
-    try:
-        picture = base64.b64decode(photo, validate=True)
-    except binascii.Error:
-        raise NotAllowed("That photo arrived broken.") from None
-    if not picture.startswith(b"\xff\xd8\xff"):
-        raise NotAllowed("A photo has to be a JPEG.")
-    if len(picture) > LONGEST_PHOTO:
-        raise NotAllowed("That photo is too large.")
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    beside = path.with_suffix(".part")  # so half a photo is never taken for a whole one
-    beside.write_bytes(picture)
-    beside.replace(path)
