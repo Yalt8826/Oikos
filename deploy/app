@@ -24,6 +24,12 @@ fi
 export JAVA_HOME=$OIKOS_JAVA_HOME
 [ -x "$JAVA_HOME/bin/java" ] || { echo "No JDK 21 in ~/.jdks. Set OIKOS_JAVA_HOME." >&2; exit 1; }
 
+if [ "$action" = --check ]; then
+    (cd client && pnpm exec cap sync android) >/dev/null
+    (cd client/android && ./gradlew testDebugUnitTest --quiet --console=plain)
+    exit
+fi
+
 version=$(git describe --tags --always --dirty)
 code=$(git rev-list --count HEAD) # only ever grows, which Android requires of an update
 
@@ -32,12 +38,6 @@ build() { # build <gradle task>
     (cd client/android && ./gradlew "$1" --quiet --console=plain \
         -PoikosVersion="$version" -PoikosVersionCode="$code")
 }
-
-if [ "$action" = --check ]; then
-    (cd client && pnpm exec cap sync android) >/dev/null
-    (cd client/android && ./gradlew testDebugUnitTest --quiet --console=plain)
-    exit
-fi
 
 if [ "$action" = --test ]; then
     VITE_SERVER=http://localhost:8010 build assembleDebug
