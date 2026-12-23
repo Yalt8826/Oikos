@@ -7,6 +7,8 @@
 html {
   color-scheme: dark;
   background: var(--ground);
+  /* A field being typed in stays clear of the title bar and of the button at the bottom. */
+  scroll-padding: calc(68px + env(safe-area-inset-top)) 0 calc(112px + env(safe-area-inset-bottom));
 }
 
 body {

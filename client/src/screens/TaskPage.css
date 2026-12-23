@@ -129,8 +129,8 @@
   margin: 18px var(--gutter) 0;
 }
 
-/* Nothing shows below or beside the bar. */
-.task-page[data-running='true']::after {
+/* Rows fade out before they reach the bar. It comes first in the page, so the bar is on top. */
+.task-page[data-running='true']::before {
   position: fixed;
   inset: auto 0 0;
   z-index: 1;

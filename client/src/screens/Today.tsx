@@ -116,7 +116,7 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onHabits
                   meta={
                     mark === 'stuck' && waitingTick
                       ? didntSave(waitingTick.op)
-                      : joinLines(todayLine(item, habits, today), spent > 0 ? `${capital(spell(spent))} today` : '', state)
+                      : joinLines(todayLine(item, habits, today), spent >= 60 ? `${capital(spell(spent))} today` : '', state)
                   }
                   mark={mark}
                   onTick={() => tickTask(view, task, done, today)}
