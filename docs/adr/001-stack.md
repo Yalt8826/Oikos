@@ -17,6 +17,8 @@ long-lived servers run on **olympus**.
   the API). Service worker owns the offline queue (capture, ticks, session start/stop).
 - **Phone:** Bubblewrap TWA (new signing keystore in the vault), `web+oikos` scheme,
   package `com.yalt8826.oikos`, first-party login session cookie.
+- **PC:** the same PWA, installable from Chrome/Edge (standalone window, taskbar icon);
+  wide layouts from 1024px, a centered phone column below that (04 §Desktop). No Electron/Tauri.
 - **Transport:** cloudflared ingress `oikos.yalt8826.com` → caddy dispatch → uvicorn
   (loopback only). TLS via Cloudflare.
 
@@ -32,6 +34,6 @@ long-lived servers run on **olympus**.
 ## Consequences
 + Every part is already proven on olympus (v1's working spine, medintel's stack shape).
 + Agents get a clean REST surface with token auth from day 1.
-− SW offline queue remains the hairiest part (v1 proved the pattern; budget B3 for it).
+− SW offline queue remains the hairiest part (v1 proved the pattern; budget P1 for it).
 − NFS caveats apply: `core.fileMode=false`, `WATCHFILES_FORCE_POLLING=true` for dev,
   `CHOKIDAR_USEPOLLING=true` for vite; builds/tests execute on athena.

@@ -1,40 +1,36 @@
 # 02 — Motion
 
-Motion answers actions or marks system events. It never decorates idle surfaces.
-Respect `prefers-reduced-motion`: every motion below degrades to a 120ms opacity fade.
+Motion answers actions or marks system events. It never decorates idle surfaces: no twinkling
+windows, no drifting sky. With `prefers-reduced-motion`, everything below becomes an instant change.
 
 ## Durations & easing
 | Token | Value | Use |
 |---|---|---|
-| `instant` | 80ms ease-out | tap feedback, checkbox fill |
-| `settle` | 160ms ease-out | entry insert, sheet expand |
-| `press` | 180ms spring (1.06→1.0, light damping) | the stamp (finger-driven) |
-| `solidify` | 240ms ease-in-out | queued→synced border transition |
-| `hold` | 350ms linear | Seal hold-to-switch progress arc |
-
-Springs only where a finger caused it; system decisions use curves (a fake bounce on a
-background sync is a lie about who acted).
-
-## Motion's three jobs here
-1. Confirm (tick, stamp, send) · 2. Orient (screen enter: 8px rise + fade, one level only) ·
-3. Sync-narrate (offline→online). Nothing else animates.
+| `instant` | 80ms ease-out | tap feedback, button press |
+| `lights-on` | 140ms ease-out | a window lighting |
+| `settle` | 160ms ease-out | row insert, screen enter |
+| `awning` | 200ms ease-out | Kiosk sheet opening or closing |
+| `blind` | 240ms ease-in-out | queued → synced |
+| `hold` | 350ms linear | Kiosk hold progress |
 
 ## Signature moments (5, budgeted)
-1. **The stamp lands** — habit tick: stamp scales 1.06→1.0 with −2° settle, 180ms spring,
-   single haptic (light). The one indulgence in the app.
-2. **Timer goes live** — session start: timer chip text turns `stamp` red, one 120ms pulse
-   of the chip border; then it just counts. Counting seconds do not animate (1Hz text swap).
-3. **The stub pays itself** — queued entry syncs: dashed `rule` border solidifies to solid
-   `olive` border over 240ms, dashed→solid, then border fades to `rule-soft`. The ticket got paid.
-4. **Entry settles** — new entry/capture inserts: 8px rise + fade, 160ms; list below shifts once.
-5. **The seal lifts** — hold on the Seal: a 1.5px `stamp` arc draws around the rim, 350ms
-   linear; release early = arc fades, nothing opens; complete = the switcher rises 12px + fade
-   160ms while the seal dims to 60%. Reduced-motion: hold still lasts 350ms, arc omitted,
-   switcher opens at completion.
+1. **The light comes on** — tick: the window fills with `light` over 140ms, one light haptic. On
+   Habits, today's window on the building and the "Done today" sign light together.
+2. **The lamp goes on** — session start: the diner strip fills left to right, 200ms, once. After that
+   only the digits change; seconds never animate.
+3. **The blind goes up** — a queued item syncs: the blind rises over 240ms and the window is fully lit.
+4. **The estimate arrives** — mint dashes become a lit pane, the totals change once. No count-up.
+5. **The kiosk opens** — hold: the counter fills with `awning` from the left over 350ms; let go early
+   and it empties, nothing opens. On completion the awning widens to the full screen and the sheet rises.
+   On PC there is no hold: a click or shortcut opens the sheet in place, 200ms fade.
+
+A blind that comes loose (didn't save) and an estimate that turns late change instantly. Trouble is
+never animated for attention.
 
 ## Budget & gate
-- Max 2 concurrent animated elements; no continuous animation except timer text swaps and the
-  Seal's held arc (user-driven)
-- Cold Today render ≤400ms to interactive (tested in B3 exit: `adb shell` dumpsys framestats
-  on habit scroll ≥55fps; offline-queue drain animation must not run per-item — one grouped settle)
-- Gate: B3 phase exit test includes a reduced-motion pass and the framestats check.
+- Max 2 animated elements at once; animate `opacity` and `transform` only
+- A building's windows are **two SVG paths** (lit, unlit), not one node per day; today's window is
+  its own element so a tick never redraws the rest
+- Queue drain is one grouped change, never one animation per item
+- Cold Today render ≤400ms to interactive; habit scroll ≥55fps (`adb shell` dumpsys framestats)
+- Gate: the P1 phase exit includes a reduced-motion pass and the framestats check

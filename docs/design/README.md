@@ -1,34 +1,41 @@
-# OIKOS Design — doc set (direction: ALMANAC)
+# OIKOS Design — doc set (direction: LIT WINDOWS)
 
-Chosen 2026-12-23 by Yashas: **Hearth × Ledger fusion** ("Almanac" — the household register).
+Chosen 2026-12-23 by Yashas, over Red-figure and Rooms, after Almanac was rejected in dark.
 
 ## Hard constraints (Phase 0 — nothing below overrides these)
 1. PWA inside an Android TWA — no browser chrome, system back gesture, status-bar theming, webview camera input
-2. Exactly 6 screens in v1 (Login, Today, Task detail, Notes, Food, Habits)
+2. Exactly 6 screens in v1 (Login, Today, Task detail, Notes, Food, Habits); everything else is a
+   sheet over one of them (capture, log a meal, new/edit task, log a session, new habit, switcher)
 3. Offline is a first-class state — queued/pending visually distinct everywhere
 4. Two authors — human + agents; agent-written items always attributed
 5. Live timers on Task detail
 6. Data-dense visuals are load-bearing (habit heatmaps, food totals), not decoration
 7. Single user, first-party login
 8. Old Eudaimonia aesthetic is archived, not inherited
-9. Theme: **light-only** — bone paper, ink-ruled (2026-12-23, 2nd revision: the dark "lamplight"
-   version was built as a prototype and rejected by Yashas — "this only works in light mode")
-10. **No emojis anywhere** — icons are drawn 1.6px-stroke SVG line-work (see 01 §Icons)
-11. **No tab bar** — navigation is the Seal: one bottom-center control; tap = per-screen action, hold = screen switcher (see 03 §Seal)
+9. Theme: **dark-only** — a street at night (2026-12-23, 3rd revision; replaces the light-only rule)
+10. **No emojis anywhere** — icons and scenes are drawn SVG (see 01 §Drawing)
+11. **No tab bar** — navigation is the Kiosk: one bottom-center control; tap = per-screen action,
+    hold = capture field + screen switcher (see 03 §Kiosk). On PC, where holding a mouse button is
+    awkward, the four places are written at the top right instead (04 §Desktop)
+12. **Failure is a first-class state too** — a write that did not save and an agent that did not
+    answer are both visible, with a way forward (03 §Domain states)
 
 ## Resolved tension
-"Small-and-ships vs distinctive design" → distinctiveness is spent in **one signature element**
-(the rubber stamp) with a disciplined token file; structure borrows the ledger's rules, warmth
-borrows the hearth's materiality. No other decoration.
+"Small-and-ships vs distinctive design" → the picture on each screen is drawn **from the data**
+(windows, diner panes, the running lamp), so there is no illustration to maintain separately.
+New habits come from a building kit, never from new artwork.
 
 ## Doc map
 | Doc | Contents |
 |---|---|
 | `00-PHILOSOPHY.md` | central claim, references, principles, non-adoption list |
-| `01-FOUNDATIONS.md` | verified tokens (contrast-checked), type ramp, spacing, radii |
-| `02-MOTION.md` | durations, easings, 4 signature moments, perf budget + gate |
+| `01-FOUNDATIONS.md` | tokens (contrast-checked), building kit, type, spacing |
+| `02-MOTION.md` | durations, easings, signature moments, perf budget + gate |
 | `03-COMPONENTS.md` | state matrices incl. domain states (queued, pending, carried) |
-| `04-SCREENS.md` | all 6 screens, each with Worst moment + Not on this screen |
+| `04-SCREENS.md` | all 6 screens, each with Worst moment + Not on this screen; sheets; desktop; questions |
+| `../PLAN.md` | what the app does, the data model, the build order |
 | `../adr/001-stack.md` | stack decision (FastAPI + SQLite + React PWA + TWA) |
 
-Mockups (historical exploration): `mockups/` — hearth, iron, ledger, and `almanac.html` (the fused, chosen direction).
+**Mockups to build from:** `mockups/lit-windows.html` (phone: 19 screens and states, building kit) and
+`mockups/lit-windows-pc.html` (PC: 7 screens at 1440×900). They are static, and their tasks, meals, notes and histories are sample data.
+Historical: hearth, iron, ledger, almanac, almanac-prototype (rejected; do not take values from them).

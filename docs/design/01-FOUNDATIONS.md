@@ -1,62 +1,78 @@
 # 01 — Foundations (tokens)
 
-All values verified for WCAG contrast (computed 2026-12-23; ratios inline).
-No raw hex outside this file — enforced by grep in CI.
+Contrast ratios computed 2026-12-23 (WCAG). No raw hex outside this file — enforced by grep in CI.
 
-## Colour (light — Hearth × Ledger, verified 2026-12-23; dark variant explored and rejected)
+## Colour
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `ground` | `#F4EEDF` | app ground (warm bone paper) | — |
-| `sheet` | `#FCF9F0` | content sheets | ink on it 13.63 |
-| `ink` | `#1F2A40` | body text, strong rules | 12.40 on ground |
-| `ink-soft` | `#57607A` | secondary text, notes, dim titles | 5.40 on ground |
-| `mut` | `#6B644D` | mono labels, meta, col heads | 5.10 on ground |
-| `walnut` | `#6A4E39` | serif section heads, icon strokes, capture dashes | 6.57 on ground |
-| `olive` | `#5E6547` | done-tick fill (sheet checkmark on it 5.82), heatmap L3 | 5.29 as label text |
-| `olive-deep` | `#454B31` | streak text, seal ring, active markers | 7.87 on ground |
-| `stamp` | `#A6362B` | LIVE timer, PENDING stubs, today-ring, hold-arc | 5.70 on ground, 6.27 on sheet |
-| `rule` | `#D9D2BE` | sheet borders, meander band, column rules | decorative |
-| `rule-soft` | `#E8E2D0` | entry separators | decorative |
-| habit ramp | `#B9C4A4` / `#88935F` / `olive` | heatmap levels 1–3 | decorative; today ring = stamp |
-| `wax` | `#3D4430` | Seal body | paper monogram on it 8.77, sheet 9.65 |
+| `ground` | `#091A1B` | street, app ground | — |
+| `panel` | `#102F2F` | food strip, sheets, inputs | text on it 12.63 |
+| `sky-top` / `sky-low` | `#0B2325` / `#1F504C` | sky gradient; `sky-low` is also the raised button | text 8.04 on `sky-low` |
+| `far` | `#17403E` | distant skyline | decorative |
+| `street` | `#2A5A55` | the line buildings stand on | decorative |
+| `line` | `#17393A` | row separators | decorative |
+| `text` | `#EDF3E6` | body, titles | 15.80 on ground |
+| `text-quiet` | `#A3BDB4` | secondary text, placeholders | 8.93 on ground, 7.14 on panel |
+| `light` | `#F7EBA6` | lit windows, running session, primary action | 14.80 on ground |
+| `ink` | `#13201A` | text on `light` | 13.92 |
+| `ink-quiet` | `#4C4A25` | secondary text on `light` | 7.52 |
+| `agent` | `#A9E5CB` | agent names, agent work, pending estimates | 12.56 on ground, 10.04 on panel |
+| `awning` / `awning-cream` | `#A8432F` / `#F3E3C4` | Kiosk stripes, diner, lamp | `#FFF3E2` on awning 5.46 |
+| `frame` | `#6F948C` | open tick outline, dashed add row | 5.35 on ground |
 
-**Floors:** body/secondary/meta text ≥4.5 on ground (all met — see ratios); strong structural
-rules (masthead under, totals overline, double rule) render in `ink`, not `rule` — the book's
-skeleton must read at arm's length. Red and olive are never adjacent accents in one component.
+`awning` is a building material, not an error colour. Errors are plain `text` in words, beside the
+field or row they belong to.
 
-## Icons — Greek vernacular (Yashas, 2026-12-23)
-Two families, both 1.6px-stroke SVG line-work, round caps, 18px grid:
-- **Identity icons (Greek)**: meander key (Today — also the masthead band, the only place it
-  appears) · Doric column (Tasks) · wax tablet (Notes) · kylix (Food) · olive branch (Habits) ·
-  klepsydra (sessions/timers) · laurel (streaks) · torch (capture). Stroke `walnut` on
-  ground/sheet; in switcher rows each carries its Greek name in mono (`ΕΡΓΑ`, `ΣΙΤΙΑ`, `ΕΘΗ`…).
-- **Functional icons (geometric)**: camera, mic, check, plus, exit. Sheet (checkmarks inside
-  filled ticks) or `mut`/`walnut` per placement.
+## Building kit (habits)
+Habit n takes roof n and wall n; after four, shift the pairing by one so no two match.
+| # | Roof | Wall | Shade (ground floor) | Cornice | Unlit window | Quiet text |
+|---|---|---|---|---|---|---|
+| 1 | flat, with tank | `#54261F` brick | `#3E1A17` | `#6B3329` | `#33130F` | `#E8C9BC` |
+| 2 | pediment | `#0C2B2B` bottle | `#0A2222` | `#1A4A47` | `#174440` | `#B4CCC3` |
+| 3 | stepped gable | `#43233F` plum | `#321830` | `#5B3355` | `#2A1228` | `#E0C6DB` |
+| 4 | sawtooth | `#4B3817` umber | `#372911` | `#644C22` | `#2A1F0B` | `#E6D5AC` |
 
-No emoji anywhere — grep-enforced in CI alongside raw-hex lint.
+Lit window on every wall ≥ 9.26:1; quiet text on every shade ≥ 9.73:1 and cornice ≥ 5.57:1.
+
+**Windows.** One column per week, seven rows Monday to Sunday, newest week on the right. Lit or
+unlit only: `habit_tick` is one row per day, so there are no levels to show. Days still to come have
+no window. Today has a white outline whether lit or not.
+
+| Where | Weeks | Window | Pitch | Months on cornice |
+|---|---|---|---|---|
+| Phone, Today | 14 | 7.4×11 | 12×17.5 | no |
+| Phone, Habits | 26 | 8.4×11 | 13.35×17 | yes |
+| PC, Today | 26 | 8.4×11 | 13.9×17 | yes |
+| PC, Habits | 52 | 7.6×13 | 11.75×20 | yes |
+
+Older weeks may run off the left edge; today must always be visible.
+
+## Drawing
+Flat shapes, one shade plane at most, no outlines around forms. Small glyphs (back, plus, camera,
+stop) are 2.2–2.4px strokes with round caps. Every scene SVG has a one-sentence `aria-label`;
+glyphs beside text are `aria-hidden`.
 
 ## Type
-| Role | Face | Weight/size | Notes |
-|---|---|---|---|
-| Display (masthead, section heads, habit names) | Fraunces 650/500 | 27/16/15px, ls −0.02em | the warm voice |
-| Body & entry titles | Source Sans 3 400/600 | 15.5/16px titles, 12.5–14.5 meta | the working voice |
-| Numerals, timers, labels, stamps | IBM Plex Mono 400/600 | 17/11/9.5px, labels ls +0.1em | tabular by default |
+| Role | Face | Size |
+|---|---|---|
+| Titles, numerals, building names, primary actions | Sofia Sans Condensed 700–800 | 44 screen title · 104 session timer and kcal · 44 inline timer · 20–31 the rest |
+| Everything you read | Sofia Sans 400–600 | 17 row title · 16 inputs · 15 sub-line · 14 meta · 13 months only |
 
-Line length: titles one line, ellipsize; notes wrap at ~60ch max.
+Nothing below 13px. Timers use `font-variant-numeric: tabular-nums`. Self-host both fonts (offline).
 
-## Spacing & targets
-- 8px baseline grid; screen gutter 18px; sheet padding 12px; entry padding 11px vertical
-- Touch targets: **minimum 44×44px; habit tick and session stop 52×52px** (worst moments in 04)
-- Thumb zone: primary action of every screen lives in the bottom 25% (capture ⊕, camera, TICK)
-
-## Radii & lines
-- Sheets 10px · ticks 6px · chips/stamps: chips 999px rounded, **stamps sharp 2px** (stamp look)
-- Rules: 1px `rule`/`rule-soft`; column-head underline and totals overline 1px `ink`;
-  masthead under and totals under **2px solid `ink`**; food totals close with **3px double rule**
-- Elevation: none inside the app (flat paper); the OS owns shadows
+## Spacing, targets, shape
+- Screen gutter 20px; rows 55–66px high
+- Touch targets **minimum 44px**; Stop, Come in, habit ground floors and the Kiosk ≥ 52px
+- Corners are square. Exceptions: the diner's front corner, the round Stop button, awning scallops
+- The primary action lives in the bottom quarter of every screen except Login
 
 ## Formats
-- Dates: `TUESDAY · DECEMBER 23 · 2026` (masthead), `13:04` elsewhere; durations `42:17`; 
-  counts `3/5`; minutes `55 m`; kcal `1,650` (comma thousands)
-- Stamps: `TICKED TODAY` · `PENDING` · `QUEUED` — mono 9.5–10px, ls +0.05em, sharp border,
-  −2° rotation on celebratory stamps only (today-stamp), never on PENDING/QUEUED
+- Date: `Wednesday` as the title, `23 December` under it; times `13:04`; timer `42:17`
+- Totals `1,650 kcal`, `96 g protein`; durations `55 min in 2 sessions`, `2 h 10 min`
+- Streaks: 7 a week `5 days running`; under 7 a week `2 of 4 this week, 9 weeks running`
+- The date shown is the 04:00-to-04:00 day: at 01:30 on Thursday the title still says `Wednesday`
+
+## Breakpoints
+- Under 600px: phone layout, full width
+- 600–1023px: phone layout in a centered 480px column on `ground`, the sky running full width behind it
+- From 1024px: wide layouts (04 §Desktop), gutter 64px, titles 60px, content up to 1440px
