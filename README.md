@@ -8,7 +8,7 @@ and is installed on the phone.
 - Decisions: [stack](docs/adr/001-stack.md), [agents and hosting](docs/adr/002-agents-and-hosting.md)
 
 ## Work on it
-Needs [uv](https://docs.astral.sh/uv/), Node 22 or newer, and pnpm.
+Needs [uv](https://docs.astral.sh/uv/), Node 22.18 or newer, and pnpm.
 
 ```sh
 ./check                 # every check, server and client; run before each commit

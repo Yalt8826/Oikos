@@ -2,6 +2,8 @@
   "name": "oikos-client",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
