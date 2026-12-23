@@ -238,6 +238,10 @@ task page with 40 sessions.
 
 **Done when** Noesis is asked to add a task for tomorrow and it appears on the phone with its name,
 it can be undone, and a revoked key is refused.
+**Done 2026-12-23.** Asked for it on the phone, Noesis added a task for tomorrow and it showed with its
+name. All six agents are connected on both machines; their notes name OIKOS and no longer Eudaimonia.
+On the phone a change was announced, listed and undone; a revoked and a made-up key were refused.
+A running agent picks its key up by itself, so nothing had to be restarted.
 
 ### Phase 4 — Notes and food (`v0.4`)
 1. Notes, and capture from any screen: `feat: notes and capture`

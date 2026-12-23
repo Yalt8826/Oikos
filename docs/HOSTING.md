@@ -82,8 +82,8 @@ both machines. The key is never shown. It makes a new key each time; the one bef
 | Key | `OIKOS_URL` and `OIKOS_KEY` in `~/.hermes/profiles/<agent>/.env`, on olympus and athena |
 
 `deploy/agents update` after a deploy that changed the skill, `deploy/agents cut-off noesis` to stop one
-at once, `deploy/agents list` to see when each key was last used. A running agent reads its `.env` when
-it starts.
+at once, `deploy/agents list` to see when each key was last used. Hermes reads an agent's `.env` at every
+turn, so no restart is needed. A chat that was already open may not know a new skill.
 
 ## The phone app
 `deploy/app --install` builds, signs and installs it over USB. `deploy/app --publish` puts it in

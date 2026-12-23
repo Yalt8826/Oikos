@@ -29,7 +29,7 @@ case "${1:-}" in
         key=$(ssh "$host" "$release/deploy/admin add-key $2" 2>/dev/null)
         ssh "$host" "python3 $release/deploy/agent_env.py $2 http://127.0.0.1:8000" <<<"$key"
         python3 deploy/agent_env.py "$2" https://oikos.yalt8826.com <<<"$key"
-        echo "$2 has its key, on $host and here. It is read when the agent next starts."
+        echo "$2 has its key, on $host and here. The next message to it will use it."
         ;;
     update)
         for each in $(ssh "$host" "cd .hermes/profiles && ls -d */$skill 2>/dev/null | cut -d/ -f1"); do
