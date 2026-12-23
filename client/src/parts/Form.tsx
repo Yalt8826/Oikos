@@ -35,23 +35,30 @@ export function Writing({ label, hideLabel, onChange, ...area }: WritingProps) {
   )
 }
 
+type Row = {
+  value: string
+  label: string
+  /** A part of the first row. */
+  under?: boolean
+  quiet?: boolean
+}
 type SelectProps = {
   label: string
   value: string
-  options: readonly { value: string; label: string }[]
+  options: readonly Row[]
   onChange: (value: string) => void
 }
 
-/** One of a list that may be long. The phone shows the list its own way. */
+/** One of a list that may be long. The list is styled in Form.css; keys and touch are the browser's own. */
 export function Select({ label, value, options, onChange }: SelectProps) {
   const id = useId()
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
+        {options.map(({ value, label, under, quiet }) => (
+          <option key={value} value={value} data-under={under || undefined} data-quiet={quiet || undefined}>
+            {label}
           </option>
         ))}
       </select>

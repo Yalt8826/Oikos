@@ -8,7 +8,7 @@ Motion answers actions or marks system events. It never decorates idle surfaces.
 |---|---|---|
 | — | 80ms ease-out | the action button giving way under a finger |
 | `mark` | 140ms ease-out | a tick, a stamp, today's square |
-| `settle` | 160ms ease-out | screen enter, the thin title bar |
+| `settle` | 160ms ease-out | screen enter, the thin title bar, a list opening from its field |
 | `sheet-moves` | 200ms ease-out | a sheet opening or closing; on a PC it rises 16px and fades in |
 | `saved` | 240ms ease-in-out | queued → synced |
 | — | 200ms linear | the ring while the action button is held |

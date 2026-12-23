@@ -21,7 +21,12 @@ export function SubtaskPicker({ subtasks, chosen, onChoose }: Props) {
       value={value}
       options={[
         { value: WHOLE, label: 'The whole task' },
-        ...subtasks.map(({ id, name, done_on }) => ({ value: id, label: done_on ? `${name} (done)` : name })),
+        ...subtasks.map(({ id, name, done_on }) => ({
+          value: id,
+          label: done_on ? `${name} (done)` : name,
+          under: true,
+          quiet: done_on !== null,
+        })),
       ]}
       onChange={(id) => onChoose(id === WHOLE ? null : id)}
     />

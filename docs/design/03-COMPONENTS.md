@@ -112,6 +112,11 @@ Delete at the bottom left. Delete acts at once and shows "Deleted. Undo" for 8 s
 
 Choices are 46px buttons: chosen = filled with the sheet's colour, others = `frame` outline.
 
+A list that may be long, like the steps in "For", opens from its field: black, framed in the page's colour,
+as wide as the field, rows of 50px with a `rule` line between them. The chosen row is filled and ticked, a step
+has its ↳, one that is done is `text-quiet`. It opens below the field where there is room, otherwise above, and
+scrolls after about six rows. Esc, the back button and a tap beside it close the list and nothing else.
+
 ## Loading, empty, error
 loading: nothing (<300ms) · empty: one `text-quiet` sentence in the card ("No tasks today. Tap + to
 write one.") · error: one plain sentence beside what failed, with a Retry button. Never a modal.

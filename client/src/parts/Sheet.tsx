@@ -20,7 +20,9 @@ export function Sheet({ open, label, of, onClose, children }: Props) {
     // Without preventScroll the browser would jump to the field while the sheet is still below.
     const field = panel.current?.querySelector<HTMLElement>('[data-autofocus]')
     ;(field ?? panel.current)?.focus({ preventScroll: true })
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    // On a row of an open list, Esc closes that list.
+    const onKey = (event: KeyboardEvent) =>
+      event.key === 'Escape' && !(event.target instanceof HTMLOptionElement) && onClose()
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)

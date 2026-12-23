@@ -752,3 +752,20 @@ test('it listens for changes only while it is on the screen', async () => {
   turn('visible')
   await waitFor(() => expect(listened).toBe(1))
 })
+
+test('the keys pressed in an open list are for the list alone', async () => {
+  street = { ...LIVED_IN, subtasks: STEPS }
+  history.replaceState(null, '', '/task/task-read/notes/step-6')
+  await start()
+  fireEvent.click(await button(/^New note\. Hold/))
+  const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
+  type(sheet.getByLabelText('Note'), 'Library copy')
+  // Where the list is styled, its row has the focus while it is open.
+  const row = sheet.getByRole('option', { name: 'Chapter 6' })
+  fireEvent.keyDown(row, { key: 'Escape' })
+  fireEvent.keyDown(row, { key: 'Enter', ctrlKey: true })
+  expect(sheet.getByLabelText<HTMLTextAreaElement>('Note').value).toBe('Library copy')
+  expect(wrote).toEqual([])
+  fireEvent.keyDown(sheet.getByLabelText('For'), { key: 'Escape' })
+  await waitFor(() => expect(document.querySelector('.sheet')?.getAttribute('data-open')).toBe('false'))
+})

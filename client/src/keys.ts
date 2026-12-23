@@ -19,6 +19,7 @@ export function useKeys(does: Does, sheetOpen: boolean) {
       const { onCapture, onPlace, onSpace, sheetOpen } = latest.current
       const { key, target } = event
       if (event.repeat || event.isComposing || !(target instanceof HTMLElement)) return
+      if (target instanceof HTMLOptionElement) return // an open list has the keys to itself
       if (key === 'Enter' && (event.ctrlKey || event.metaKey)) {
         const main = target.closest('form')?.querySelector<HTMLButtonElement>('[type=submit]')
         if (!main) return

@@ -149,12 +149,25 @@ export function usePlace(): [Spot, (spot: Spot) => void, Place] {
   return [spot, go, from]
 }
 
+/** Closes the list of a field, if one is open. There is no call for that, but only one popover can be open. */
+function closeList(): boolean {
+  const field = document.activeElement?.closest('option')?.closest('select')
+  if (!field) return false
+  const other = document.createElement('div')
+  other.popover = 'auto'
+  document.body.append(other)
+  other.showPopover()
+  other.remove()
+  field.focus({ preventScroll: true })
+  return true
+}
+
 /** The phone's back button or gesture. Return true when it did something; otherwise the app closes. */
 export function useBack(onBack: () => boolean) {
   useEffect(() => {
     if (!onPhone) return
     const listening = Phone.addListener('backButton', () => {
-      if (!onBack()) void Phone.minimizeApp()
+      if (!closeList() && !onBack()) void Phone.minimizeApp()
     })
     return () => void listening.then((listener) => listener.remove())
   }, [onBack])
