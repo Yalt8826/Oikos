@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { dayOf, type Day } from './street/days'
+import type { Change } from './street/ops'
 import { askServer } from './street/server'
 import { deviceStorage } from './street/storage'
 import { Store } from './street/store'
@@ -64,8 +65,8 @@ export const NAMES: Record<Place, string> = {
 /** The two lists of a task, and the page of the session that runs now. */
 const PARTS = ['sessions', 'notes', 'now'] as const
 export type Part = (typeof PARTS)[number]
-/** Where the app is: one of the places, or at one task. */
-export type Spot = { place: Place } | { place: 'task'; id: string; part: Part }
+/** Where the app is: one of the places, or a page opened from one of them. */
+export type Spot = { place: Place } | { place: 'agents' } | { place: 'task'; id: string; part: Part }
 
 const pathOf = (spot: Spot) =>
   spot.place === 'today' ? '/' : spot.place === 'task' ? `/task/${spot.id}/${spot.part}` : `/${spot.place}`
@@ -73,10 +74,13 @@ const pathOf = (spot: Spot) =>
 function spotNow(): Spot {
   const [, first, id, last] = location.pathname.split('/')
   if (first === 'task' && id) return { place: 'task', id, part: PARTS.find((part) => part === last) ?? 'sessions' }
+  if (first === 'agents') return { place: 'agents' }
   return { place: PLACES.find((place) => place === first) ?? 'today' }
 }
 
-/** Where the app is, a way to go elsewhere, and the place a task was opened from. */
+const isPlace = (spot: Spot): spot is { place: Place } => spot.place !== 'task' && spot.place !== 'agents'
+
+/** Where the app is, a way to go elsewhere, and the place this page was opened from. */
 export function usePlace(): [Spot, (spot: Spot) => void, Place] {
   const [spot, setSpot] = useState(spotNow)
   const [from, setFrom] = useState<Place>('today')
@@ -90,11 +94,11 @@ export function usePlace(): [Spot, (spot: Spot) => void, Place] {
   }, [])
   useLayoutEffect(() => {
     window.scrollTo(0, spot.place === from ? leftAt.current : 0)
-    if (spot.place !== 'task') leftAt.current = 0
+    if (isPlace(spot)) leftAt.current = 0
   }, [spot, from])
   const go = (next: Spot) => {
     if (pathOf(next) === pathOf(spot)) return
-    if (spot.place !== 'task' && next.place === 'task') {
+    if (isPlace(spot) && !isPlace(next)) {
       leftAt.current = window.scrollY
       setFrom(spot.place)
     }
@@ -115,6 +119,17 @@ export function useBack(onBack: () => boolean) {
     })
     return () => void listening.then((listener) => listener.remove())
   }, [onBack])
+}
+
+const SEEN = 'agents-seen'
+
+/** What agents did since the list of it was last open on this device. */
+export function newFromAgents(changes: readonly Change[]) {
+  const seen = localStorage.getItem(SEEN) ?? ''
+  return changes.filter(({ at, undone_by }) => at > seen && !undone_by)
+}
+export function seeAgents([newest]: readonly Change[]) {
+  if (newest) localStorage.setItem(SEEN, newest.at)
 }
 
 export function buzz(strength: 'light' | 'medium' = 'light') {

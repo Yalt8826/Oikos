@@ -42,6 +42,16 @@ export type Quote = {
   day: Day
 }
 
+/** Something an agent did, in the server's words. Kept two weeks. */
+export type Change = {
+  id: string
+  at: string
+  actor: string
+  what: string
+  /** Who took it back, if anyone did. */
+  undone_by: string | null
+}
+
 /** The data as /api/state gives it. */
 export type Street = {
   tasks: readonly Task[]
@@ -52,6 +62,8 @@ export type Street = {
   sessions: readonly Session[]
   notes: readonly Note[]
   quotes: readonly Quote[]
+  /** What agents did, the newest first. */
+  changes: readonly Change[]
 }
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
@@ -86,6 +98,7 @@ export const EMPTY: Street = {
   sessions: [],
   notes: [],
   quotes: [],
+  changes: [],
 }
 
 export function request(op: Op): { method: string; path: string; body?: unknown } {

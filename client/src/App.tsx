@@ -4,6 +4,7 @@ import { ActionButton } from './parts/ActionButton'
 import { Elapsed } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
 import { Sheet } from './parts/Sheet'
+import { Agents } from './screens/Agents'
 import { Habits } from './screens/Habits'
 import { Login } from './screens/Login'
 import { SessionPage } from './screens/SessionPage'
@@ -91,7 +92,7 @@ function Street() {
     useCallback(() => {
       if (open) close()
       else if (part === 'now' && spot.place === 'task') go({ ...spot, part: 'sessions' })
-      else if (place !== 'today') go({ place: task ? from : 'today' })
+      else if (place !== 'today') go({ place: task || place === 'agents' ? from : 'today' })
       else return false
       return true
     }, [open, place, part, spot, task, from, close, go]),
@@ -101,6 +102,7 @@ function Street() {
   const action = actionButton()
   function actionButton() {
     if (task && part === 'now') return null // the Stop bar is there instead
+    if (place === 'agents') return null // each change has its own button
     if (task && part === 'notes') {
       const onTap = () => show({ sheet: 'note', task })
       return { of: 'tasks' as const, label: 'New note', icon: 'write' as const, tag: 'New note', onTap }
@@ -179,7 +181,13 @@ function Street() {
             onNewHabit={() => show({ sheet: 'habit' })}
           />
         ) : place === 'settings' ? (
-          <Settings view={view} onQuote={(quote) => show({ sheet: 'quote', quote })} />
+          <Settings
+            view={view}
+            onQuote={(quote) => show({ sheet: 'quote', quote })}
+            onAgents={() => go({ place: 'agents' })}
+          />
+        ) : place === 'agents' ? (
+          <Agents view={view} today={today} onBack={() => go({ place: from })} backTo={NAMES[from]} />
         ) : (
           <Today
             view={view}
@@ -193,6 +201,7 @@ function Street() {
               go({ place: 'settings' })
               show({ sheet: 'quote' })
             }}
+            onAgents={() => go({ place: 'agents' })}
           />
         )}
         {deleted && (
@@ -224,12 +233,12 @@ function Street() {
         {what.sheet === 'places' && (
           <Switcher
             key={number}
-            here={place === 'task' ? undefined : place}
+            here={place === 'task' || place === 'agents' ? undefined : place}
             lines={{
               today: doneLine(tasksToday(street, today)) || 'No tasks today',
               tasks: tasksLine(street, today),
               habits: habitsLine(street.habits, today),
-              settings: 'Quotes, signing out',
+              settings: 'Quotes, agents, signing out',
             }}
             onGo={(to) => {
               close()

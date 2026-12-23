@@ -49,7 +49,7 @@ test('ticking and changing a habit are separate buttons', () => {
 test('a task row ticks at the box and opens at the words', () => {
   const onTick = vi.fn()
   const onOpen = vi.fn()
-  render(<TaskRow subject="Buy eggs" meta="" mark="open" onTick={onTick} onOpen={onOpen} />)
+  render(<TaskRow subject="Buy eggs" meta="" by="" mark="open" onTick={onTick} onOpen={onOpen} />)
   fireEvent.click(screen.getByRole('button', { name: 'Mark Buy eggs done' }))
   expect([onTick.mock.calls.length, onOpen.mock.calls.length]).toEqual([1, 0])
   fireEvent.click(screen.getByText('Buy eggs'))

@@ -96,6 +96,17 @@ export class Store {
     await this.sync()
   }
 
+  /** Takes back an agent's change. Not queued: only the server can say whether it still may be. */
+  async undo(change: string) {
+    await this.sync() // what waits here was made before this, so it goes first
+    if (this.view.lostSince) throw new Unreachable('No connection')
+    try {
+      await this.ask('POST', `/changes/${change}/undo`)
+    } finally {
+      await this.sync()
+    }
+  }
+
   async signIn(name: string, password: string) {
     const { ask, keep, storage } = this.options
     const answer = (await ask('POST', '/auth/login', null, { name, password, keep })) as { token?: string }

@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { By } from './By'
 import { pastDays, type Grid, type Weeks } from './grid'
 import { Icon } from './Icon'
 import './HabitCard.css'
@@ -9,6 +10,8 @@ export type Mark = 'open' | 'done' | 'queued' | 'stuck'
 type Props = {
   name: string
   status: string
+  /** The agent that added it, if one did. */
+  by?: string
   grid: Grid
   weeks: Weeks
   /** Weekday of today, Monday 0; today is always in the last week. */
@@ -24,7 +27,7 @@ type Props = {
 
 /** A habit: its name, its stamp, and a square for every day. */
 export const HabitCard = memo(function HabitCard(props: Props) {
-  const { name, status, grid, weeks, weekday, labels, mark, onTick, onOpen, openLabel } = props
+  const { name, status, by = '', grid, weeks, weekday, labels, mark, onTick, onOpen, openLabel } = props
   return (
     <section className="habit" data-mark={mark}>
       <div className="head">
@@ -32,7 +35,9 @@ export const HabitCard = memo(function HabitCard(props: Props) {
           <Icon name="laurel" />
           <span>
             <span className="name">{name}</span>
-            <span className="status">{status}</span>
+            <span className="status">
+              <By name={by} after={status} />
+            </span>
           </span>
         </button>
         <button

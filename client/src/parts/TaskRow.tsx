@@ -1,11 +1,14 @@
 import { memo, type ReactNode } from 'react'
+import { By } from './By'
 import type { Mark } from './HabitCard'
 import { TickBox } from './TickBox'
 import './TaskRow.css'
 
 type Props = {
   subject: string
-  meta: ReactNode
+  meta: string
+  /** The agent that added it, if one did. */
+  by: string
   mark: Mark
   onTick: () => void
   onOpen: () => void
@@ -13,7 +16,7 @@ type Props = {
   action?: ReactNode
 }
 
-export const TaskRow = memo(function TaskRow({ subject, meta, mark, onTick, onOpen, action }: Props) {
+export const TaskRow = memo(function TaskRow({ subject, meta, by, mark, onTick, onOpen, action }: Props) {
   const ticked = mark === 'done' || mark === 'queued'
   return (
     <li className="task-row">
@@ -28,7 +31,11 @@ export const TaskRow = memo(function TaskRow({ subject, meta, mark, onTick, onOp
       </button>
       <button type="button" className="words" onClick={onOpen} aria-label={`Open ${subject}`}>
         <span className="subject">{subject}</span>
-        {meta && <span className="meta">{meta}</span>}
+        {(meta || by) && (
+          <span className="meta">
+            <By name={by} after={meta} />
+          </span>
+        )}
       </button>
       {action}
     </li>
@@ -36,13 +43,15 @@ export const TaskRow = memo(function TaskRow({ subject, meta, mark, onTick, onOp
 })
 
 /** A task on a day that has not come: it can be opened, not ticked. */
-export function ComingRow({ subject, meta, onOpen }: Pick<Props, 'subject' | 'meta' | 'onOpen'>) {
+export function ComingRow({ subject, meta, by, onOpen }: Pick<Props, 'subject' | 'meta' | 'by' | 'onOpen'>) {
   return (
     <li className="task-row coming">
       <span className="empty-box" aria-hidden="true" />
       <button type="button" className="words" onClick={onOpen} aria-label={`Open ${subject}`}>
         <span className="subject">{subject}</span>
-        <span className="meta">{meta}</span>
+        <span className="meta">
+          <By name={by} after={meta} />
+        </span>
       </button>
     </li>
   )

@@ -230,3 +230,17 @@ test('a copy kept by an older version of the app opens, without what came later'
   const store = await start()
   expect(store.view.street).toMatchObject({ tasks, sessions: [], notes: [], quotes: [] })
 })
+
+test('undoing an agent change sends what waits first, and needs a connection', async () => {
+  const store = await startSignedIn()
+  server.wrote = []
+  const ticked = store.change(tick(), 'Buy eggs')
+  await store.undo('change-1')
+  await ticked
+  expect(server.wrote).toEqual([`PUT /tasks/task-eggs/done/${DAY}`, 'POST /changes/change-1/undo'])
+  server.mode = 'down'
+  await expect(store.undo('change-2')).rejects.toThrow(Unreachable)
+  server.mode = 'fine'
+  await store.sync()
+  expect(server.wrote).toHaveLength(2)
+})

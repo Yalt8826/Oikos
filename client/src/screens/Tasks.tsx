@@ -9,7 +9,7 @@ import { sessionsOf, spell, totalOf } from '../street/sessions'
 import type { View } from '../street/store'
 import { allTasks, dayFrom } from '../street/views'
 import { TickableTask } from './TickableTask'
-import { capital, dueLine, joinLines, lostLine, taskLine } from './words'
+import { agentName, capital, dueLine, joinLines, lostLine, taskLine } from './words'
 
 type Props = { view: View; today: Day; onTask: (task: Task) => void }
 
@@ -49,7 +49,13 @@ export function Tasks({ view, today, onTask }: Props) {
             {once.map(({ task, done }) => {
               const line = joinLines(dueLine(task, today), worked(task))
               return task.due > today && !done ? (
-                <ComingRow key={task.id} subject={task.subject} meta={line} onOpen={() => onTask(task)} />
+                <ComingRow
+                  key={task.id}
+                  subject={task.subject}
+                  meta={line}
+                  by={agentName(task.actor)}
+                  onOpen={() => onTask(task)}
+                />
               ) : (
                 <TickableTask
                   key={task.id}
@@ -76,7 +82,13 @@ export function Tasks({ view, today, onTask }: Props) {
                   onOpen={() => onTask(task)}
                 />
               ) : (
-                <ComingRow key={task.id} subject={task.subject} meta={line} onOpen={() => onTask(task)} />
+                <ComingRow
+                  key={task.id}
+                  subject={task.subject}
+                  meta={line}
+                  by={agentName(task.actor)}
+                  onOpen={() => onTask(task)}
+                />
               )
             })}
           </ul>

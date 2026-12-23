@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { By } from '../parts/By'
 import { Elapsed } from '../parts/Elapsed'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
@@ -18,7 +19,7 @@ import {
 import type { View } from '../street/store'
 import { allTasks, dayFrom, tasksLater, tasksToday } from '../street/views'
 import { tickTask } from '../timer'
-import { dayTitle, laterLine, lostLine, taskLine, timeOf, timesOf } from './words'
+import { agentName, dayTitle, laterLine, lostLine, taskLine, timeOf, timesOf } from './words'
 import './TaskPage.css'
 
 type Tab = 'sessions' | 'notes'
@@ -97,7 +98,12 @@ function DoneLine({ view, task, today }: Pick<Props, 'view' | 'task' | 'today'>)
   const line = taskLine(task, street.habits)
   if (!listed && !past) {
     const later = tasksLater(street, today).find(isThis)
-    return <p className="done-line">{later ? laterLine(task, later.day, street.habits, today) : line || 'Tomorrow'}</p>
+    const when = later ? laterLine(task, later.day, street.habits, today) : line || 'Tomorrow'
+    return (
+      <p className="done-line">
+        <By name={agentName(task.actor)} after={when} />
+      </p>
+    )
   }
   const done = past !== undefined || listed?.done === true
   const day = past?.day ?? today
@@ -118,7 +124,9 @@ function DoneLine({ view, task, today }: Pick<Props, 'view' | 'task' | 'today'>)
         <TickBox mark={mark} />
         {words[mark]}
       </button>
-      <span>{line}</span>
+      <span>
+        <By name={agentName(task.actor)} after={line} />
+      </span>
     </div>
   )
 }
@@ -178,7 +186,12 @@ function SessionRow({ session, today, onOpen }: { session: Session; today: Day; 
     <button type="button" onClick={onOpen} data-running={running}>
       <span className="when">
         <strong>{running ? 'Running now' : dayTitle(session.day, today)}</strong>
-        <span className="meta">{running ? `Started ${timeOf(session.started_at)}` : timesOf(session)}</span>
+        <span className="meta">
+          <By
+            name={agentName(session.actor)}
+            after={running ? `Started ${timeOf(session.started_at)}` : timesOf(session)}
+          />
+        </span>
       </span>
       <span className="long" data-running={running}>
         {running ? <Elapsed since={session.started_at} /> : spell(secondsOf(session, 0))}
@@ -205,9 +218,14 @@ function Notes({ written, today, onNote, onSession }: NotesProps) {
             >
               <span className="text">{item.text}</span>
               <span className="meta">
-                {session
-                  ? `${dayTitle(session.day, today)}, ${running ? 'this session' : `session of ${spell(secondsOf(session, 0))}`}`
-                  : `${dayTitle(dayOf(new Date(item.at)), today)}, ${timeOf(item.at)}`}
+                <By
+                  name={'note' in item ? agentName(item.note.actor) : ''}
+                  after={
+                    session
+                      ? `${dayTitle(session.day, today)}, ${running ? 'this session' : `session of ${spell(secondsOf(session, 0))}`}`
+                      : `${dayTitle(dayOf(new Date(item.at)), today)}, ${timeOf(item.at)}`
+                  }
+                />
               </span>
             </button>
           </li>

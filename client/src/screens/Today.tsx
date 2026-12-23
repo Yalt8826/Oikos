@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { newFromAgents } from '../app'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
@@ -14,7 +15,8 @@ import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
 import { TickableTask } from './TickableTask'
-import { capital, joinLines, lostLine, taskLine, todayLine } from './words'
+import { ToAgents } from './ToAgents'
+import { agentName, capital, joinLines, lostLine, taskLine, todayLine } from './words'
 import './Today.css'
 
 type Props = {
@@ -26,14 +28,17 @@ type Props = {
   onTasks: () => void
   onHabits: () => void
   onNewQuote: () => void
+  onAgents: () => void
 }
 
-export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote }: Props) {
+export function Today(props: Props) {
+  const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
   const tomorrow = useMemo(() => tasksTomorrow(street, today), [street, today])
   const later = useMemo(() => tasksLater(street, today).length, [street, today])
   const quote = useMemo(() => quoteFor(today, street.quotes), [today, street.quotes])
+  const news = useMemo(() => newFromAgents(street.changes), [street.changes])
   const timedToday = useMemo(() => onDay(street.sessions, today).filter((s) => s.ended_at), [street.sessions, today])
 
   const unsent = (id: string) => tickInQueue(queue, { task: id }, today)
@@ -81,6 +86,8 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onTasks,
           ))}
         </ul>
       )}
+
+      {news.length > 0 && <ToAgents changes={news} onOpen={onAgents} />}
 
       {loaded && (
         <div className="tally">
@@ -145,6 +152,7 @@ export function Today({ view, today, onTask, onAddTomorrow, onNewHabit, onTasks,
                 key={task.id}
                 subject={task.subject}
                 meta={taskLine(task, habits) || 'Once'}
+                by={agentName(task.actor)}
                 onOpen={() => onTask(task)}
               />
             ))}

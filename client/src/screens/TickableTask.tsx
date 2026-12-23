@@ -7,7 +7,7 @@ import type { Task } from '../street/ops'
 import { runningSession } from '../street/sessions'
 import type { View } from '../street/store'
 import { tickTask } from '../timer'
-import { joinLines } from './words'
+import { agentName, joinLines } from './words'
 
 type Props = {
   view: View
@@ -29,6 +29,7 @@ export function TickableTask({ view, task, day, done, line, onOpen }: Props) {
     <TaskRow
       subject={task.subject}
       meta={stuck ? didntSave(unsent.op) : joinLines(line, mark === 'queued' ? 'Ticked, will sync when online' : '')}
+      by={stuck ? '' : agentName(task.actor)}
       mark={mark}
       onTick={() => tickTask(view, task, done, day)}
       onOpen={onOpen}

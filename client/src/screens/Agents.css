@@ -1,0 +1,79 @@
+.change {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 0;
+}
+.change .words {
+  flex: 1;
+  min-width: 0;
+}
+.change .words > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.change .what {
+  font-weight: 500;
+  line-height: 1.35;
+}
+.change .meta {
+  margin-top: 3px;
+  font: 400 13px/1.4 var(--figures);
+  color: var(--text-quiet);
+}
+.change .failed {
+  color: var(--problem);
+}
+.change[data-undone='true'] .what {
+  color: var(--text-quiet);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.agents > .nothing {
+  margin: 18px var(--gutter) 0;
+}
+
+/* One line that leads to the page above: on Today when there is news, and always in Settings. */
+.to-agents {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+  background: none;
+  color: var(--text);
+  font: 400 16px/1.35 var(--body);
+  text-align: left;
+}
+.to-agents > span {
+  flex: 1;
+  min-width: 0;
+}
+.to-agents strong,
+.to-agents small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.to-agents strong {
+  font-weight: 600;
+}
+.to-agents small {
+  margin-top: 2px;
+  font: 400 13px/1.4 var(--figures);
+  color: var(--text-quiet);
+}
+.to-agents .go {
+  flex: none;
+  color: var(--text-quiet);
+  transform: scaleX(-1);
+}
+.today > .to-agents {
+  width: calc(100% - 2 * var(--gutter));
+  margin: 14px var(--gutter) 0;
+}

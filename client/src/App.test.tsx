@@ -16,6 +16,7 @@ const LIVED_IN: Street = {
   sessions: [],
   notes: [],
   quotes: [],
+  changes: [],
 }
 
 let street: Street
@@ -32,6 +33,11 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
   wrote.push({ method, path, body: typeof body === 'string' ? JSON.parse(body) : undefined })
   if (refuse) return json({ detail: 'This task was deleted.' }, 404)
   const [, kind, id = '', , day = ''] = path.split('/')
+  if (kind === 'changes') {
+    const changes = street.changes.map((change) => (change.id === id ? { ...change, undone_by: 'human' } : change))
+    street = { ...street, changes, tasks: street.tasks.filter((task) => task.id !== id) }
+    return json({ id: 'the-undo' })
+  }
   if (path.includes('/done/')) street = apply(street, { do: 'tick-task', id, day, on: method === 'PUT' })
   else if (path.includes('/ticks/')) street = apply(street, { do: 'tick-habit', id, day, on: method === 'PUT' })
   else if (method === 'POST') {
@@ -64,6 +70,7 @@ beforeEach(async () => {
   refuse = false
   wrote = []
   history.replaceState(null, '', '/')
+  localStorage.clear()
   const { IDBFactory } = await import('fake-indexeddb')
   vi.stubGlobal('indexedDB', new IDBFactory())
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => Promise.resolve(answer(url, init)))
@@ -335,3 +342,53 @@ async function openReading() {
 function session(id: string, started_at: string, ended_at: string | null) {
   return { id, task_id: 'task-read', day: WEDNESDAY, started_at, ended_at, note: '', actor: 'human' }
 }
+
+const BY_NOESIS: Street = {
+  ...LIVED_IN,
+  tasks: [
+    ...LIVED_IN.tasks,
+    { id: 'c-stamps', subject: 'Buy stamps', due: WEDNESDAY, repeat_days: null, actor: 'agent:noesis' },
+  ],
+  changes: [
+    { id: 'c-stamps', at: '2026-12-23T12:00:00Z', actor: 'agent:noesis', what: 'Added the task “Buy stamps”', undone_by: null },
+    { id: 'c-gym', at: '2026-12-22T12:00:00Z', actor: 'agent:hygeia', what: 'Ticked “Gym”', undone_by: 'agent:hygeia' },
+  ],
+}
+
+test('what an agent added carries its name, is announced once, and can be undone', async () => {
+  street = BY_NOESIS
+  await start()
+  const row = await button('Open Buy stamps')
+  expect(row.textContent).toContain('Added by Noesis')
+  expect((await button('Open Buy eggs')).textContent).not.toContain('Added by')
+
+  fireEvent.click(await button(/^Noesis changed 1 thing/))
+  expect(location.pathname).toBe('/agents')
+  expect(screen.getByText(/Undone by Hygeia/)).toBeTruthy()
+  fireEvent.click(await button('Undo: Added the task “Buy stamps”'))
+  expect(await screen.findByText(/Undone by you/)).toBeTruthy()
+  expect(wrote).toMatchObject([{ method: 'POST', path: '/changes/c-stamps/undo' }])
+
+  fireEvent.click(await button('Back to Today'))
+  expect(screen.queryByRole('button', { name: 'Open Buy stamps' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /changed/ })).toBeNull()
+})
+
+test('an undo that is refused says why and leaves everything as it is', async () => {
+  street = BY_NOESIS
+  history.replaceState(null, '', '/agents')
+  await start()
+  refuse = true
+  fireEvent.click(await button('Undo: Added the task “Buy stamps”'))
+  expect((await screen.findByRole('alert')).textContent).toBe('This task was deleted.')
+  expect(await button('Undo: Added the task “Buy stamps”')).toBeTruthy()
+})
+
+test('Settings leads to what agents changed, seen or not', async () => {
+  street = BY_NOESIS
+  history.replaceState(null, '', '/settings')
+  await start()
+  fireEvent.click(await button(/^Noesis and Hygeia changed 2 things/))
+  fireEvent.click(await button('Back to Settings'))
+  expect(location.pathname).toBe('/settings')
+})

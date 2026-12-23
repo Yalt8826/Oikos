@@ -8,7 +8,7 @@ import type { Habit } from '../street/ops'
 import type { View } from '../street/store'
 import { monthsOf, streakLine, weekLabels, weeksOf } from '../street/views'
 import { tickHabit } from '../timer'
-import { lostLine } from './words'
+import { agentName, lostLine } from './words'
 
 type Props = { view: View; today: Day; onHabit: (habit: Habit) => void; onNewHabit: () => void }
 
@@ -54,6 +54,7 @@ export function HabitCards({ view, today, on, onOpen }: CardsProps) {
         <HabitCard
           name={habit.name}
           status={status}
+          by={on === 'habits' ? agentName(habit.actor) : ''}
           grid={grid}
           weeks={weeks}
           weekday={weekdayOf(today)}

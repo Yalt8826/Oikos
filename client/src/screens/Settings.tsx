@@ -6,12 +6,13 @@ import { Section } from '../parts/Section'
 import { waiting } from '../street/marks'
 import type { Quote } from '../street/ops'
 import type { View } from '../street/store'
+import { ToAgents } from './ToAgents'
 import { lostLine } from './words'
 import './Settings.css'
 
-type Props = { view: View; onQuote: (quote?: Quote) => void }
+type Props = { view: View; onQuote: (quote?: Quote) => void; onAgents: () => void }
 
-export function Settings({ view, onQuote }: Props) {
+export function Settings({ view, onQuote, onAgents }: Props) {
   const { queue, lostSince, street } = view
   const quotes = street.quotes.toReversed() // the newest is the one just added
   return (
@@ -35,6 +36,9 @@ export function Settings({ view, onQuote }: Props) {
         <button type="button" className="dashed" onClick={() => onQuote()}>
           Add a quote
         </button>
+      </Section>
+      <Section of="home" icon="agents" title="Agents" note="The last two weeks">
+        <ToAgents changes={street.changes} onOpen={onAgents} />
       </Section>
       <SignOut unsaved={queue.length} />
     </main>

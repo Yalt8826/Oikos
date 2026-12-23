@@ -1,6 +1,6 @@
 import { dayFrom, repeats, type TodayTask } from '../street/views'
 import type { Day } from '../street/days'
-import type { Habit, Session, Task } from '../street/ops'
+import type { Change, Habit, Session, Task } from '../street/ops'
 
 /** 'Every day. Counts for Reading' */
 export function taskLine(task: Task, habits: readonly Habit[]): string {
@@ -25,6 +25,17 @@ export function laterLine(task: Task, day: Day, habits: readonly Habit[], today:
 }
 
 export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
+
+/** 'Noesis' for what an agent did, nothing for what you did. */
+export const agentName = (actor: string) => (actor.startsWith('agent:') ? capital(actor.slice(6)) : '')
+
+/** 'Noesis changed 1 thing', 'Noesis and Hygeia changed 5 things' */
+export function newsLine(changes: readonly Change[]): string {
+  if (changes.length === 0) return 'What your agents changed'
+  const names = [...new Set(changes.map(({ actor }) => agentName(actor)))]
+  const who = names.length > 2 ? `${names.length} agents` : names.join(' and ')
+  return `${who} changed ${changes.length} ${changes.length === 1 ? 'thing' : 'things'}`
+}
 
 export const joinLines = (...parts: string[]) => parts.filter(Boolean).join('. ')
 
