@@ -1,6 +1,5 @@
 package com.yalt8826.oikos.widgets;
 
-import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
@@ -10,11 +9,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
+import com.yalt8826.oikos.Alarms;
 import com.yalt8826.oikos.MainActivity;
 import com.yalt8826.oikos.R;
 import java.time.LocalDateTime;
@@ -124,11 +123,7 @@ final class Widgets {
         long at = turn.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         PendingIntent newDay = PendingIntent.getBroadcast(context, 0,
             new Intent(context, WidgetEvents.class).setAction(WidgetEvents.NEW_DAY), PendingIntent.FLAG_IMMUTABLE);
-        AlarmManager alarms = context.getSystemService(AlarmManager.class);
-        // Android 12 allows this only after a visit to its settings. There it may come up to an hour late.
-        boolean exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms();
-        if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, newDay);
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, newDay);
+        Alarms.at(context, at, newDay);
 
         JobScheduler jobs = context.getSystemService(JobScheduler.class);
         if (jobs.getPendingJob(NEWS) != null) return;

@@ -4,6 +4,8 @@
     <string name="title_activity_main">OIKOS</string>
     <string name="package_name">com.yalt8826.oikos</string>
     <string name="custom_url_scheme">com.yalt8826.oikos</string>
+    <string name="rounds">Rounds and breaks</string>
+    <string name="rounds_about">When a round of a pomodoro session or its break is over.</string>
     <string name="widget_habits">Habits</string>
     <string name="widget_habits_about">Your habits with their last weeks. A tap ticks today.</string>
     <string name="widget_today">Today</string>

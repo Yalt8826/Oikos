@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
+        registerPlugin(FocusPlugin.class);
         registerPlugin(UpdaterPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         // Opened again from the list of recent apps, which is no new tap on a widget.

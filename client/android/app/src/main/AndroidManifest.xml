@@ -34,6 +34,11 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- Rings when a round or a break is over: docs/adr/007-pomodoro.md -->
+        <receiver
+            android:name=".Bell"
+            android:exported="false" />
+
         <!-- The widgets for the home screen: docs/adr/005-widgets.md -->
         <receiver
             android:name=".widgets.TodayWidget"
@@ -104,7 +109,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For the widgets: to send a tick once there is a connection. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- For the widgets: to turn at midnight and at 04:00 on time. Android grants it without asking. -->
+    <!-- For the end of a round or a break. Android asks when the first pomodoro is started. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- For the same, and for the widgets to turn at midnight and at 04:00 on time. Android grants it without asking. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- To install its own updates. Android asks the user once. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
