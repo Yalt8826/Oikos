@@ -1,0 +1,113 @@
+import { describe, expect, test } from 'vitest'
+import * as calendar from './calendar'
+import { addMonths, minutesOn, monthTitle } from './days'
+import { EMPTY, type CalendarEvent, type Street } from './ops'
+
+const TODAY = '2026-12-23' // a Wednesday
+const event = (id: string, more: Partial<CalendarEvent> = {}): CalendarEvent => ({
+  ...{ id, title: id, day: TODAY, last_day: more.day ?? TODAY, starts_at: null, ends_at: null },
+  ...{ repeat_days: null, until: null, place: '', label: '', actor: 'human', ...more },
+})
+const at = (starts_at: string, ends_at: string) => ({ starts_at, ends_at })
+const with_ = (more: Partial<Street>): Street => ({ ...EMPTY, ...more })
+
+describe('the month', () => {
+  test.each([
+    ['2026-12-23', '2026-11-30', '2027-01-03', 35],
+    ['2027-02-10', '2027-02-01', '2027-02-28', 28], // begins on a Monday and has four weeks
+    ['2026-08-01', '2026-07-27', '2026-09-06', 42],
+  ])('%s: whole weeks from %s to %s', (day, first, last, count) => {
+    const grid = calendar.monthGrid(day)
+    expect([grid[0], grid.at(-1), grid.length]).toEqual([first, last, count])
+  })
+  test('turning it goes over the end of a year', () => {
+    expect([addMonths('2026-12-31', 1), addMonths('2026-01-31', -1), addMonths('2026-03-31', -1)]).toEqual([
+      '2027-01-01',
+      '2025-12-01',
+      '2026-02-01',
+    ])
+    expect([monthTitle('2026-01-05', TODAY), monthTitle('2027-01-05', TODAY)]).toEqual(['January', 'Jan 2027'])
+  })
+})
+
+describe('events', () => {
+  const lecture = event('lecture', { day: '2026-12-21', repeat_days: '24', until: '2027-01-29', ...at('10:00', '11:00') })
+  const trip = event('trip', { day: '2026-12-31', last_day: '2027-01-02' })
+  const run = event('run', { day: '2027-01-01', ...at('06:00', '07:00') })
+  const street = with_({ events: [lecture, trip, run] })
+
+  // The same days as in server/tests/test_events.py
+  test.each([
+    ['2026-12-18', []],
+    ['2026-12-21', []],
+    [TODAY, ['lecture']],
+    ['2027-01-01', ['trip', 'run', 'lecture']],
+    ['2027-01-02', ['trip']],
+    ['2027-01-29', ['lecture']],
+    ['2027-02-03', []],
+  ])('on %s: %j', (day, names) => {
+    expect(calendar.eventsOn(street, day).map(({ id }) => id)).toEqual(names)
+  })
+  test('the next time one takes place', () => {
+    expect(calendar.nextOn(lecture, '2026-12-01')).toBe(TODAY)
+    expect(calendar.nextOn(lecture, '2026-12-24')).toBe('2026-12-25')
+    expect(calendar.nextOn(lecture, '2027-01-30')).toBeUndefined()
+    expect(calendar.nextOn(trip, '2027-01-01')).toBe('2027-01-01') // it goes on
+    expect(calendar.nextOn(trip, '2027-01-03')).toBeUndefined()
+  })
+  test('found once each: the next first, then the last of those over', () => {
+    const over = event('Old lecture', { day: '2026-08-03', repeat_days: '02', until: '2026-11-26' })
+    const found = calendar.findIn(with_({ events: [over, trip, { ...lecture, title: 'New lecture' }] }), ' LECTURE ', '2026-12-24')
+    expect(found.coming.map(({ key, day }) => [key, day])).toEqual([['lecture', '2026-12-25']])
+    expect(found.earlier.map(({ key, day }) => [key, day])).toEqual([['Old lecture', '2026-11-25']])
+  })
+  test('past midnight', () => {
+    expect(calendar.hoursOf(at('22:10', '06:30'))).toEqual({ from: 1330, to: 1830 })
+    expect(calendar.clockAt(1830)).toBe('06:30')
+    expect(minutesOn(TODAY, new Date(2026, 11, 24, 1, 30))).toBe(1530)
+  })
+  test('labels, the most used first', () => {
+    const labels = ['Personal', 'College', '', 'College'].map((label, n) => event(String(n), { label }))
+    expect(calendar.labelsIn(labels)).toEqual(['College', 'Personal'])
+  })
+})
+
+describe('tasks on a day', () => {
+  const task = (id: string, due: string, repeat_days: string | null = null) => ({ id, subject: id, due, repeat_days, actor: 'human' })
+  const street = with_({
+    tasks: [task('read', '2026-12-01', '0123456'), task('eggs', '2026-12-22'), task('rent', '2027-01-02'), task('bus', '2026-12-21')],
+    done: [
+      { task_id: 'read', day: '2026-12-21' },
+      { task_id: 'bus', day: '2026-12-21' },
+    ],
+  })
+  const on = (day: string, past: calendar.Past = new Map()) =>
+    calendar.tasksOn(street, past, day, TODAY).map(({ id, done }) => `${id}${done ? ' done' : ''}`)
+
+  test('done ones on the day they were done, open ones today, coming ones on their day', () => {
+    expect(on('2026-12-21')).toEqual(['read done', 'bus done'])
+    expect(on('2026-12-22')).toEqual([]) // eggs were due then, and wait today
+    expect(on(TODAY)).toEqual(['read', 'eggs'])
+    expect(on('2027-01-02')).toEqual(['read', 'rent'])
+  })
+  test('of long ago only what was fetched', () => {
+    expect(on('2026-10-05')).toEqual([])
+    const done = [{ day: '2026-10-05', task_id: 'gone', subject: 'Return library books' }]
+    expect(on('2026-10-05', new Map([['2026-10-05', { done, sessions: [] }]]))).toEqual(['gone done'])
+  })
+})
+
+describe('by the clock', () => {
+  const lanes = (...spans: [number, number][]) =>
+    calendar.sideBySide(spans.map(([from, to]) => ({ from, to }))).map(({ lane, lanes }) => `${lane + 1}/${lanes}`)
+  test('what overlaps lies side by side, and nothing else gets narrower', () => {
+    expect(lanes([600, 660], [660, 720])).toEqual(['1/1', '1/1'])
+    expect(lanes([600, 700], [660, 720], [710, 760], [800, 860])).toEqual(['1/2', '2/2', '1/2', '1/1'])
+    expect(lanes([600, 605], [610, 640])).toEqual(['1/2', '2/2']) // the first is drawn longer than it was
+  })
+  test('the usual hours, and more only when something needs them', () => {
+    expect(calendar.hoursShown([])).toEqual({ first: 8, last: 22 })
+    expect(calendar.hoursShown([{ from: 350, to: 400 }, { from: 1470, to: 1515 }])).toEqual({ first: 5, last: 26 })
+    expect(calendar.hoursShown([{ from: 1320, to: 2800 }])).toEqual({ first: 8, last: 30 })
+  })
+})

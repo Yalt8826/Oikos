@@ -86,10 +86,21 @@ export const useToday = (): Day => useSyncExternalStore(watchDay, () => dayOf(ne
 /** After midnight: the day that can be ended by hand. */
 export const useDayToEnd = (): Day | null => useSyncExternalStore(watchDay, () => dayToEnd(new Date(), ends()))
 
-export const PLACES = ['today', 'tasks', 'habits', 'food', 'notes', 'settings'] as const
+/** The time, good to half a minute. */
+export function useMinutes(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return now
+}
+
+export const PLACES = ['today', 'calendar', 'tasks', 'habits', 'food', 'notes', 'settings'] as const
 export type Place = (typeof PLACES)[number]
 export const NAMES: Record<Place, string> = {
   today: 'Today',
+  calendar: 'Calendar',
   tasks: 'Tasks',
   habits: 'Habits',
   food: 'Food',

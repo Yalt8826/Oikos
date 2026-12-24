@@ -10,6 +10,7 @@
   --ink: #000000;
 
   /* One for each page. Set through the .of- classes in base.css, never picked directly. */
+  --calendar: #c6a8f7;
   --tasks: #f0c24e;
   --habits: #a3c262;
   --food: #f58a4e;

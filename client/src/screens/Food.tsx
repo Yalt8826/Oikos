@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { store, useWide } from '../app'
+import { useMemo, useState } from 'react'
+import { store, useMinutes, useWide } from '../app'
 import { By } from '../parts/By'
 import { Columns } from '../parts/Columns'
 import { Header } from '../parts/Header'
@@ -241,14 +241,4 @@ function MealRow({ meal, today, now, onOpen }: { meal: Meal; today: Day; now: nu
       )}
     </li>
   )
-}
-
-/** The time, looked at often enough to notice two hours passing. */
-function useMinutes(): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return now
 }

@@ -6,8 +6,12 @@
 /* Whole keys only, so a colour never changes in the middle of one. */
 .greek-key svg {
   flex: none;
-  width: 25%;
-  width: round(up, 25%, 18px);
+  width: 20%;
+  width: round(up, 20%, 18px);
+}
+/* Up and down in turn, so the last one gets about as much as the others. */
+.greek-key svg:nth-child(even) {
+  width: round(down, 20%, 18px);
 }
 .greek-key svg:last-child {
   flex: 1;

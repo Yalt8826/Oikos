@@ -2,9 +2,9 @@ import { useId } from 'react'
 import './GreekKey.css'
 
 /** Whose colour something wears. Home wears everyone's. */
-export type Owner = 'home' | 'tasks' | 'habits' | 'food' | 'notes'
+export type Owner = 'home' | 'calendar' | 'tasks' | 'habits' | 'food' | 'notes'
 
-const EVERYONE = ['tasks', 'habits', 'food', 'notes'] as const
+const EVERYONE = ['calendar', 'tasks', 'habits', 'food', 'notes'] as const
 
 /** The band under every title: the page's own colour, or on home one stretch for each page. */
 export function GreekKey({ of }: { of: Owner }) {

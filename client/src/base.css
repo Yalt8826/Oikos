@@ -66,6 +66,9 @@ button:disabled {
 .of-home {
   --own: var(--text);
 }
+.of-calendar {
+  --own: var(--calendar);
+}
 .of-tasks {
   --own: var(--tasks);
 }

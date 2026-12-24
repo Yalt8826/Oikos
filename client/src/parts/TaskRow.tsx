@@ -42,16 +42,33 @@ export const TaskRow = memo(function TaskRow({ subject, meta, by, mark, onTick, 
   )
 })
 
-/** A task on a day that has not come: it can be opened, not ticked. */
-export function ComingRow({ subject, meta, by, onOpen }: Pick<Props, 'subject' | 'meta' | 'by' | 'onOpen'>) {
+type OtherDay = Pick<Props, 'subject' | 'meta'> & {
+  by?: string
+  /** On a day that is over: it was done then. */
+  done?: boolean
+  /** Left out where there is nothing left to open. */
+  onOpen?: (() => void) | undefined
+}
+
+/** A task on a day that has not come, or is over: it can be opened, not ticked. */
+export function ComingRow({ subject, meta, by = '', done = false, onOpen }: OtherDay) {
   return (
-    <li className="task-row coming">
-      <span className="empty-box" aria-hidden="true" />
-      <button type="button" className="words" onClick={onOpen} aria-label={`Open ${subject}`}>
-        <span className="subject">{subject}</span>
-        <span className="meta">
-          <By name={by} after={meta} />
+    <li className="task-row coming" data-done={done || undefined}>
+      {done ? (
+        <span className="done-box">
+          <TickBox mark="done" />
+          <span className="visually-hidden">Done:</span>
         </span>
+      ) : (
+        <span className="empty-box" aria-hidden="true" />
+      )}
+      <button type="button" className="words" onClick={onOpen} disabled={!onOpen} aria-label={onOpen && `Open ${subject}`}>
+        <span className="subject">{subject}</span>
+        {(meta || by) && (
+          <span className="meta">
+            <By name={by} after={meta} />
+          </span>
+        )}
       </button>
     </li>
   )

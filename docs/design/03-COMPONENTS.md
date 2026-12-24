@@ -89,9 +89,18 @@ another brings the rest back. Back and `Esc` leave it; the timer runs on.
 **Bells.** One notification, replaced each time: "Round 1 is done. Break for 5 min, until 11:05", "The break is over. Round
 2 of 4", "Home. All 4 rounds are done". Two short buzzes. A tap opens the voyage. While the voyage is in view the phone only buzzes.
 
+## Events
+An **event row** has its hours in front in the typewriter face, lilac until it is over, then grey; "All day" when it has
+none. Under the name: label, place, how it repeats. A tap opens Edit event.
+**By the clock** what is planned is an outline in lilac, and what was done is filled in gold: a session, from start to stop.
+A meal is a cup with its kcal at the right, only the cup when something is under it. Things at the same time
+share the width. A line shows where now is. The day is drawn from 08:00 to 22:00, and further when something needs it.
+**In the month** an event is a short lilac line, a task a gold square, a habit an olive one: filled = done. On a PC they
+have names, four to a day and then "2 more".
+
 ## Quote
 Centered under the band on Today: the title face at 19px, who said it in the typewriter face. Around
-it a 1.5px frame in the four colours, gold to blue from left to right like the band. It is text to
+it a 1.5px frame in the five colours, lilac to blue from left to right like the band. It is text to
 read, not something to tap.
 
 ## Action button (the only navigation on the phone)
@@ -102,12 +111,12 @@ says what the icon cannot: the next habit, "New session", "New note", or the dig
 "Break 3:50". On a running session a tap opens the voyage.
 | State | Deltas |
 |---|---|
-| idle | plus on Today and Tasks, tick on Habits, cup on Food, pencil on Notes; on a task play for Sessions, pencil for Notes |
+| idle | plus on Today, Calendar and Tasks, tick on Habits, cup on Food, pencil on Notes; on a task play for Sessions, pencil for Notes |
 | holding | 95% size, an ivory ring runs round it; the hold counts at 200ms |
 | nothing left to tick | outline and icon in olive on black, no tag; holding still works |
 | hidden | Login; the voyage; the session page (the Stop bar takes its place) |
 
-Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
+Tap: Today = Capture · Calendar = New event, on the day it shows · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
 page = New subtasks, New session or New note, by tab. Settings = Add a quote.
 Food changes to Photo only if the photo test passes (PLAN §Phase 4).
 
@@ -116,13 +125,15 @@ Black, an ivory line on top, the band in the colour of what is being changed, a 
 colour, one filled main button and a plain Close. Close by picking, tapping outside, or system back.
 | Sheet | Opens from | Contents |
 |---|---|---|
-| Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Meal or Note files it. Task goes on to New task with the text filled in, and is off with a photo. Meal needs a few words, Note takes a photo alone |
+| Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Event, Meal or Note files it. Task and Event go on to their own sheet with the text filled in, and are off with a photo. Meal needs a few words, Note takes a photo alone |
 | Switch screens | holding the action button | "Capture anything", which opens Capture; the places with icon, colour and one line of status |
 | Log a meal | the action button on Food | what you ate, optional photo (taken or chosen), Log meal |
 | Edit meal | a meal on Food | the words, the photo, kcal, protein and carbs, what the estimate assumed. Other words are estimated anew; typed numbers stay |
 | Note | the action button on Notes; a note there | the text, a photo, tags: a field for a new one, then those in use, the chosen ones filled. A photo opens over the whole screen; a tap there brings it closer |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
+| New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event or Task, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, with Until; Place; Belongs to: one label, new or in use |
+| Edit event | an event, anywhere | the same; Save and Delete. For one that repeats, both are for all its days |
 | New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |
 | Edit subtask | Edit on a subtask's page | the name; Save and Delete |
 | New session | the action button on Sessions; `Space` on PC | Normal or Pomodoro, which adds three steppers: focus, break, rounds; For; one line of what it comes to: "1 h 40 min of work in 1 h 55 min. Home at 13:55." The last choice is kept |

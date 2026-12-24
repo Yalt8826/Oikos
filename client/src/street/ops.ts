@@ -97,6 +97,28 @@ export type Quote = {
   day: Day
 }
 
+/** What takes place at a time. Its days and hours are those on the wall, not moments. */
+export type CalendarEvent = {
+  id: string
+  title: string
+  /** Repeating: the first day it can fall on. */
+  day: Day
+  /** The same day, unless it lasts for several whole ones. */
+  last_day: Day
+  /** '10:00'; null for the whole day. */
+  starts_at: string | null
+  /** Before starts_at: the next morning. */
+  ends_at: string | null
+  /** Weekdays as digits, Monday 0; null for once. */
+  repeat_days: string | null
+  /** The last day it can fall on; null while it goes on. */
+  until: Day | null
+  place: string
+  /** What it belongs to, in a word: 'College'. */
+  label: string
+  actor: string
+}
+
 /** Something an agent did, in the server's words. Kept two weeks. */
 export type Change = {
   id: string
@@ -132,11 +154,14 @@ export type Street = {
   changes: readonly Change[]
   /** The days that were ended by hand after midnight, the oldest first. */
   day_ends: readonly DayEnd[]
+  /** All of them, those over long ago too. */
+  events: readonly CalendarEvent[]
 }
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
 export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
+export type EventValues = Omit<CalendarEvent, 'id' | 'actor'>
 export type SessionChange = Partial<{ ended_at: string; note: string; subtask_id: string | null }>
 
 /** Everything the app can change. Each one is safe to send twice. */
@@ -175,6 +200,9 @@ export type Op =
   | { do: 'add-quote'; quote: Quote }
   | { do: 'edit-quote'; id: string; change: Partial<Pick<Quote, 'text' | 'author'>> }
   | { do: 'delete-quote'; id: string }
+  | { do: 'add-event'; event: { id: string } & EventValues }
+  | { do: 'edit-event'; id: string; change: Partial<EventValues> }
+  | { do: 'delete-event'; id: string }
   /** Never taken back. */
   | { do: 'end-day'; day: Day; at: string }
 
@@ -192,6 +220,7 @@ export const EMPTY: Street = {
   quotes: [],
   changes: [],
   day_ends: [],
+  events: [],
 }
 
 export function request(op: Op): { method: string; path: string; body?: unknown } {
@@ -254,6 +283,12 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'PATCH', path: `/quotes/${op.id}`, body: op.change }
     case 'delete-quote':
       return { method: 'DELETE', path: `/quotes/${op.id}` }
+    case 'add-event':
+      return { method: 'POST', path: '/events', body: op.event }
+    case 'edit-event':
+      return { method: 'PATCH', path: `/events/${op.id}`, body: op.change }
+    case 'delete-event':
+      return { method: 'DELETE', path: `/events/${op.id}` }
     case 'end-day':
       return { method: 'PUT', path: `/days/${op.day}/end`, body: { ended_at: op.at } }
   }
@@ -361,6 +396,13 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, quotes: changed(street.quotes, op.id, op.change) }
     case 'delete-quote':
       return { ...street, quotes: without(street.quotes, op.id) }
+    case 'add-event':
+      if (street.events.some(({ id }) => id === op.event.id)) return street
+      return { ...street, events: [...street.events, { ...op.event, actor: 'human' }] }
+    case 'edit-event':
+      return { ...street, events: changed(street.events, op.id, op.change) }
+    case 'delete-event':
+      return { ...street, events: without(street.events, op.id) }
     case 'end-day':
       if (street.day_ends.some(({ day }) => day === op.day)) return street
       return { ...street, day_ends: [...street.day_ends, { day: op.day, ended_at: op.at }] }

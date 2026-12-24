@@ -45,7 +45,7 @@ in ~2–3 weekends.
   one all day, on every device; none comes back before half of the others were shown.
 - Tomorrow's tasks sit at the bottom of Today, where they can be added to but not ticked.
 - Subtasks of a recurring task stay ticked; they track the work, not the day.
-- Timed week-grid: OUT (the v1 complexity trap).
+- Timed week-grid: OUT of v1 (its complexity trap). Hours came with the calendar, for events only (§5).
 
 ### 2. Notes (shared, no Obsidian)
 - A Notes section **inside OIKOS**. Zero vault integration.
@@ -79,6 +79,16 @@ in ~2–3 weekends.
 - Reminders: **none in v1**. An agent-side nudge is the first candidate after it. The only notifications are those at
   the end of a round or a break, asked for by starting one (ADR-007).
 
+### 5. Calendar (since `v1.3`)
+- **Events:** a name, and a time or whole days, one or several; a place; one label, like College. They repeat on chosen
+  weekdays, until a day if wanted. Agents add and change them too.
+- **An event is on its date and at the hour on the wall.** 01:30 on Friday is Friday, not Thursday's evening as for a tick;
+  an end before the start is the next morning.
+- **Tasks, habits, sessions and meals are in it,** each still kept where it was. Planned and done are drawn differently.
+- Month, day and list. All events have one colour, the calendar's; labels tell them apart.
+- A repeating event is one entry: changing or deleting it is for all its days, until Phase 8 step 2.
+- Left out: guests, sharing, video links, booking pages, several time zones.
+
 ### Infrastructure (v1 IN)
 - First-party login (the app asks you once; single user).
 - The app keeps its own copy of the data, so it opens without a connection. Offline queue for captures + ticks + session start/stop. Each queued item has its own id, so
@@ -101,11 +111,12 @@ in ~2–3 weekends.
 Weekly review · vault adapters · push notifications from the server · agent console UI ·
 email ingest · goals/projects boards · multi-user anything.
 
-## Screens (phone-first, 6, plus sheets that open over them)
+## Screens (phone-first, plus sheets that open over them)
 | Screen | Contents |
 |---|---|
 | **Login** | once; session persists |
 | **Today** | a quote, today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
+| **Calendar** | month, day by the clock, and list with a search; events, tasks, habits, sessions and meals |
 | **Agents** | what agents changed in two weeks, with Undo |
 | **Tasks** | every task: to do, repeating, finished lately |
 | **Task page** | every past session, every note, edit/delete; subtasks, each with its own sessions and notes; New session opens its own page with the timer and note; later logging a past session |
@@ -114,7 +125,7 @@ email ingest · goals/projects boards · multi-user anything.
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
 | **Settings** | the quotes, sign out |
 
-Sheets: capture · log a meal · new/edit task · new/edit session · edit note · quote · new habit · switch screens.
+Sheets: capture · log a meal · new/edit task · new/edit event · new/edit session · edit note · quote · new habit · switch screens.
 
 ## Data model sketch
 ```
@@ -124,6 +135,8 @@ Sheets: capture · log a meal · new/edit task · new/edit session · edit note 
 day_end(day, ended_at)                                           -- ended by hand after midnight, never undone
 task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
+event(id, title, day, last_day, starts_at, ends_at,               -- wall clock 'HH:MM', both null: whole days
+      repeat_days, until, place, label)                          -- repeat_days as for a task; label: one, can be empty
 subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
 session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
 task_note(id, task_id, text, written_at)                         -- on a task, outside a session
@@ -325,6 +338,18 @@ Asked for by Yashas on 2026-12-24, on top of the widgets.
 rounds are there with the right times and their own notes when the app is opened again.
 Built 2026-12-24. On an emulator in forced deep sleep every bell came on the second, also after the app had been killed,
 and the rounds were saved with the right times. Open: how it runs on the Nothing phone, and what an hour of it costs in battery.
+
+### Phase 8 — Calendar (`v1.3`)
+Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and habits of the app in it.
+1. A mockup, `design/mockups/calendar.html`, approved the same day: `docs: a mockup for the calendar`
+2. Events, and month, day and list: `feat(server): events, and what was done long ago`,
+   `feat(client): a calendar, by month, by day and as a list`
+3. Reminders on the phone and the PC; changing one day of a repeating event; repeating by month and year
+4. A week and three days by the clock, hours for a task, dragging on a PC
+
+**Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
+without a connection is saved once, and an agent can add one when asked.
+**Open:** meals in the week, and set days for a habit. Reading Google Calendar may come later.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food

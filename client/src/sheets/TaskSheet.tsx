@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { store } from '../app'
 import { Choices, Field, SheetActions } from '../parts/Form'
-import { addDays, dateName, weekdayOf, type Day } from '../street/days'
+import { Repeats } from '../parts/Repeats'
+import { addDays, dateName, type Day } from '../street/days'
 import type { Habit, Task, TaskChange } from '../street/ops'
+import { EventOrTask } from './EventSheet'
 
 type Props = {
   today: Day
@@ -14,26 +16,21 @@ type Props = {
   due?: Day | undefined
   onClose: () => void
   onDelete: (task: Task) => void
+  /** In the calendar, where a new one may turn out to be an event. */
+  onEvent?: ((title: string, day: Day) => void) | undefined
 }
 
-const EVERY_DAY = '0123456'
-const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-type Repeat = 'never' | 'daily' | 'some'
-
-export function TaskSheet({ today, habits, task, subject: written = '', due: firstDue, onClose, onDelete }: Props) {
+export function TaskSheet({ today, habits, task, subject: written = '', due: firstDue, onClose, onDelete, onEvent }: Props) {
   const tomorrow = addDays(today, 1)
   const [subject, setSubject] = useState(task?.subject ?? written)
   const [due, setDue] = useState(task?.due ?? firstDue ?? today)
   const [picking, setPicking] = useState(due !== today && due !== tomorrow)
-  const [days, setDays] = useState(task?.repeat_days ?? '')
-  const [repeat, setRepeat] = useState<Repeat>(!days ? 'never' : days === EVERY_DAY ? 'daily' : 'some')
+  const [repeat_days, setRepeat] = useState(task?.repeat_days ?? null)
   const wasFor = habits.find(({ task_id }) => task && task_id === task.id)?.id ?? null
   const [countsFor, setCountsFor] = useState<string | null>(wasFor)
 
-  const repeat_days = repeat === 'never' ? null : repeat === 'daily' ? EVERY_DAY : days
   const ready = subject.trim() !== '' && repeat_days !== '' && due !== ''
-  const showWhen = !task || repeat === 'never'
+  const showWhen = !task || repeat_days === null
 
   const save = () => {
     const values = { subject: subject.trim(), due, repeat_days }
@@ -55,9 +52,6 @@ export function TaskSheet({ today, habits, task, subject: written = '', due: fir
     onClose()
   }
 
-  const toggleDay = (digit: string) =>
-    setDays(days.includes(digit) ? days.replace(digit, '') : [...days, digit].sort().join(''))
-
   return (
     <form
       onSubmit={(event) => {
@@ -66,6 +60,7 @@ export function TaskSheet({ today, habits, task, subject: written = '', due: fir
       }}
     >
       <h2>{task ? 'Edit task' : 'New task'}</h2>
+      {onEvent && <EventOrTask chosen="task" onChoose={() => onEvent(subject.trim(), due)} />}
       <Field
         label="What needs doing?"
         value={subject}
@@ -95,32 +90,8 @@ export function TaskSheet({ today, habits, task, subject: written = '', due: fir
           )}
         </>
       )}
-      <Choices
-        label="Repeats"
-        options={[
-          { value: 'never', label: 'Never' },
-          { value: 'daily', label: 'Every day' },
-          { value: 'some', label: 'Some days' },
-        ]}
-        chosen={(value) => value === repeat}
-        onChoose={(value) => {
-          setRepeat(value as Repeat)
-          if (value === 'some' && (days === '' || days === EVERY_DAY)) setDays(String(weekdayOf(due || today)))
-        }}
-      />
-      {repeat === 'some' && (
-        <div className="weekdays">
-          <Choices
-            label="On which days"
-            hideLabel
-            options={LETTERS.map((label, n) => ({ value: String(n), label, say: NAMES[n] ?? label }))}
-            chosen={(digit) => days.includes(digit)}
-            onChoose={toggleDay}
-          />
-          {days === '' && <p className="hint">Choose at least one day.</p>}
-        </div>
-      )}
-      {task && repeat !== 'never' && habits.length > 0 && (
+      <Repeats days={repeat_days} from={due || today} onChange={setRepeat} />
+      {task && repeat_days !== null && habits.length > 0 && (
         <Choices
           label="Counts for a habit"
           options={[{ value: null, label: 'None' }, ...habits.map(({ id, name }) => ({ value: id, label: name }))]}

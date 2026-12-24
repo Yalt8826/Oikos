@@ -1,6 +1,6 @@
 import { dayFrom, repeats, type TodayTask } from '../street/views'
-import { dayOf, type Day, type DayEnd } from '../street/days'
-import type { Change, Habit, Page, Session, Task } from '../street/ops'
+import { dateName, dayOf, type Day, type DayEnd } from '../street/days'
+import type { CalendarEvent, Change, Habit, Page, Session, Task } from '../street/ops'
 import { endOf, isHome, type Pomodoro, type Work } from '../street/pomodoro'
 import { spell, totalOf } from '../street/sessions'
 
@@ -25,6 +25,14 @@ export function laterLine(task: Task, day: Day, habits: readonly Habit[], today:
   // Repeating tasks that have begun come up within a week, which their weekdays already say.
   return joinLines(task.due > today ? `From ${dayFrom(day, today)}` : '', taskLine(task, habits))
 }
+
+/** 'College. Hall 2. Mon, Wed, Fri' */
+export const eventLine = ({ label, place, repeat_days, day, last_day }: CalendarEvent) =>
+  joinLines(
+    label,
+    place,
+    repeat_days !== null ? repeats(repeat_days) : last_day > day ? `${dateName(day)} to ${dateName(last_day)}` : '',
+  )
 
 export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 

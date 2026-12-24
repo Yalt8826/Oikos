@@ -15,6 +15,7 @@ people close to the five below.
 | `edge` | `#4A463D` | the outline of a card, an empty day | 2.23, never the only sign of anything |
 | `rule` | `#2E2B25` | the line between two rows | decorative |
 | `ink` | `#000000` | text and icons on a page's colour | 8.6 or more |
+| `calendar` | `#C6A8F7` | lilac: events, their page | 10.35 |
 | `tasks` | `#F0C24E` | gold: tasks, their page, the timer | 12.53 |
 | `habits` | `#A3C262` | olive | 10.45 |
 | `food` | `#F58A4E` | clay | 8.63 |
@@ -35,16 +36,18 @@ they are hidden from screen readers. The set is in `client/src/parts/Icon.tsx`.
 | Icon | Means |
 |---|---|
 | Key | today, and the days after it |
+| Sundial | the calendar, an event |
 | Temple | tasks |
 | Olive leaf | habits; a laurel sprig beside each one |
 | Cup | food |
 | Tablet | notes |
 
 **The band.** One line of Greek key under every title and on top of every sheet, 11px high, in the
-page's colour. On home, the sheet for switching screens and Login it is all four, a quarter each,
+page's colour. On home, the sheet for switching screens and Login it is all five, a fifth each,
 changing between two keys and never inside one.
 
-**The app's icon.** A temple in ivory on black, with four columns: one in each page's colour.
+**The app's icon.** A temple in ivory on black, with four columns: gold, olive, clay and blue. The calendar came
+later and has none.
 
 ## Habit squares
 Ticked or empty only: `habit_tick` is one row per day, so there are no levels to show. Ticked is

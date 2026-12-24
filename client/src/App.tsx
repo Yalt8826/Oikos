@@ -22,6 +22,7 @@ import { Places } from './parts/Places'
 import { Sheet } from './parts/Sheet'
 import { Focus, useRounds } from './rounds'
 import { Agents } from './screens/Agents'
+import { Calendar, type CalendarShows } from './screens/Calendar'
 import { FocusPage } from './screens/FocusPage'
 import { Food, type FoodShows } from './screens/Food'
 import { FoodDayPage } from './screens/FoodDayPage'
@@ -37,6 +38,7 @@ import { Today } from './screens/Today'
 import { doneLine, pagesLine } from './screens/words'
 import { CaptureSheet } from './sheets/CaptureSheet'
 import { EndDaySheet } from './sheets/EndDaySheet'
+import { EventSheet } from './sheets/EventSheet'
 import { HabitSheet } from './sheets/HabitSheet'
 import { MealSheet, NewMealSheet } from './sheets/MealSheet'
 import { NewSessionSheet } from './sheets/NewSessionSheet'
@@ -47,8 +49,9 @@ import { SessionSheet } from './sheets/SessionSheet'
 import { NewSubtasksSheet, SubtaskSheet } from './sheets/SubtaskSheet'
 import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
-import { addDays, type Day } from './street/days'
-import type { Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
+import { eventsLine } from './street/calendar'
+import { addDays, dateName, type Day } from './street/days'
+import type { CalendarEvent, Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
 import { fateOf, isHome, workOf } from './street/pomodoro'
 import { UNDO_MS } from './street/store'
@@ -62,7 +65,9 @@ import './App.css'
 type Shown =
   | { sheet: 'places' }
   | { sheet: 'capture' }
-  | { sheet: 'task'; task?: Task; subject?: string; due?: Day }
+  /** OrEvent: a new one from the calendar, which may still become an event. */
+  | { sheet: 'task'; task?: Task; subject?: string; due?: Day; orEvent?: boolean }
+  | { sheet: 'event'; event?: CalendarEvent; title?: string; day?: Day; from?: string; orTask?: boolean }
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'new-session'; task: Task; subtask: string | null }
   | { sheet: 'session'; session: Session; about: string }
@@ -79,6 +84,7 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   places: { label: 'Switch screens', of: 'home' },
   capture: { label: 'Capture', of: 'home' },
   task: { label: 'Task', of: 'tasks' },
+  event: { label: 'Event', of: 'calendar' },
   habit: { label: 'Habit', of: 'habits' },
   'new-session': { label: 'New session', of: 'tasks' },
   session: { label: 'Session', of: 'tasks' },
@@ -93,6 +99,7 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
 }
 
 const ALL_TICKED = 'All ticked'
+const THIS_MONTH: CalendarShows = { view: 'month', day: null }
 
 export function App() {
   const view = useView()
@@ -138,6 +145,10 @@ function Street() {
   /** Kept while one of the previous days is open, so coming back leads to the same list. */
   const [foodShows, setFoodShows] = useState<FoodShows>('today')
   if (place !== 'food' && place !== 'day' && foodShows !== 'today') setFoodShows('today')
+
+  /** Kept while a task is open that was found in the calendar. */
+  const [calendarShows, setCalendarShows] = useState<CalendarShows>(THIS_MONTH)
+  if (place !== 'calendar' && place !== 'task' && calendarShows !== THIS_MONTH) setCalendarShows(THIS_MONTH)
 
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
@@ -196,6 +207,7 @@ function Street() {
     remove({ do: 'delete-session', id: session.id }, 'the session')
   }
   const capture = () => show({ sheet: 'capture' })
+  const newEvent = (on: Day, from?: string) => show({ sheet: 'event', day: on, orTask: true, ...(from ? { from } : {}) })
   /** The timer of the page that is open: on a step's page only its own. */
   const timer = running && (!subtask || running.session.subtask_id === subtask.id) ? running : undefined
   const startOrStop = (of: Task) => {
@@ -269,6 +281,10 @@ function Street() {
     }
     if (place === 'tasks') {
       return { of: 'tasks' as const, label: 'Add task', icon: 'add' as const, onTap: () => show({ sheet: 'task' }) }
+    }
+    if (place === 'calendar') {
+      const onTap = () => newEvent(calendarShows.day ?? today)
+      return { of: 'calendar' as const, label: 'New event', icon: 'add' as const, onTap }
     }
     if (place === 'food') {
       return { of: 'food' as const, label: 'Log a meal', icon: 'food' as const, onTap: logOne }
@@ -390,6 +406,17 @@ function Street() {
             onNew={() => show({ sheet: 'page' })}
             onPage={(page) => show({ sheet: 'page', page })}
           />
+        ) : place === 'calendar' ? (
+          <Calendar
+            view={view}
+            today={today}
+            shows={calendarShows}
+            onShow={setCalendarShows}
+            onNew={newEvent}
+            onEvent={(event) => show({ sheet: 'event', event })}
+            onTask={openTask}
+            onMeal={(meal) => show({ sheet: 'meal', meal })}
+          />
         ) : place === 'tasks' ? (
           <Tasks view={view} today={today} onTask={openTask} onNew={() => show({ sheet: 'task' })} />
         ) : place === 'habits' ? (
@@ -412,6 +439,7 @@ function Street() {
             view={view}
             today={today}
             onTask={openTask}
+            onEvent={(event) => show({ sheet: 'event', event })}
             onAddTomorrow={() => show({ sheet: 'task', due: addDays(today, 1) })}
             onNewHabit={() => show({ sheet: 'habit' })}
             onTasks={() => go({ place: 'tasks' })}
@@ -464,6 +492,7 @@ function Street() {
             here={place === 'task' || place === 'agents' || place === 'day' ? undefined : place}
             lines={{
               today: doneLine(tasksToday(street, today)) || 'No tasks today',
+              calendar: eventsLine(street, today),
               tasks: tasksLine(street, today),
               habits: habitsLine(street.habits, today),
               food: mealsLine(mealsOf(street, today)),
@@ -482,6 +511,7 @@ function Street() {
           <CaptureSheet
             key={number}
             onTask={(subject) => show({ sheet: 'task', subject })}
+            onEvent={(title) => show({ sheet: 'event', title })}
             onNote={(text, photo) => {
               addPage({ text, photo })
               setTag(null) // on Notes itself, so it is there to be seen
@@ -507,11 +537,35 @@ function Street() {
             task={what.task}
             subject={what.subject}
             due={what.due}
+            onEvent={what.orEvent ? (title, on) => show({ sheet: 'event', title, day: on, orTask: true }) : undefined}
             onClose={close}
             onDelete={({ id, subject }) => {
               if (task) go({ place: from })
               remove({ do: 'delete-task', id }, subject)
             }}
+          />
+        )}
+        {what.sheet === 'event' && (
+          <EventSheet
+            key={number}
+            today={today}
+            events={street.events}
+            event={what.event}
+            title={what.title}
+            day={what.day}
+            from={what.from}
+            onTask={what.orTask ? (subject, due) => show({ sheet: 'task', subject, due, orEvent: true }) : undefined}
+            onAdded={(on) => {
+              const look = () => setCalendarShows(({ view }) => ({ view, day: on === today ? null : on }))
+              if (place === 'calendar') return look()
+              const act = () => {
+                go({ place: 'calendar' })
+                look()
+              }
+              setSaid({ text: `In the calendar, ${on === today ? 'today' : dateName(on)}.`, label: 'Open', act, leadsTo: 'calendar' })
+            }}
+            onClose={close}
+            onDelete={({ id, title }) => remove({ do: 'delete-event', id }, title)}
           />
         )}
         {what.sheet === 'habit' && (

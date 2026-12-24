@@ -1,15 +1,17 @@
 import { useMemo } from 'react'
-import { newFromAgents, useDayToEnd, useWide } from '../app'
+import { newFromAgents, useDayToEnd, useMinutes, useWide } from '../app'
 import { By } from '../parts/By'
 import { Columns } from '../parts/Columns'
+import { EventRow } from '../parts/EventRow'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
 import { ComingRow } from '../parts/TaskRow'
+import { eventsOn } from '../street/calendar'
 import { addDays, dateName, weekdayName, type Day } from '../street/days'
 import { didntSave, tickInQueue, waiting } from '../street/marks'
 import { figure, mealsLine, mealsOf, totals } from '../street/meals'
-import type { Task } from '../street/ops'
+import type { CalendarEvent, Task } from '../street/ops'
 import { quoteFor } from '../street/quotes'
 import { onDay, spell, totalOf } from '../street/sessions'
 import type { Queued } from '../street/storage'
@@ -17,6 +19,7 @@ import type { View } from '../street/store'
 import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
 import { subtasksLine } from '../street/subtasks'
 import { firstWords } from '../writing'
+import { isOver } from './CalendarDay'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
 import { writtenLine } from './Notes'
@@ -29,6 +32,7 @@ type Props = {
   view: View
   today: Day
   onTask: (task: Task) => void
+  onEvent: (event: CalendarEvent) => void
   onAddTomorrow: () => void
   onNewHabit: () => void
   onTasks: () => void
@@ -44,13 +48,16 @@ type Props = {
 
 /** The day on one page. On a PC all of it is in view, so there it needs no tally. */
 export function Today(props: Props) {
-  const { view, today, onTask, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
+  const { view, today, onTask, onEvent, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
   const { onFood, onNewMeal, onNotes, onCapture, onEndDay } = props
   const toEnd = useDayToEnd()
+  const now = useMinutes()
   const wide = useWide()
   const { street, queue, lostSince, loaded } = view
   const tasks = useMemo(() => tasksToday(street, today), [street, today])
   const tomorrow = useMemo(() => tasksTomorrow(street, today), [street, today])
+  const events = useMemo(() => eventsOn(street, today), [street, today])
+  const eventsTomorrow = useMemo(() => eventsOn(street, addDays(today, 1)), [street, today])
   const later = useMemo(() => tasksLater(street, today).length, [street, today])
   const quote = useMemo(() => quoteFor(today, street.quotes), [today, street.quotes])
   const news = useMemo(() => newFromAgents(street.changes), [street.changes])
@@ -119,6 +126,15 @@ export function Today(props: Props) {
 
       {news.length > 0 && <ToAgents changes={news} onOpen={onAgents} />}
     </>
+  )
+  const happening = events.length > 0 && (
+    <Section of="calendar" icon="calendar" title="Events" label="Events today">
+      <ul className="card">
+        {events.map((event) => (
+          <EventRow key={event.id} event={event} over={isOver(event, today, now)} onOpen={() => onEvent(event)} />
+        ))}
+      </ul>
+    </Section>
   )
   const tasksToDo = (
     <Section of="tasks" icon="tasks" title="Tasks" note={carried ? `${carried} from before` : ''} label="Tasks today">
@@ -194,8 +210,11 @@ export function Today(props: Props) {
   const comingUp = (
     <>
       <Section of="home" icon="today" title={weekdayName(addDays(today, 1))} note="Tomorrow" label="Tomorrow">
-        {tomorrow.length > 0 && (
+        {tomorrow.length + eventsTomorrow.length > 0 && (
           <ul className="card">
+            {eventsTomorrow.map((event) => (
+              <EventRow key={event.id} event={event} onOpen={() => onEvent(event)} />
+            ))}
             {tomorrow.map((task) => (
               <ComingRow
                 key={task.id}
@@ -227,6 +246,7 @@ export function Today(props: Props) {
         <Columns>
           <>
             {notices}
+            {happening}
             {tasksToDo}
             {comingUp}
           </>
@@ -273,6 +293,7 @@ export function Today(props: Props) {
           </button>
         </div>
       )}
+      {happening}
       {tasksToDo}
       {habitCards}
       {foodAndNotes}

@@ -6,8 +6,8 @@ stamps, on pure black, with one colour for each page.
 ## Hard constraints (Phase 0 — nothing below overrides these)
 1. A real Android app with the screens inside it (ADR-003) — system back gesture, drawn behind the status and
    navigation bars. The same screens open in a PC browser
-2. Exactly 9 screens in v1 (Login, Today, Tasks, Task page, Notes, Food, Habits, Settings, Agents); everything else is a
-   sheet over one of them (capture, log a meal, new/edit task, log a session, new habit, switcher)
+2. Exactly 10 screens (Login, Today, Calendar, Tasks, Task page, Notes, Food, Habits, Settings, Agents); everything else
+   is a sheet over one of them (capture, log a meal, new/edit task or event, log a session, new habit, switcher)
 3. Offline is a first-class state — queued/pending visually distinct everywhere
 4. Two authors — human + agents; agent-written items always attributed
 5. Live timers on the task page
@@ -45,6 +45,7 @@ in three small things that cost nothing to keep: the Greek key, the stamp, and t
 PC). It is static, and its tasks, meals, notes and histories are sample data.
 **Phone widgets:** `mockups/widgets.html`, two or three versions of each and their states. Built from it: Today A,
 Habits B and Add task A, chosen 2026-12-24 (03 §Phone widgets).
-**Calendar:** `mockups/calendar.html`, a working drawing for the PC and the phone. Proposed 2026-12-24, not decided.
+**Calendar:** `mockups/calendar.html`, a working drawing for the PC and the phone, chosen 2026-12-24. Built so
+far: month, day and list. Week, reminders and dragging are still only drawn (PLAN §Phase 8).
 Historical, do not take values from them: lit-windows, lit-windows-pc (v0.1), hearth, iron, ledger,
 almanac, almanac-prototype.

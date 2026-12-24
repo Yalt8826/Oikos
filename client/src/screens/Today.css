@@ -1,7 +1,7 @@
 .today .quote {
   margin: 16px var(--gutter) 0;
   padding: 15px 15px 13px;
-  /* A thin frame in the four colours, one stretch for each page like the band above it. A border has
+  /* A thin frame in the five colours, one stretch for each page like the band above it. A border has
      one colour a side, so it is see-through, with the colours painted under it. */
   border: 1.5px solid transparent;
   border-radius: var(--round);
@@ -9,10 +9,11 @@
     linear-gradient(var(--ground) 0 0) padding-box,
     linear-gradient(
         90deg,
-        var(--tasks) 25%,
-        var(--habits) 25% 50%,
-        var(--food) 50% 75%,
-        var(--notes) 75%
+        var(--calendar) 20%,
+        var(--tasks) 20% 40%,
+        var(--habits) 40% 60%,
+        var(--food) 60% 80%,
+        var(--notes) 80%
       )
       border-box;
   text-align: center;

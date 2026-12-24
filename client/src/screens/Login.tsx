@@ -5,7 +5,7 @@ import { GreekKey } from '../parts/GreekKey'
 import { Icon } from '../parts/Icon'
 import './Login.css'
 
-const PAGES = ['tasks', 'habits', 'food', 'notes'] as const
+const PAGES = ['calendar', 'tasks', 'habits', 'food', 'notes'] as const
 
 export function Login() {
   const [name, setName] = useState('')

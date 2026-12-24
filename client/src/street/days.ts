@@ -41,6 +41,24 @@ export function mondayOf(day: Day): Day {
   return addDays(day, -weekdayOf(day))
 }
 
+/** The first day of a month, so many months from the one the day is in. */
+export function addMonths(day: Day, months: number): Day {
+  const date = utc(`${day.slice(0, 7)}-01`)
+  date.setUTCMonth(date.getUTCMonth() + months)
+  return format(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)
+}
+
+/** Every day from the first to the last one. */
+export function daysFrom(first: Day, count: number): Day[] {
+  return Array.from({ length: count }, (_, n) => addDays(first, n))
+}
+
+/** Minutes since the midnight a day began with. At 01:30 it is still that day, so 1530. */
+export function minutesOn(day: Day, at: Date): number {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  return Math.floor((at.getTime() - new Date(year, month - 1, date).getTime()) / 60_000)
+}
+
 const formatter = (options: Intl.DateTimeFormatOptions) => {
   const intl = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' })
   return (day: Day) => intl.format(utc(day))
@@ -49,6 +67,11 @@ const formatter = (options: Intl.DateTimeFormatOptions) => {
 export const weekdayName = formatter({ weekday: 'long' })
 /** '23 December' */
 export const dateName = formatter({ day: 'numeric', month: 'long' })
+/** 'December' in this year, 'Jan 2027' in any other. */
+export const monthTitle = (day: Day, today: Day) =>
+  day.slice(0, 4) === today.slice(0, 4) ? wholeMonth(day) : `${monthName(day)} ${day.slice(0, 4)}`
+/** 'December' */
+export const wholeMonth = formatter({ month: 'long' })
 /** 'Dec' */
 export const monthName = (day: Day) => formatter({ month: 'short' })(day).slice(0, 3)
 

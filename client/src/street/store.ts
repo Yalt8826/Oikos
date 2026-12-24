@@ -1,4 +1,5 @@
-import type { Day } from './days'
+import type { PastDay } from './calendar'
+import { addDays, type Day } from './days'
 import { apply, EMPTY, request, type Meal, type Op, type Street } from './ops'
 import type { Pomodoro } from './pomodoro'
 import { Refused, SignedOut, Unreachable, type Ask, type AskFile } from './server'
@@ -20,6 +21,8 @@ export type View = {
   /** Whether the server's data was fetched since the app was started or the connection returned. */
   fresh: boolean
   queue: readonly Queued[]
+  /** Days of more than two weeks ago that the calendar was turned back to. Not kept on the device. */
+  past: ReadonlyMap<Day, PastDay>
   /** The rounds that go on, on this device. */
   pomodoro: Pomodoro | null
   /** When the connection was lost; null while it works. */
@@ -48,6 +51,7 @@ export class Store {
     loaded: false,
     fresh: false,
     queue: [],
+    past: new Map(),
     pomodoro: null,
     lostSince: null,
   }
@@ -160,6 +164,19 @@ export class Store {
     this.show()
   }
 
+  /** Fetches what was done from one day to another, of which the server's data only has the last weeks. */
+  async openPast(first: Day, last: Day) {
+    const session = this.session
+    const found = (await this.ask('GET', `/past?first=${first}&last=${last}`)) as PastDay
+    if (session !== this.session) return
+    const past = new Map(this.view.past)
+    for (let day = first; day <= last; day = addDays(day, 1)) {
+      const isThen = (row: { day: Day }) => row.day === day
+      past.set(day, { done: found.done.filter(isThen), sessions: found.sessions.filter(isThen) })
+    }
+    this.show({ past })
+  }
+
   /** Takes back an agent's change. Not queued: only the server can say whether it still may be. */
   async undo(change: string) {
     await this.sync() // what waits here was made before this, so it goes first
@@ -189,7 +206,7 @@ export class Store {
     this.kept = NOTHING
     this.queue = []
     this.older = []
-    this.show({ phase: 'signed-out', lostSince: null })
+    this.show({ phase: 'signed-out', lostSince: null, past: new Map() })
     await this.options.storage.clear()
     await this.options.ask('POST', '/auth/logout', token).catch(() => undefined) // offline: it runs out by itself
   }
@@ -324,7 +341,7 @@ export class Store {
     return { ...street, meals: [...this.older.filter(({ id }) => !sent.has(id)), ...street.meals] }
   }
 
-  private show(changes: Partial<Pick<View, 'phase' | 'lostSince'>> = {}) {
+  private show(changes: Partial<Pick<View, 'phase' | 'lostSince' | 'past'>> = {}) {
     this.view = {
       ...this.view,
       ...changes,

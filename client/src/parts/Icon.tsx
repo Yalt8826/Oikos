@@ -1,6 +1,8 @@
 /** Line drawings on a 24-unit square. docs/design/01-FOUNDATIONS.md, Drawing. */
 const SHAPES = {
   today: 'M3 21V6h16v8H8v-3.5h6',
+  /** A sundial. */
+  calendar: 'M4 17a8 8 0 0 1 16 0zM12 17V5.5M12 17l5-5.2M3 21h18',
   tasks: 'M5 21V9M19 21V9M9.5 11v7M14.5 11v7M3 5h18v4H3zM3 21h18',
   habits:
     'M12 21c-5-3-8-6.5-8-10a6 6 0 0 1 3-5M12 21c5-3 8-6.5 8-10a6 6 0 0 0-3-5M12 21V9M12 9c-2-1.5-2-4 0-6 2 2 2 4.5 0 6z',
@@ -17,6 +19,7 @@ const SHAPES = {
   write: 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5',
   play: 'M8 5l11 7-11 7z',
   back: 'M15 5l-7 7 7 7',
+  on: 'M9 5l7 7-7 7',
   quote: 'M10 7H5v5.5h5V7zM10 12.5c0 2.5-1.5 4-4 4.5M19 7h-5v5.5h5V7zM19 12.5c0 2.5-1.5 4-4 4.5',
   agents:
     'M5 4c2 1.5 4 2 7 2s5-.5 7-2v10a7 7 0 0 1-14 0zM9 9.2a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 0 0 0-3.8zM15 9.2a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 0 0 0-3.8zM12 14v2.2',

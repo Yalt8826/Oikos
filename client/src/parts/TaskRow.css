@@ -1,4 +1,6 @@
+/* A task is gold wherever it is listed. */
 .task-row {
+  --own: var(--tasks);
   display: flex;
   align-items: center;
   min-height: 62px;
@@ -33,7 +35,8 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.task-row .tick[aria-pressed='true'] + .words .subject {
+.task-row .tick[aria-pressed='true'] + .words .subject,
+.task-row[data-done] .subject {
   color: var(--text-quiet);
 }
 .task-row .meta {
@@ -58,6 +61,12 @@
   margin: 0 10px 0 2px;
   border: 1.7px solid var(--edge);
   border-radius: 6px;
+}
+
+.task-row .done-box {
+  flex: none;
+  width: 32px;
+  height: 24px;
 }
 
 .tick-box .frame {

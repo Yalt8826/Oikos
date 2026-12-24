@@ -44,19 +44,20 @@ export function FoodDayPage({ view, day, today, onBack, onMeal }: Props) {
 }
 
 /** The app has the last two weeks itself. Older days are fetched, and again whenever something changed. */
-function useMealsOf(day: Day, { food_days }: Street): 'here' | 'coming' | 'lost' {
+export function useMealsOf(day: Day, { food_days }: Street): 'here' | 'coming' | 'lost' {
   const isOlder = food_days.some((one) => one.day === day)
-  const [state, setState] = useState<'here' | 'coming' | 'lost'>('coming')
+  const [got, setGot] = useState<{ day: Day; state: 'here' | 'lost' }>()
   useEffect(() => {
     if (!isOlder) return
     let wanted = true
     store.openDay(day).then(
-      () => wanted && setState('here'),
-      () => wanted && setState((was) => (was === 'here' ? was : 'lost')),
+      () => wanted && setGot({ day, state: 'here' }),
+      () => wanted && setGot((was) => (was?.day === day && was.state === 'here' ? was : { day, state: 'lost' })),
     )
     return () => {
       wanted = false
     }
   }, [day, isOlder, food_days])
-  return isOlder ? state : 'here'
+  if (!isOlder) return 'here'
+  return got?.day === day ? got.state : 'coming'
 }

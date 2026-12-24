@@ -3,7 +3,7 @@
 **Central claim: a well-kept book, printed on black.** Every day has its page: the date at the top,
 a ruled line, what is to be done, what was done. Ink is ivory, and each part of life has one colour.
 
-**Colour is a place.** Tasks are gold, habits olive, food clay, notes blue. Nothing else is ever
+**Colour is a place.** The calendar is lilac, tasks gold, habits olive, food clay, notes blue. Nothing else is ever
 coloured, so a colour always says which page a thing belongs to. Home has no colour of its own: it
 is ivory, and each section on it wears the colour of its page.
 

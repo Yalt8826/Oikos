@@ -1,0 +1,596 @@
+.calendar .turning {
+  display: flex;
+  flex: none;
+  align-self: center;
+  margin: -8px -11px -8px 0;
+}
+.turning button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round);
+  background: none;
+  color: var(--text);
+  font: 600 15px var(--body);
+}
+.calendar .header h1 {
+  white-space: nowrap;
+}
+
+.day-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px var(--gutter) 0;
+  padding: 0 3px;
+}
+.day-name h2 {
+  font: 650 22px/1.2 var(--title);
+}
+.day-name span {
+  font: 400 13px var(--figures);
+  color: var(--text-quiet);
+}
+.date-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px var(--gutter) 0;
+  font: 400 13px var(--figures);
+  color: var(--text-quiet);
+}
+.day-name + .section {
+  margin-top: 12px;
+}
+.calendar :is(.nothing, .missing) {
+  margin: 14px var(--gutter) 0;
+}
+
+/* Month */
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 10px var(--gutter) 0;
+}
+.month > span {
+  padding-bottom: 5px;
+  font-size: 13px;
+  color: var(--text-quiet);
+  text-align: center;
+}
+.month .cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: 66px;
+  padding: 4px 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: var(--text);
+}
+.month b {
+  min-width: 27px;
+  padding: 1px 3px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  font: 400 14px/1.45 var(--figures);
+  text-align: center;
+}
+.month [data-other] b {
+  color: var(--text-quiet);
+}
+.month [aria-current] b {
+  border-color: var(--text);
+  font-weight: 600;
+}
+.month .cell[aria-pressed='true'] b {
+  border-color: var(--own);
+  background: var(--own);
+  color: var(--ink);
+  font-weight: 600;
+}
+.marks {
+  display: flex;
+  gap: 2.5px;
+  height: 7px;
+}
+.marks i,
+.whole-day i {
+  width: 7px;
+  height: 7px;
+  border: 1.4px solid var(--own);
+  border-radius: 2px;
+}
+.marks.of-calendar {
+  height: 3px;
+  margin-bottom: 1px;
+}
+.marks.of-calendar i {
+  width: 11px;
+  height: 3px;
+  border: 0;
+  border-radius: 1px;
+}
+:is(.marks, .whole-day) i[data-done] {
+  background: var(--own);
+}
+
+/* A day by the clock */
+.whole-day {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 6px var(--gutter) 0;
+}
+.whole-day button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 15px/1.2 var(--body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  --own: var(--tasks);
+}
+.whole-day button[aria-pressed='true'] {
+  color: var(--text-quiet);
+}
+.whole-day .tick-box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.whole-day .square {
+  --own: var(--habits);
+}
+.whole-day i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-width: 1.6px;
+  border-radius: 3px;
+}
+.whole-day .planned {
+  flex: 1 0 100%;
+  min-height: 40px;
+  margin: 2px 0;
+  padding: 0 11px;
+  border: 1.4px solid var(--calendar);
+  border-radius: 8px;
+  color: var(--calendar);
+}
+.hours {
+  --hour: 52px;
+  position: relative;
+  margin: 12px var(--gutter) 0;
+  padding-left: 48px;
+}
+.hours .hour {
+  position: absolute;
+  left: 0;
+  font: 400 13px/1 var(--figures);
+  color: var(--text-quiet);
+  transform: translateY(-50%);
+}
+.hours .column {
+  position: relative;
+  height: 100%;
+  border-left: 1px solid var(--rule);
+  background: repeating-linear-gradient(var(--rule) 0 1px, transparent 1px var(--hour));
+}
+.hours .block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 21px;
+  overflow: hidden;
+  padding: 3px 8px;
+  border: 1.4px solid var(--own);
+  border-radius: 7px;
+  background: var(--ground) padding-box;
+  color: var(--own);
+  font: 400 13px/1.3 var(--figures);
+  text-align: left;
+}
+.hours .block > * {
+  flex: none;
+  max-width: 100%;
+}
+.hours .block strong {
+  font: 600 15px/1.25 var(--body);
+  overflow-wrap: anywhere;
+}
+.hours .block span {
+  color: var(--text-quiet);
+}
+/* One line: the name, and what there is room for after it. */
+.hours .block[data-short] {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 9px;
+  padding: 0 8px;
+}
+.hours .block[data-short] > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hours .block[data-short] strong {
+  flex: 0 1 auto;
+}
+.hours .block[data-short] span {
+  flex: 0 1 auto;
+}
+.hours .worked {
+  border-color: var(--ground);
+  background: var(--own);
+  color: var(--ink);
+}
+.hours .worked span {
+  color: var(--ink);
+}
+.hours .eaten {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 2px 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ground);
+  color: var(--own);
+  font: 600 13px/1 var(--figures);
+  transform: translateY(-50%);
+}
+/* As easy to hit as everything else. */
+.hours .eaten::after {
+  position: absolute;
+  inset: -12px 0;
+  content: '';
+}
+.hours .now {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--text);
+  pointer-events: none;
+}
+.hours .now::before {
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--text);
+  content: '';
+}
+
+.habit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  --own: var(--habits);
+}
+.habit-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.habit-row small {
+  display: block;
+  font: 400 13px/1.4 var(--figures);
+  color: var(--problem);
+}
+.habit-row button[aria-pressed='true'] {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.stamped {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1.8px solid var(--own);
+  border-radius: 3px;
+  color: var(--own);
+  font: 600 13px/1.4 var(--figures);
+  transform: rotate(-2deg);
+}
+
+/* List */
+.calendar .find {
+  display: block;
+  width: calc(100% - 2 * var(--gutter));
+  height: 50px;
+  margin: 16px var(--gutter) 0;
+  padding: 0 14px;
+  border: 1.3px solid var(--frame);
+  border-radius: var(--round);
+  background: var(--ground);
+  color: var(--text);
+  font: inherit;
+  appearance: none;
+}
+.calendar .find::placeholder {
+  color: var(--text-quiet);
+  opacity: 1;
+}
+.calendar .find:focus-visible {
+  outline: 2px solid var(--own);
+  outline-offset: -1px;
+}
+.calendar .further {
+  width: calc(100% - 2 * var(--gutter));
+  margin: 20px var(--gutter) 0;
+}
+
+@media (min-width: 1024px) {
+  .calendar-columns {
+    display: grid;
+    grid-template-columns: 238px minmax(0, 1fr);
+    gap: 36px;
+    margin: 20px var(--gutter) 0;
+  }
+  .calendar-columns > * {
+    --gutter: 0px;
+  }
+  .new-event {
+    width: 100%;
+    height: 50px;
+    border: 0;
+    border-radius: var(--round);
+    background: var(--own);
+    color: var(--ink);
+    font: 600 17px var(--body);
+  }
+  .mini-month {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin: 18px 0 22px;
+  }
+  .mini-month button {
+    height: 32px;
+    padding: 0;
+    border: 1.5px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    font: 400 13px var(--figures);
+  }
+  .mini-month [data-other] {
+    color: var(--text-quiet);
+  }
+  .mini-month [aria-current] {
+    border-color: var(--text);
+  }
+  .mini-month [aria-pressed='true'] {
+    background: var(--own);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .calendar aside h2 {
+    margin-bottom: 4px;
+    font: 500 19px/1.3 var(--title);
+  }
+  .calendar aside label {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 44px;
+    font-weight: 600;
+  }
+  .calendar aside input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border: 1.7px solid var(--frame);
+    border-radius: 6px;
+    appearance: none;
+  }
+  .calendar aside input:checked {
+    border-color: var(--own);
+    background: var(--own);
+  }
+  /* The tick of a tick box. */
+  .calendar aside input:checked::before {
+    display: block;
+    width: 6px;
+    height: 11px;
+    margin: 1px auto 0;
+    border: solid var(--ink);
+    border-width: 0 2.4px 2.4px 0;
+    transform: rotate(42deg);
+    content: '';
+  }
+
+  .calendar-main {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+  }
+  .calendar-main > [role='tabpanel'] {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .calendar-main .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 50px;
+  }
+  .calendar-main .bar h2 {
+    font: 500 22px/1.2 var(--title);
+  }
+  .calendar-main .turning {
+    margin: 0 0 0 -11px;
+  }
+  .calendar-main .tabs {
+    align-self: center;
+    margin: 0;
+    border: 1.3px solid var(--frame);
+    border-radius: var(--round);
+    overflow: hidden;
+  }
+  .calendar-main .tabs button {
+    min-width: 88px;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    color: var(--text);
+  }
+  .calendar-main .tabs button[aria-selected='true'] {
+    background: var(--own);
+    color: var(--ink);
+  }
+
+  .calendar-main .month .cell {
+    position: relative;
+    align-items: stretch;
+    gap: 2px;
+    height: 132px;
+    padding: 5px 6px 0;
+    overflow: hidden;
+    border-left: 1px solid var(--rule);
+  }
+  .calendar-main .month {
+    border-bottom: 1px solid var(--rule);
+  }
+  /* A click anywhere in a day opens it; its events lie above that. */
+  .cell .date {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  .cell .date::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+  .cell .date:focus-visible {
+    outline: 0;
+  }
+  .cell .date:focus-visible::after {
+    outline: 3px solid var(--text);
+    outline-offset: -3px;
+  }
+  .cell .line {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 23px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: 600 14px/1.3 var(--body);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .cell button.line {
+    position: relative;
+    color: var(--calendar);
+  }
+  .cell .line > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cell .line time {
+    flex: none;
+    font: 400 13px var(--figures);
+    letter-spacing: -0.03em;
+  }
+  .cell .line[data-whole] {
+    padding: 0 6px;
+    border: 1.3px solid var(--calendar);
+    border-radius: 5px;
+  }
+  .cell .line .tick-box {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .cell .line[data-done],
+  .cell .rest {
+    color: var(--text-quiet);
+  }
+  .cell .rest {
+    font-weight: 400;
+    font-size: 13px;
+  }
+  .cell .ticked {
+    gap: 10px;
+    overflow: hidden;
+    color: var(--habits);
+    font-size: 13px;
+  }
+  .cell .ticked > span::before {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 5px;
+    border-radius: 2px;
+    background: var(--habits);
+    content: '';
+  }
+  /* Too narrow for the hour and the name, or for two habits by name. */
+  @media (max-width: 1199px) {
+    .cell .line time,
+    .cell .ticked > span {
+      font-size: 0;
+    }
+    .cell .line time {
+      margin-right: -6px;
+    }
+  }
+  .hours-and-lists {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 390px);
+    gap: 0 36px;
+  }
+  .hours-and-lists .section:first-child {
+    margin-top: 8px;
+  }
+  .calendar-main .hours {
+    --hour: 46px;
+  }
+  .coming-days,
+  .found {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 36px;
+    align-items: start;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .calendar-columns {
+    gap: 24px;
+  }
+  .hours-and-lists {
+    grid-template-columns: none;
+  }
+}
+@media (hover: hover) {
+  .calendar :is(.turning, .mini-month) button:not([aria-pressed='true']):hover {
+    background: var(--rule);
+  }
+}

@@ -9,21 +9,24 @@ type FieldProps = {
   /** What stands in the field for a new one. Saving takes it along, so Enter is not needed. */
   typed: string
   onTyped: (typed: string) => void
+  /** What they are called, here and one of them. */
+  title?: string
+  one?: string
 }
 
 /** A field for a tag that is not there yet, and those there are, to switch on and off. */
-export function TagField({ known, tags, onTags, typed, onTyped }: FieldProps) {
+export function TagField({ known, tags, onTags, typed, onTyped, title = 'Tags', one = 'tag' }: FieldProps) {
   const id = useId()
   const listed = [...tags.filter((tag) => !known.includes(tag)), ...known] // new ones right beside the field
   return (
     <div className="tags" role="group" aria-labelledby={id}>
       <span id={id} className="label">
-        Tags
+        {title}
       </span>
       <div className="tag-buttons">
         <input
-          aria-label="New tag"
-          placeholder="New tag"
+          aria-label={`New ${one}`}
+          placeholder={`New ${one}`}
           value={typed}
           maxLength={LONGEST_TAG}
           autoComplete="off"

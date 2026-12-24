@@ -14,7 +14,7 @@ Visual reference: `mockups/almanac-black.html`, every phone screen and Today on 
 **Worst moment:** session expired mid-day, re-login needed on the gym floor between sets,
 cold hands, one thumb → two fields (52px), one button (56px, "Come in"), nothing else; error as
 a sentence under the button; return-key submits.
-**Structure:** Oikos → the four icons in their colours → the band in all four → name, password, Come in.
+**Structure:** Oikos → the five icons in their colours → the band in all five → name, password, Come in.
 **Not on this screen:** signup, multi-user, password-reset UI (self-hosted: reset is a CLI/
 agent task), theme toggle, the action button.
 
@@ -22,10 +22,10 @@ agent task), theme toggle, the action button.
 **Purpose:** the day on one page — tasks, habits, food and notes at a glance.
 **Worst moment:** 23:30 in bed, 12% battery, planning tomorrow with half attention → first task
 readable without scroll, action button within thumb reach, nothing moving except the timer digits.
-**Structure:** header with the date and the band in all four colours → the quote of the day → tally → Tasks, carried ones
+**Structure:** header with the date and the band in all five colours → the quote of the day → tally → Events, when there are any → Tasks, carried ones
 last → Habits, three weeks each, ticked right here → Food (totals and any pending meal) → Notes (the
 newest) → tomorrow (its weekday as the heading, "Add for tomorrow") → "2 more later. See all tasks".
-**Tomorrow** can be added to but not ticked, so its boxes are faint outlines.
+**Tomorrow** can be added to but not ticked, so its boxes are faint outlines. Its events come first.
 **What comes later** is on Tasks; the line at the end leads there, and is absent when nothing does.
 **A new version** of the app is offered in a card above the tally: "A new version is ready: v0.2"
 with Update, then Downloading, then Android's own question. If it fails: Try again.
@@ -142,6 +142,25 @@ words, by whom and when, Undo at the right. Undone ones stay, struck through, wi
 
 ---
 
+### 11. Calendar
+**Purpose:** what is planned, what was done, and when, on any day.
+**Worst moment:** between two classes, walking: which room, and is there time to eat → a tap on the day shows it below
+the month, hours and place first.
+**Structure:** the month or the day as the title, with arrows and Today beside it → three tabs:
+- **Month:** the weeks with their marks, then the chosen day in full: Events, Tasks, Habits, Food.
+- **Day:** its tasks and habits in a line, then the hours (03 §Events).
+- **List:** a field that finds an event or a task by its words, place or label, then the days that have something, two
+  weeks and then "Show two more weeks". Repeating tasks are left out: they would be on every day.
+**Which day a thing is on:** an event on its date, also at 01:30. A task that is done, on the day it was done; one that
+is open, on the day it is due, or on today if that is over. Sessions, meals and habits on the app's day, which ends at 04:00.
+**The past is a record:** only today's boxes can be ticked.
+**What was done more than two weeks ago** is fetched for the month that is shown, and a sentence says so when there is no
+connection. Events are always there.
+**Still to come:** reminders, changing one day of a repeating event, a week, hours for a task, dragging (PLAN §Phase 8).
+**Not on this screen:** guests, sharing, video links, other time zones.
+
+---
+
 ## Desktop
 From 1024px the same screens, the same parts and the same words, laid out wide. No new content,
 no features the phone lacks. Between 600 and 1023px: the phone layout in a centered column.
@@ -152,6 +171,7 @@ third goes under the first.
 |---|---|
 | Login | the phone's, centered |
 | Today | three columns: tasks and tomorrow · habits, 26 weeks each · the quote, food, the three newest notes and capture. No tally: everything is in view |
+| Calendar | on the left New event, a small month and what to show: events, tasks, sessions, habits, meals. In the middle the month with names, the day by the clock with its lists beside it (below it under 1200px), or the list in two columns. A click on an empty hour starts an event there |
 | Agents | one column, as on the phone |
 | Settings | quotes on the left; agents and signing out on the right |
 | Tasks | to do and "Add a task" on the left; repeating and finished on the right |
@@ -167,7 +187,7 @@ third goes under the first.
 - **The action button** is there on Today, Tasks and Habits and always means Capture; holding it does
   nothing. The other pages have their own box or buttons.
 - **Sheets** open as a window in the middle of the screen, 520px wide.
-- **Keys:** `N` capture · `1`–`6` places · `Space` new session, or stop, on a task, but nothing in the voyage · `Esc` close, or leave
+- **Keys:** `N` capture · `1`–`7` places · `Space` new session, or stop, on a task, but nothing in the voyage · `Esc` close, or leave
   a field · `Ctrl+Enter` presses the main button of what is being written; in Capture that is Note. Never
   while a text field has focus, except `Esc` and `Ctrl+Enter`. Settings lists them. They work in a narrow
   window too.
@@ -181,8 +201,8 @@ third goes under the first.
 ## Questions
 | # | Question | Status |
 |---|---|---|
-| DQ-1 | Tap action per screen | as drawn: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick next · task page = New session or New note, by tab |
-| DQ-2 | Switcher form when held | as drawn: a capture field, then four places with one line of status each |
+| DQ-1 | Tap action per screen | as drawn: Today = Capture · Calendar = New event · Notes = New note · Food = Log meal · Habits = Tick next · task page = New session or New note, by tab |
+| DQ-2 | Switcher form when held | as drawn: a capture field, then the places with one line of status each |
 | DQ-3 | Sign-out placement (Login has no action button) | on Settings, since 2026-12-23 |
 | DQ-4 | Where tasks are added, edited and deleted | **decided 2026-12-23:** added through Capture → Task, edited and deleted from the task page. A page with every task since 2026-12-23, after first use |
 | DQ-5 | Does a habit follow its task? | **decided 2026-12-23:** yes, one tick for both |
