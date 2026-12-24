@@ -1,4 +1,5 @@
 import { apply, EMPTY, request, type Op, type Street } from './ops'
+import type { Pomodoro } from './pomodoro'
 import { Refused, SignedOut, Unreachable, type Ask, type AskFile } from './server'
 import type { Kept, Queued, Storage } from './storage'
 
@@ -6,6 +7,7 @@ import type { Kept, Queued, Storage } from './storage'
 export const UNDO_MS = 8_000
 /** How long after a failed question for news the next one is asked. */
 export const ASK_AGAIN_MS = 5_000
+const NOTHING: Kept = { token: null, street: null, pomodoro: null }
 const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000]
 
 export type View = {
@@ -17,6 +19,8 @@ export type View = {
   /** Whether the server's data was fetched since the app was started or the connection returned. */
   fresh: boolean
   queue: readonly Queued[]
+  /** The rounds that go on, on this device. */
+  pomodoro: Pomodoro | null
   /** When the connection was lost; null while it works. */
   lostSince: Date | null
 }
@@ -37,9 +41,17 @@ type Options = {
  * `change`; they never wait for the server.
  */
 export class Store {
-  view: View = { phase: 'opening', street: EMPTY, loaded: false, fresh: false, queue: [], lostSince: null }
+  view: View = {
+    phase: 'opening',
+    street: EMPTY,
+    loaded: false,
+    fresh: false,
+    queue: [],
+    pomodoro: null,
+    lostSince: null,
+  }
 
-  private kept: Kept = { token: null, street: null }
+  private kept: Kept = NOTHING
   private queue: Queued[] = []
   private readonly listeners = new Set<() => void>()
   private readonly now: () => number
@@ -93,6 +105,19 @@ export class Store {
       void this.sync()
     }
     return item.key
+  }
+
+  /** Rounds begin, go on or end, together with the changes that belong to that. */
+  async turn(pomodoro: Pomodoro | null, ops: readonly Op[], about: string) {
+    const items = ops.map((op): Queued => ({ key: this.nextKey(), op, about }))
+    this.queue.push(...items)
+    this.kept = { ...this.kept, pomodoro }
+    this.show()
+    try {
+      await this.options.storage.putAll(items, this.kept)
+    } finally {
+      if (items.length > 0) void this.sync()
+    }
   }
 
   /** Something the server knows already, before it is fetched. */
@@ -149,7 +174,7 @@ export class Store {
     const { token } = this.kept
     clearTimeout(this.timer)
     this.session++
-    this.kept = { token: null, street: null }
+    this.kept = NOTHING
     this.queue = []
     this.show({ phase: 'signed-out', lostSince: null })
     await this.options.storage.clear()
@@ -285,6 +310,7 @@ export class Store {
       loaded: this.kept.street !== null,
       fresh: this.fetched,
       queue: this.queue,
+      pomodoro: this.kept.pomodoro,
     }
     this.listeners.forEach((listener) => listener())
   }

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { apply, EMPTY, type Op, type Street } from './ops'
 import { Refused, SignedOut, Unreachable, type Ask } from './server'
-import { deviceStorage } from './storage'
+import { deviceStorage, type Kept } from './storage'
 import { ASK_AGAIN_MS, Store, UNDO_MS } from './store'
 
 const DAY = '2026-12-23'
@@ -197,6 +197,8 @@ test('when the login ends, changes wait until after signing in again', async () 
 
 test('signing out leaves nothing on the phone, even if an answer arrives late', async () => {
   const store = await startSignedIn()
+  const plan = { focus: 25, rest: 5, rounds: 1, task_id: 'task-eggs', ids: ['one'], round: 1, resting: false }
+  await store.turn({ ...plan, since: `${DAY}T10:00:00Z` }, [], '')
   let answer = () => {}
   server.beforeAnswer = () => new Promise((resolve) => (answer = resolve))
   const late = store.sync()
@@ -206,7 +208,7 @@ test('signing out leaves nothing on the phone, even if an answer arrives late', 
   answer()
   await late
   expect(store.view).toMatchObject({ phase: 'signed-out', loaded: false, street: EMPTY })
-  expect(await deviceStorage(device).load()).toEqual({ kept: { token: null, street: null }, queue: [] })
+  expect(await deviceStorage(device).load()).toEqual({ kept: { token: null, street: null, pomodoro: null }, queue: [] })
 })
 
 test('a new task made offline can be ticked before it was ever sent', async () => {
@@ -225,10 +227,11 @@ test('a new task made offline can be ticked before it was ever sent', async () =
 test('a copy kept by an older version of the app opens, without what came later', async () => {
   const { tasks, done, habits, next_position } = server.street
   const old = { tasks, done, habits, next_position } as Street
-  await deviceStorage(device).keep({ token: 'key', street: old })
+  await deviceStorage(device).keep({ token: 'key', street: old } as Kept)
   server.mode = 'down'
   const store = await start()
   expect(store.view.street).toMatchObject({ tasks, sessions: [], notes: [], quotes: [] })
+  expect(store.view.pomodoro).toBeNull()
 })
 
 test('undoing an agent change sends what waits first, and needs a connection', async () => {

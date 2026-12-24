@@ -1,4 +1,5 @@
 import type { Op, Street } from './ops'
+import type { Pomodoro } from './pomodoro'
 
 /** A change not saved on the server yet. */
 export type Queued = {
@@ -15,13 +16,20 @@ export type Queued = {
   refusals?: number
 }
 
-export type Kept = { token: string | null; street: Street | null }
+export type Kept = {
+  token: string | null
+  street: Street | null
+  /** The rounds that go on, or their end at home. Only this device knows of them. */
+  pomodoro: Pomodoro | null
+}
 
 export interface Storage {
   load(): Promise<{ kept: Kept; queue: Queued[] }>
   keep(kept: Kept): Promise<void>
   /** Resolves once the change is safely stored. */
   put(item: Queued): Promise<void>
+  /** Both or neither: a round that ends, and the plan that moves on to its break. */
+  putAll(items: readonly Queued[], kept: Kept): Promise<void>
   drop(key: string): Promise<void>
   clear(): Promise<void>
 }
@@ -48,12 +56,17 @@ export function deviceStorage(name = 'oikos'): Storage {
         tx.objectStore('queue').getAll(),
       ])
       return {
-        kept: (kept as Kept | undefined) ?? { token: null, street: null },
+        kept: { token: null, street: null, pomodoro: null, ...(kept as Kept | undefined) },
         queue: queue as Queued[],
       }
     },
     keep: async (kept) => void (await run('readwrite', (tx) => [tx.objectStore('kept').put(kept, 'kept')])),
     put: async (item) => void (await run('readwrite', (tx) => [tx.objectStore('queue').put(item)])),
+    putAll: async (items, kept) =>
+      void (await run('readwrite', (tx) => [
+        tx.objectStore('kept').put(kept, 'kept'),
+        ...items.map((item) => tx.objectStore('queue').put(item)),
+      ])),
     drop: async (key) => void (await run('readwrite', (tx) => [tx.objectStore('queue').delete(key)])),
     clear: async () =>
       void (await run('readwrite', (tx) => [tx.objectStore('kept').clear(), tx.objectStore('queue').clear()])),
