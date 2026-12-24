@@ -5,9 +5,12 @@ import { expect, test } from 'vitest'
 const src = join(import.meta.dirname)
 const design = join(src, '../../docs/design/01-FOUNDATIONS.md')
 
-test('colour values appear only in tokens.css', () => {
+/** A painting, with its own colours: docs/design/01-FOUNDATIONS.md */
+const PAINTED = join('voyage', 'colours.ts')
+
+test('colour values appear only in tokens.css, and in the picture of the voyage', () => {
   const offenders = readdirSync(src, { recursive: true, encoding: 'utf8' })
-    .filter((name) => /\.(css|tsx?)$/.test(name) && !/^tokens\./.test(name))
+    .filter((name) => /\.(css|tsx?)$/.test(name) && !/^tokens\./.test(name) && name !== PAINTED)
     .filter((name) => /#[0-9a-f]{3,8}\b|\b(rgb|hsl|oklch)a?\(/i.test(readFileSync(join(src, name), 'utf8')))
   expect(offenders).toEqual([])
 })
