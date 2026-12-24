@@ -22,10 +22,7 @@ let window
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance', () => {
-    if (window?.isMinimized()) window.restore()
-    window?.focus()
-  })
+  app.on('second-instance', bringForward)
   app.on('window-all-closed', () => app.quit())
   // Not awaited: Electron is only ready once this file has run to its end.
   void app.whenReady().then(() => {
@@ -35,11 +32,20 @@ else {
   })
 }
 
+function bringForward() {
+  if (window?.isMinimized()) window.restore()
+  window?.focus()
+}
+
 /** The screens come from here, and only what is under /api from the server. */
 async function answer(request) {
   const { host, pathname, search } = new URL(request.url)
   if (host !== 'oikos') return new Response('', { status: 404 })
   if (pathname.startsWith('/api/')) return askServer(request, pathname + search)
+  if (pathname === '/window/forward') {
+    bringForward() // a notification was clicked: client/src/rounds.ts
+    return new Response(null, { status: 204 })
+  }
   const screen = await screenAt(SCREENS, pathname)
   return screen ? new Response(screen.body, screen) : new Response('', { status: 404 })
 }
@@ -89,8 +95,9 @@ function open() {
   page.on('will-navigate', (event) => {
     if (!event.url.startsWith(`${HOME}/`)) event.preventDefault()
   })
-  // The only thing the page ever asks for: that its copy of the data is not cleared.
-  page.session.setPermissionRequestHandler((_, wanted, decide) => decide(wanted === 'persistent-storage'))
+  // All the page ever asks for: that its copy of the data is not cleared, and to say when a round is over.
+  const allowed = ['persistent-storage', 'notifications']
+  page.session.setPermissionRequestHandler((_, wanted, decide) => decide(allowed.includes(wanted)))
   page.on('context-menu', (_, { isEditable, selectionText }) => {
     if (isEditable) Menu.buildFromTemplate(['cut', 'copy', 'paste', 'selectAll'].map((role) => ({ role }))).popup()
     else if (selectionText) Menu.buildFromTemplate([{ role: 'copy' }]).popup()

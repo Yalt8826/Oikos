@@ -86,7 +86,7 @@ export function bellsOf(pomodoro: Pomodoro, task: string, now: number): Bell[] {
 
 function wordsOf(turn: Pomodoro, task: string) {
   const { round, rounds, resting, rest } = turn
-  if (isHome(turn)) return { title: rounds === 1 ? 'Home. The round is done' : `Home. All ${rounds} rounds are done`, text: task }
+  if (isHome(turn)) return { title: `Home. ${rounds === 1 ? 'The round is' : rounds === 2 ? 'Both rounds are' : `All ${rounds} rounds are`} done`, text: task }
   const until = timeOf(new Date(endOf(turn) ?? 0))
   return resting
     ? { title: `Round ${round} is done`, text: `Break for ${rest} min, until ${until}` }
@@ -134,7 +134,10 @@ class OnPC implements FocusPlugin {
     if (Date.now() - at > 2 * 60_000) return // the PC was asleep as well
     if (!('Notification' in window) || Notification.permission !== 'granted') return
     const shown = new Notification(title, { body: text, icon: '/icons/icon-512.png', tag: 'round' })
-    shown.onclick = () => window.focus()
+    shown.onclick = () => {
+      if (location.protocol === 'app:') void fetch('/window/forward') // client/pc/main.js: Electron leaves focus() undone
+      else window.focus()
+    }
   }
 }
 const allowed = (is: NotificationPermission): Allowed => ({ allowed: is === 'default' ? 'prompt' : is })
