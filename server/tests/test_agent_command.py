@@ -401,3 +401,23 @@ def test_every_command_in_the_skill_exists() -> None:
     commands = command._parser()._subparsers._group_actions[0].choices
     assert set(commands) - named == set()
     assert named - set(commands) - {"weekdays", "day", "mon"} == set()
+
+
+def test_events_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    run("add-event", "Dentist", "--for", "saturday", "--at", "11:00", "--to", "11:45")
+    said = run(
+        *("add-event", "DSA", "lecture", "--at", "10:00", "--every", "mon,wed"),
+        *("--until", "2027-01-29", "--place", "Hall 2", "--label", "College"),
+    )
+    assert "Added the event “DSA lecture”, on Mon, Wed until 29 January, 10:00 to 11:00" in said
+    listed = run("events")
+    assert "Saturday 26 December 2026" in listed
+    assert listed.count("DSA lecture") == 4
+    assert "- 10:00-11:00 | DSA lecture | at Hall 2 | College | every Mon, Wed" in run("today")
+    dentist = rows(data, "select id from event where title = 'Dentist'")[0]["id"]
+    # Moved, it stays as long as it was.
+    assert "26 December, 12:30 to 13:15" in run("edit-event", dentist, "--at", "12:30")
+    assert "26 December" in run("edit-event", dentist, "--at", "all-day")
+    assert "1 of 2 events" in run("events", "--find", "dentist")
+    run("delete", dentist)
+    assert "Dentist" not in run("events")

@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from . import (
     api_app,
     api_auth,
+    api_events,
     api_history,
     api_meals,
     api_notes,
@@ -78,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(api_auth.router)
     api.include_router(api_street.router)
     api.include_router(api_sessions.router)
+    api.include_router(api_events.router)
     api.include_router(api_notes.router)
     api.include_router(api_meals.router)
     api.include_router(api_history.router)

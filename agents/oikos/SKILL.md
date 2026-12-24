@@ -1,12 +1,12 @@
 ---
 name: oikos
-description: "Yashas's tasks, habits, notes, meals: read and change."
-version: 1.5.0
+description: "Yashas's calendar, tasks, habits, notes, meals: read and change."
+version: 1.6.0
 author: Yashas
 platforms: [linux]
 metadata:
   hermes:
-    tags: [Tasks, Habits, Planning, Notes, Meals, Life-OS]
+    tags: [Calendar, Tasks, Habits, Planning, Notes, Meals, Life-OS]
     category: productivity
 required_environment_variables:
   - name: OIKOS_URL
@@ -21,14 +21,16 @@ required_environment_variables:
 
 # OIKOS
 
-OIKOS is the app Yashas plans the day in: tasks and their subtasks, habits, work sessions, a
+OIKOS is the app Yashas plans the day in: a calendar, tasks and their subtasks, habits, work sessions, a
 notebook, meals, and quotes. You see and change the same data as the phone. Every change you make is shown in the app under your name.
 
 ## When to use
 
 - "What's on today?", "what did I get done yesterday?", "how long did I work on X?"
+- "What do I have on Friday?", "when is my next lab?", "put the dentist on Saturday at 11", "my lectures
+  are Monday and Wednesday at 10".
 - "Add X for tomorrow", "remind me to X on Friday", "X every Sunday". There are no reminders yet: a
-  task appears on its day, nothing rings. Say so if a reminder at a time was asked for.
+  task or event appears on its day, nothing rings. Say so if a reminder at a time was asked for.
 - "Split X into steps", "I am done with question 3 of X".
 - "I finished X", "I went to the gym", "I worked on X for 40 minutes", "note on X that …",
   "write down that …", "what did I note about X?"
@@ -43,6 +45,11 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 |---|---|
 | see today | `today` |
 | see another day | `summary yesterday`, `summary 2026-12-20` |
+| see what is in the calendar | `events` (two weeks), `events --days 60`, `events --find lab` |
+| put something in the calendar | `add-event Dentist --for saturday --at 11:00 --to 11:45 --place "MG Road"` |
+| put in something that repeats | `add-event DSA lecture --at 10:00 --every mon,wed --until 2027-01-29 --label College` |
+| put in whole days | `add-event Hampi trip --for 2026-12-31 --last 2027-01-02` |
+| change an event | `edit-event ID --at 12:00` (`--title`, `--for`, `--to`, `--every never`, `--at all-day`) |
 | see every task | `tasks` |
 | see one task with its subtasks, sessions and notes | `task ID` |
 | write a task | `add-task Buy eggs --for tomorrow` (`--for friday`, `--for 2027-01-04`; today if left out) |
@@ -119,6 +126,12 @@ the app. If you log or change one yourself, estimate it straight away: nobody el
 - A day runs from 04:00 to 04:00: at 01:30 it is still the day before, in the app and for this command.
   After midnight Yashas can end the day in the app, and the next one begins at once. `summary DAY` then says
   when that was: the time work stopped, not the time of falling asleep. You cannot end a day.
+- **An event or a task?** What takes place at an hour, whether Yashas does anything about it or not, is an
+  event: a lecture, an exam, a trip. What has to get done is a task. Never write both for one thing.
+- An event that repeats is one event: changing or deleting it does so on every day it falls on, those
+  gone by too. One day of it cannot be left out yet. Say so before you delete it for one cancelled class.
+- Events go by the date on the calendar: 01:30 on Friday is Friday. Ending before it starts means the next
+  morning. Use a label that `events` already shows if one fits.
 - Subtasks are the steps of one task. Ticking them all does not tick the task, and the ticks stay when
   the task repeats: they track the work, not the day.
 - A one-time task that is not done moves on to the next day by itself. Do not make it again.

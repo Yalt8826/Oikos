@@ -1,0 +1,70 @@
+"""/api/events, and what the calendar shows of days long past."""
+
+from datetime import date, timedelta
+from typing import Annotated, Any
+
+from fastapi import APIRouter, HTTPException
+from pydantic import StringConstraints
+
+from . import events
+from .api_street import Body, Id, Subject, Weekdays, Write
+from .request import Actor, Db
+from .summary import worked_on
+
+router = APIRouter()
+
+Clock = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+Place = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
+Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
+MOST_DAYS = timedelta(days=42)  # six weeks, as many as a month can touch
+
+
+class NewEvent(Body):
+    id: Id
+    title: Subject
+    day: date
+    last_day: date | None = None
+    starts_at: Clock | None = None
+    ends_at: Clock | None = None
+    repeat_days: Weekdays | None = None
+    until: date | None = None
+    place: Place = ""
+    label: Label = ""
+
+
+class EventEdit(Body):
+    """What is left out stays as it is."""
+
+    title: Subject = ""
+    day: date = date.min
+    last_day: date = date.min
+    starts_at: Clock | None = None
+    ends_at: Clock | None = None
+    repeat_days: Weekdays | None = None
+    until: date | None = None
+    place: Place = ""
+    label: Label = ""
+
+
+@router.post("/events")
+def add_event(body: NewEvent, w: Write) -> dict[str, Any]:
+    return events.add_event(w, body.model_dump(mode="json"))
+
+
+@router.patch("/events/{event_id}")
+def edit_event(event_id: str, body: EventEdit, w: Write) -> dict[str, Any]:
+    return events.edit_event(w, event_id, body.model_dump(mode="json", exclude_unset=True))
+
+
+@router.delete("/events/{event_id}")
+def delete_event(event_id: str, w: Write) -> dict[str, Any]:
+    w.remove("event", event_id)
+    return {}
+
+
+@router.get("/past")
+def past(db: Db, actor: Actor, first: date, last: date) -> dict[str, Any]:
+    """The state only has the ticks and sessions that still matter. These are all of them."""
+    if not timedelta(0) <= last - first < MOST_DAYS:
+        raise HTTPException(422, "Ask for six weeks at most.")
+    return worked_on(db, first, last)

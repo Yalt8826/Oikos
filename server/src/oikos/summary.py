@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from .days import day_of, ends
 from .db import Row, rows
+from .events import on_day
 from .meals import meals
 from .notes import notebook
 
@@ -45,6 +46,7 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         "day": iso,
         "today": today.isoformat(),
         "ended_at": ended.get(iso),
+        "events": on_day(db, day),
         "tasks": _tasks(db, day, today),
         "habits": _habits(db, day),
         "sessions": sessions,
@@ -52,6 +54,27 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         "notes": [note for note in notes if of_day(note)],
         "notebook": [page for page in notebook(db) if of_day(page)],
     }
+
+
+def worked_on(db: sqlite3.Connection, first: date, last: date) -> dict[str, list[Row]]:
+    """Every tick of a task and every session of these days, with the names of their tasks."""
+    between = (first.isoformat(), last.isoformat())
+    done = rows(
+        db,
+        """select day, task_id, subject from task_done join task on task.id = task_id
+           where deleted_at is null and day between ? and ?
+           order by day, task.created_at, task_id""",
+        between,
+    )
+    sessions = rows(
+        db,
+        """select session.id, day, task_id, subject, started_at, ended_at
+           from session join task on task.id = task_id
+           where session.deleted_at is null and task.deleted_at is null and day between ? and ?
+           order by started_at, session.id""",
+        between,
+    )
+    return {"done": done, "sessions": sessions}
 
 
 def _tasks(db: sqlite3.Connection, day: date, today: date) -> list[Row]:

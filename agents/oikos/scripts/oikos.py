@@ -17,6 +17,7 @@ from pathlib import Path
 
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 KINDS = {  # what /api/state calls them, their name in words, and where they are changed
+    "events": ("event", "/events"),
     "tasks": ("task", "/tasks"),
     "subtasks": ("subtask", "/subtasks"),
     "habits": ("habit", "/habits"),
@@ -206,6 +207,25 @@ def _repeats(days: str) -> str:
     return "every " + ", ".join(WEEKDAYS[int(day)][:3].capitalize() for day in days)
 
 
+def _falls_on(event: dict, day: date) -> bool:
+    if event["repeat_days"] is None:
+        return event["day"] <= str(day) <= event["last_day"]
+    begun, over = event["day"] <= str(day), event["until"] and event["until"] < str(day)
+    return begun and not over and str(day.weekday()) in event["repeat_days"]
+
+
+def _event_line(data: Data, event: dict) -> str:
+    hours = f"{event['starts_at']}-{event['ends_at']}" if event["starts_at"] else "all day"
+    several = event["last_day"] > event["day"]
+    until = f" until {event['until']}" if event["until"] else ""
+    when = _repeats(event["repeat_days"]) + until if event["repeat_days"] else ""
+    if several:
+        when = f"{event['day']} to {event['last_day']}"
+    place = f"at {event['place']}" if event["place"] else ""
+    about = (event["title"], place, event["label"], when, _by(event))
+    return _line("-", hours, *about, data.short(event["id"]))
+
+
 def _by(row: dict) -> str:
     return f"by {row['actor'].removeprefix('agent:').replace('human', 'user')}"
 
@@ -242,6 +262,10 @@ def show_day(given: argparse.Namespace) -> None:
         at = f"{datetime.fromisoformat(found['ended_at']).astimezone():%H:%M}"
         print(f"Ended by hand at {at}, when work stopped")
 
+    if found["events"]:
+        print("\nEvents")
+        for event in found["events"]:
+            print(_event_line(data, event))
     done = sum(task["done"] for task in found["tasks"])
     print(f"\nTasks, {done} of {len(found['tasks'])} done")
     for task in found["tasks"]:
@@ -298,6 +322,28 @@ def _meal_line(data: Data, meal: dict) -> str:
     return _line(
         "-", at, meal["text"], photo, count, meal["basis"], _by(meal), data.short(meal["id"])
     )
+
+
+def show_events(given: argparse.Namespace) -> None:
+    """Day by day from today on, or everything with a word in it, over or not."""
+    data = Data()
+    listed = data.state["events"]
+    if given.find:
+        word = given.find.casefold()
+        about = ("title", "place", "label")
+        found = [e for e in listed if any(word in e[name].casefold() for name in about)]
+        for event in found:
+            day = "" if event["repeat_days"] or event["last_day"] > event["day"] else event["day"]
+            print(f"{_event_line(data, event)}{' | ' + day if day else ''}")
+        print(f"{len(found)} of {len(listed)} events have {given.find} in them")
+        return
+    for n in range(given.days):
+        day = data.today + timedelta(days=n)
+        if on_day := [event for event in listed if _falls_on(event, day)]:
+            print(_date(day) + (" (today)" if n == 0 else ""))
+            for event in sorted(on_day, key=lambda event: event["starts_at"] or ""):
+                print(_event_line(data, event))
+    print(f"That is all for {given.days} days, today included.")
 
 
 def show_waiting(_: argparse.Namespace) -> None:
@@ -424,6 +470,69 @@ def edit_task(given: argparse.Namespace) -> None:
     if not body:
         raise Problem("Say what to change: --subject, --for or --every.")
     change("PATCH", f"/tasks/{task['id']}", body)
+
+
+def _hour(text: str) -> str:
+    try:
+        return f"{datetime.strptime(text, '%H:%M'):%H:%M}"
+    except ValueError:
+        raise Problem(f"{text} is not a time. Use one like 16:40.") from None
+
+
+def _later(clock: str, minutes: int) -> str:
+    return f"{datetime.strptime(clock, '%H:%M') + timedelta(minutes=minutes):%H:%M}"
+
+
+def _event_body(data: Data, given: argparse.Namespace) -> dict:
+    """What was said about an event, by the names the server has for it."""
+    body: dict[str, object] = {}
+    if given.day:
+        body["day"] = data.day(given.day, coming=True).isoformat()
+    if given.last:
+        body["last_day"] = data.day(given.last, coming=True).isoformat()
+    if given.every:
+        body["repeat_days"] = None if given.every == "never" else repeat(given.every)
+        if given.every == "never":
+            body["until"] = None
+    if given.until:
+        never = given.until == "never"
+        body["until"] = None if never else data.day(given.until, coming=True).isoformat()
+    names = {"place": given.place, "label": given.label}
+    return body | {name: text for name, text in names.items() if text is not None}
+
+
+def add_event(given: argparse.Namespace) -> None:
+    data = Data()
+    body = {"day": data.today.isoformat(), **_event_body(data, given)}
+    if given.to and not given.at:
+        raise Problem("Say when it starts too, with --at.")
+    if given.at:
+        body["starts_at"] = _hour(given.at)
+        body["ends_at"] = _hour(given.to) if given.to else _later(body["starts_at"], 60)
+    change("POST", "/events", {"id": str(uuid.uuid4()), "title": words(given.title), **body})
+
+
+def edit_event(given: argparse.Namespace) -> None:
+    """Moved to another hour, it stays as long as it was."""
+    data = Data()
+    event = data.find(given.event, "events")
+    body = _event_body(data, given)
+    if given.title:
+        body["title"] = given.title
+    if given.at == "all-day":
+        body |= {"starts_at": None, "ends_at": None}
+    elif given.at:
+        body["starts_at"] = _hour(given.at)
+        if event["starts_at"]:
+            was, end = (datetime.strptime(event[n], "%H:%M") for n in ("starts_at", "ends_at"))
+            body["ends_at"] = _later(body["starts_at"], (end - was).seconds // 60)
+        else:
+            body["ends_at"] = _later(body["starts_at"], 60)
+    if given.to:
+        body["ends_at"] = _hour(given.to)
+    if not body:
+        raise Problem("Say what to change, like --at 11:00 or --for friday.")
+    change("PATCH", f"/events/{event['id']}", body)
 
 
 def tick(given: argparse.Namespace) -> None:
@@ -642,6 +751,23 @@ def _parser() -> argparse.ArgumentParser:
     command("tasks", show_tasks, "every task: to do, repeating, finished lately")
     command("task", show_task, "one task with its subtasks, sessions and notes", "task")
 
+    listing = command("events", show_events, "what takes place in the coming days")
+    listing.add_argument("--days", type=int, default=14)
+    listing.add_argument("--find", metavar="WORD", help="in any event, over or not")
+    adding = command("add-event", add_event, "put something in the calendar")
+    adding.add_argument("title", nargs="+")
+    editing = command("edit-event", edit_event, "change an event, every time it repeats", "event")
+    editing.add_argument("--title")
+    for each, whole, never in ((adding, "", ""), (editing, ", or all-day", ", or never")):
+        each.add_argument("--for", dest="day", metavar="DAY", help="tomorrow, friday, 2026-12-31")
+        each.add_argument("--at", metavar="TIME", help=f"when it starts, like 10:00{whole}")
+        each.add_argument("--to", metavar="TIME", help="when it ends; an hour later if left out")
+        each.add_argument("--last", metavar="DAY", help="the last day, if it takes several")
+        each.add_argument("--every", metavar="DAYS", help=f"day, weekdays, mon,wed,fri{never}")
+        each.add_argument("--until", metavar="DAY", help=f"the last day it repeats{never}")
+        each.add_argument("--place")
+        each.add_argument("--label", help="one word it belongs to, like College")
+
     adding = command("add-task", add_task, "write a task")
     adding.add_argument("subject", nargs="+")
     editing = command("edit-task", edit_task, "change a task", "task")
@@ -722,7 +848,12 @@ def _parser() -> argparse.ArgumentParser:
     quoting = command("add-quote", add_quote, "add a quote")
     quoting.add_argument("text", nargs="+")
     quoting.add_argument("--author", default="")
-    command("delete", delete, "delete a task, subtask, habit, session, note, meal or quote", "id")
+    command(
+        "delete",
+        delete,
+        "delete an event, task, subtask, habit, session, note, meal or quote",
+        "id",
+    )
 
     listing = command("changes", show_changes, "what was changed lately, and by whom")
     listing.add_argument("--most", type=int, default=20)

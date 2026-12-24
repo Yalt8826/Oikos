@@ -231,6 +231,18 @@ def _meal(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) 
     return f"{verb} the meal {name}"
 
 
+def _event(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    verb, name = _verb(op, before, after), _quoted(row["title"])
+    if verb == "Added":
+        return f"Added the event {name}, {_takes_place(row)}"
+    if verb == "Changed" and before["title"] != row["title"]:
+        return f"Renamed the event {_quoted(before['title'])} to {name}"
+    if verb == "Changed" and _takes_place(before) != _takes_place(row):
+        return f"Moved the event {name}: {_takes_place(row)}"
+    return f"{verb} the event {name}"
+
+
 def _day_end(_: sqlite3.Connection, _op: str, _before: Row, after: Row, _today: str) -> str:
     return f"Ended {_date(after['day'])}"
 
@@ -247,6 +259,7 @@ _WORDS: dict[str, Any] = {
     "quote": _quote,
     "note": _page,
     "meal": _meal,
+    "event": _event,
 }
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -261,6 +274,18 @@ def _when(task: Row) -> str:
         return "every day"
     names = _named(days)
     return f"every {names[0]}" if len(names) == 1 else f"on {', '.join(n[:3] for n in names)}"
+
+
+def _takes_place(event: Row) -> str:
+    """'26 December, 11:00 to 11:45', '31 December to 2 January', 'every Sunday, 19:00 to 19:30'"""
+    when = _date(event["day"])
+    if event["repeat_days"]:
+        when = _when(event)
+    elif event["last_day"] > event["day"]:
+        when += f" to {_date(event['last_day'])}"
+    until = f" until {_date(event['until'])}" if event["until"] else ""
+    hours = f", {event['starts_at']} to {event['ends_at']}" if event["starts_at"] else ""
+    return when + until + hours
 
 
 def _named(days: Iterable[str]) -> list[str]:
