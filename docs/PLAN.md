@@ -33,6 +33,8 @@ in ~2–3 weekends.
 - Today screen: today's one-time tasks + today's recurring occurrences; unticked
   one-timers carry over.
 - Sessions started/stopped on the phone (timer), or logged after the fact (when, how long, note).
+- A session is **normal**, running until it is stopped, or a **pomodoro**: rounds and breaks of any length. Each round
+  is a session with its own note; breaks do not count (ADR-007). While it runs, a voyage fills the screen.
   One timer runs at a time: starting another, or ticking its task, stops it. A timer that was left
   running can be corrected afterwards.
 - Notes can also be written on a task outside a session. **A repeating task keeps every session and
@@ -74,7 +76,8 @@ in ~2–3 weekends.
   (Monday to Sunday) that reached the target. A rest day never breaks a streak.
 - View = **one GitHub-style contribution heatmap per habit** — the motivation
   loop is the grid itself.
-- Reminders: **none in v1**. An agent-side nudge is the first candidate after it.
+- Reminders: **none in v1**. An agent-side nudge is the first candidate after it. The only notifications are those at
+  the end of a round or a break, asked for by starting one (ADR-007).
 
 ### Infrastructure (v1 IN)
 - First-party login (the app asks you once; single user).
@@ -95,7 +98,7 @@ in ~2–3 weekends.
   (design/04 §Desktop). The same address also shows them in any browser.
 
 ## OUT of v1 (explicit)
-Weekly review · vault adapters · push notifications · agent console UI ·
+Weekly review · vault adapters · push notifications from the server · agent console UI ·
 email ingest · goals/projects boards · multi-user anything.
 
 ## Screens (phone-first, 6, plus sheets that open over them)
@@ -111,7 +114,7 @@ email ingest · goals/projects boards · multi-user anything.
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
 | **Settings** | the quotes, sign out |
 
-Sheets: capture · log a meal · new/edit task · edit session · edit note · quote · new habit · switch screens.
+Sheets: capture · log a meal · new/edit task · new/edit session · edit note · quote · new habit · switch screens.
 
 ## Data model sketch
 ```
@@ -307,6 +310,18 @@ to show.
 app shows the same tick when opened, and the widgets are on the new day in the morning without
 opening the app.
 
+### Phase 7 — Focus (`v1.2`)
+Asked for by Yashas on 2026-12-24, on top of the widgets.
+1. The voyage as a mockup, `design/mockups/focus.html`, approved the same day: `docs: the voyage, a mockup for the focus screen`
+2. Rounds worked out from the clock: `feat(client): rounds of work, worked out from the clock`
+3. The voyage in the app: `feat(client): the voyage, drawn point by point`
+4. The choice at the start, the screen, a note for each round: `feat(client): pomodoro sessions, and a screen to focus on`
+5. Landscape, always lit, bells while the phone is locked: `feat(android): bells for rounds and breaks`
+6. Notifications in the PC app: `feat(pc): say when a round is over`
+
+**Done when** a pomodoro started and then locked away rings on time at the end of every round and break, and all its
+rounds are there with the right times and their own notes when the app is opened again.
+
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food
 waits because it depends on Hygeia, the least reliable part of v1. Widgets come last (Yashas,
@@ -317,7 +332,7 @@ waits because it depends on Hygeia, the least reliable part of v1. Widgets come 
   Chosen 2026-12-23 after using Lit windows, which v0.1 was built with.
 - Finishing a task ticks its habit · the day ends at 04:00, or by hand after midnight · streaks count against the weekly
   target · tomorrow lives at the bottom of Today · tasks are edited and deleted on their own screen.
-- Stack as in ADR-001, with the phone app as in ADR-003 · no reminders in v1 · Claude writes Hygeia's side of the estimates.
+- Stack as in ADR-001, with the phone app as in ADR-003 · no reminders in v1, except the end of a round or break (ADR-007) · Claude writes Hygeia's side of the estimates.
 - Signing password: generated in Phase 0, one copy in the vault and one on athena, because the vault
   sync is down.
 - Which model each agent runs on is set by Yashas, outside this repo.

@@ -1,7 +1,9 @@
 # 01 — Foundations (tokens)
 
 Contrast ratios computed 2026-12-23 (WCAG), all on `ground`. No raw colour outside
-`client/src/tokens.css` — a test enforces it, and that the two agree.
+`client/src/tokens.css` — a test enforces it, and that the two agree. The one exception is the picture of the
+voyage, which needs a sky and a sea: its colours are in `client/src/voyage/colours.ts`, those of the ships and
+people close to the five below.
 
 ## Colour
 | Token | Hex | Use | Contrast |

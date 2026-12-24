@@ -23,7 +23,15 @@ Motion answers actions or marks system events. It never decorates idle surfaces.
 5. **The estimate arrives** — a dashed "Estimating" becomes numbers, the totals change once. No
    count-up.
 
-Trouble is never animated for attention. Only the timer's digits change while a session runs.
+Trouble is never animated for attention. Outside the voyage only the timer's digits change while a session runs.
+
+## The voyage, the one exception
+The screen for a running session moves all the time and is there to be looked at (Yashas's wish, 2026-12-24).
+- 12 pictures a second, as pixel art has them, and slow: a swell, oars, a sail, clouds. Nothing flashes, and nothing
+  asks for a look: no counting down, no praise.
+- Sea, break and home come through each other point by point in about a second. Day turns to night as slowly as outside.
+- With `prefers-reduced-motion` it is a still picture, drawn anew once a second.
+- It is drawn only while it is seen.
 
 ## Budget & gate
 - Animate `opacity` and `transform` only. The ring's line is the one exception, on 74px for 130ms

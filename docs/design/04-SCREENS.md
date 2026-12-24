@@ -44,7 +44,7 @@ nothing else:
 - **Subtasks:** its steps in the order they were written, each with its tick, its time and its notes →
   action button, "New subtasks", one on each line. A task that has steps opens here, others on Sessions.
 - **Sessions:** every previous session, newest first, 30 and then "Show all 124" → action button,
-  "New session", which starts the timer and opens the session page.
+  "New session", which asks for normal or pomodoro, starts the timer and opens the voyage (03 §The voyage).
 - **Notes:** every note, newest first, those of sessions and those written on their own → action
   button, "New note".
 A session or note that was for a step says so in the task's colour.
@@ -56,6 +56,8 @@ with the task. A step's tick stays when the task repeats, and ticking all steps 
 **Structure, session:** back and Discard → digits → For → Note for this session → Stop bar, which leads
 back to the list with this session on top. Going back without stopping leaves it running; Today's
 row then shows the digits and opens it again.
+**The voyage** comes first when a session starts, and leads here with back: this page has what the picture has no room for,
+which step it is for and Discard.
 **Still to come:** adding a session that was not timed.
 **Not on these screens:** agent chat, charts of time spent.
 
@@ -161,7 +163,7 @@ third goes under the first.
 - **The action button** is there on Today, Tasks and Habits and always means Capture; holding it does
   nothing. The other pages have their own box or buttons.
 - **Sheets** open as a window in the middle of the screen, 520px wide.
-- **Keys:** `N` capture · `1`–`6` places · `Space` new session, or stop, on a task · `Esc` close, or leave
+- **Keys:** `N` capture · `1`–`6` places · `Space` new session, or stop, on a task, but nothing in the voyage · `Esc` close, or leave
   a field · `Ctrl+Enter` presses the main button of what is being written; in Capture that is Note. Never
   while a text field has focus, except `Esc` and `Ctrl+Enter`. Settings lists them. They work in a narrow
   window too.

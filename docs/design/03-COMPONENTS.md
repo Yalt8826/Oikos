@@ -65,6 +65,29 @@ The **session page**: 76px digits in gold, "Started 16:40, 1 h 37 min today" (th
 second session on), Note for this session, and the Stop bar, 60px, full width, "Stop and save". The
 note saves itself a second after the last letter. Discard at the top right is for a session started by
 mistake; it can be undone like every delete.
+In a pomodoro the digits count down and the line under them says "Round 2 of 4" or "Break, then round 3 of 4"; the note
+is "Note for round 2". "Back to the ships" opens the voyage again.
+
+## The voyage
+Fills the screen while a session runs. On the phone it is landscape, always lit, without the system's bars.
+The scene is in the middle and on the right, the words stand at the top left on the sky, the buttons at the bottom right.
+| Part | What it is |
+|---|---|
+| Words | the task or step, digits a sixth of the screen high (44 to 104px), one line: "Started 16:40", "Round 2 of 4", "Break, then round 3 of 4", "4 rounds, 1 h 40 min of work" |
+| Route | a line with a square for each round: filled = done, the line up to now drawn stronger |
+| Buttons | Write a note / Edit note · Break now / Go on, not in the last round · Stop and save, in a break Stop, at home Done |
+| Note | a panel at the top, clear of the keyboard, "Note for round 2"; saved as it is typed. In a break it is the note of the round before |
+
+By day the words are black on the bright sky, by night ivory and gold. A tap on the picture leaves only the digits and the route,
+another brings the rest back. Back and `Esc` leave it; the timer runs on.
+| State | Scene |
+|---|---|
+| normal session, or a round | the ship under sail with its crew rowing, three smaller ones, islands far away. Land comes closer as a round ends |
+| break | ashore: the crew pitches the tent, lights the fire, then eats, plays and dances. Before it is over they pack up |
+| home | the same shore, with the house on the hill |
+
+**Bells.** One notification, replaced each time: "Round 1 is done. Break for 5 min, until 11:05", "The break is over. Round
+2 of 4", "Home. All 4 rounds are done". Two short buzzes. A tap opens the voyage. While the voyage is in view the phone only buzzes.
 
 ## Quote
 Centered under the band on Today: the title face at 19px, who said it in the typewriter face. Around
@@ -75,13 +98,14 @@ read, not something to tap.
 60px, bottom center, in the page's colour (ivory on home), a black line icon that says what a tap
 does. Its shadow is in its own colour, since a dark one cannot be seen on black; a second, dark one
 keeps it clear of rows scrolling under it. A small tag above it
-says what the icon cannot: the next habit, "New session", "New note", or the digits of the running one.
+says what the icon cannot: the next habit, "New session", "New note", or the digits of the running one, in a break
+"Break 3:50". On a running session a tap opens the voyage.
 | State | Deltas |
 |---|---|
 | idle | plus on Today and Tasks, tick on Habits, cup on Food, pencil on Notes; on a task play for Sessions, pencil for Notes |
 | holding | 95% size, an ivory ring runs round it; the hold counts at 200ms |
 | nothing left to tick | outline and icon in olive on black, no tag; holding still works |
-| hidden | Login; the session page (the Stop bar takes its place) |
+| hidden | Login; the voyage; the session page (the Stop bar takes its place) |
 
 Tap: Today = Capture · Notes = New note · Food = Log meal · Habits = Tick ‹next open habit› · Task
 page = New subtasks, New session or New note, by tab. Settings = Add a quote.
@@ -101,6 +125,7 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |
 | Edit subtask | Edit on a subtask's page | the name; Save and Delete |
+| New session | the action button on Sessions; `Space` on PC | Normal or Pomodoro, which adds three steppers: focus, break, rounds; For; one line of what it comes to: "1 h 40 min of work in 1 h 55 min. Home at 13:55." The last choice is kept |
 | Edit session | a session on the task page | minutes, which subtask it was for, note; for a timer that was left running |
 | Edit note | a note on the task page | the text, which subtask it is for |
 | Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty) |
@@ -111,6 +136,9 @@ Delete at the bottom left. Delete acts at once and shows "Deleted. Undo" for 8 s
 "are you sure?".
 
 Choices are 46px buttons: chosen = filled with the sheet's colour, others = `frame` outline.
+
+A **stepper** sets a number: minus, the number, plus. Focus goes by 5, the others by 1. The number can also be typed, up to
+600 min of focus, 120 of break and 20 rounds.
 
 A list that may be long, like the steps in "For", opens from its field: black, framed in the page's colour,
 as wide as the field, rows of 50px with a `rule` line between them. The chosen row is filled and ticked, a step
