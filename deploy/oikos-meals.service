@@ -11,4 +11,5 @@ ExecStartPre=/usr/bin/rm -f %h/oikos/wake/meal
 ExecStart=/usr/bin/python3 -I %h/oikos/current/agents/hygeia/estimate_meals.py %h/.hermes/profiles/hygeia
 WorkingDirectory=%h/oikos
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-TimeoutStartSec=20min
+# Three tries of 15 minutes at most, and the pauses between them.
+TimeoutStartSec=55min

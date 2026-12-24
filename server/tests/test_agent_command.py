@@ -5,9 +5,9 @@ import importlib.util
 import io
 import os
 import re
+import runpy
 import shutil
 import sqlite3
-import subprocess
 import sys
 import threading
 import time
@@ -271,10 +271,12 @@ def test_a_meals_photo(run: Run, server: str, data: sqlite3.Connection, tmp_path
     assert "has no photo" in run("meal-photo", id_of(run("waiting"), "Curd"), fails=True)
 
 
-def test_hygeia_is_started_once_for_all_that_waits(
-    server: str, data: sqlite3.Connection, tmp_path: Path
-) -> None:
-    """As systemd runs it, with a Hermes that estimates everything there is."""
+@pytest.fixture
+def start_hygeia(
+    server: str, data: sqlite3.Connection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., tuple[int, int]]:
+    """Her start as systemd does it, with a Hermes that estimates everything there is, but may not
+    reach its gateway the first few times. Gives the exit code and how often Hermes was started."""
     profile, tools = tmp_path / "hygeia", tmp_path / "bin"
     skill = profile / "skills" / "productivity" / "oikos" / "scripts"
     skill.mkdir(parents=True)
@@ -282,36 +284,59 @@ def test_hygeia_is_started_once_for_all_that_waits(
     shutil.copy(SCRIPT, skill)
     key = agent_keys.add_key(data, "hygeia", NOW)
     (profile / ".env").write_text(f"OTHER=1\nOIKOS_URL={server}\nOIKOS_KEY={key}\n")
-    (tools / "hermes").write_text(
-        f"""#!/bin/sh
-echo "$1 $2 $3" >> {tmp_path}/started
+    runner = runpy.run_path(str(SCRIPT.parents[2] / "hygeia" / "estimate_meals.py"))
+    runner["main"].__globals__["PAUSES"] = (0.01, 0.01)
+    monkeypatch.setenv("PATH", f"{tools}:/usr/bin:/bin")
+    monkeypatch.setattr("sys.argv", ["estimate_meals.py", str(profile)])
+    started = tmp_path / "started"
+
+    def start(failures: int = 0) -> tuple[int, int]:
+        started.write_text("")
+        (tools / "hermes").write_text(
+            f"""#!/bin/sh
+echo "$1 $2 $3" >> {started}
+[ $(wc -l < {started}) -gt {failures} ] || exit 1
 export OIKOS_URL={server} OIKOS_KEY={key}
 oikos="{sys.executable} {skill}/oikos.py"
 for id in $($oikos waiting | grep '^- ' | sed 's/.* //'); do
     $oikos estimate $id --kcal 100 --protein 5 --carbs 9 --fat 3 --basis usual
 done
 """
-    )
-    (tools / "hermes").chmod(0o700)
-    runner = SCRIPT.parents[2] / "hygeia" / "estimate_meals.py"
-
-    def start() -> list[str]:
-        subprocess.run(  # noqa: S603
-            [sys.executable, "-I", runner, profile],
-            env={"PATH": f"{tools}:/usr/bin:/bin"},
-            check=True,
         )
-        started = tmp_path / "started"
-        return started.read_text().splitlines() if started.exists() else []
+        (tools / "hermes").chmod(0o700)
+        code = runner["main"]()
+        starts = started.read_text().splitlines()
+        assert set(starts) <= {"-p hygeia -z"}
+        return code, len(starts)
 
-    assert start() == []  # nothing waits, so no model is called
+    return start
+
+
+def log_meals(data: sqlite3.Connection, photos: Path, *names: str) -> None:
     with write(data, "human", NOW) as w:
-        for name in ("Idli", "Sambar"):
+        for name in names:
             meal = {"id": f"meal-{name}", "day": "2026-12-23", "text": name, "eaten_at": w.now}
-            meals.add_meal(w, meal, None, tmp_path)
-    assert start() == ["-p hygeia -z"]
+            meals.add_meal(w, meal, None, photos)
+
+
+def test_hygeia_is_started_once_for_all_that_waits(
+    start_hygeia: Callable[..., tuple[int, int]], data: sqlite3.Connection, tmp_path: Path
+) -> None:
+    assert start_hygeia() == (0, 0)  # nothing waits, so no model is called
+    log_meals(data, tmp_path, "Idli", "Sambar")
+    assert start_hygeia() == (0, 1)
     counted = rows(data, "select kcal, counted_by from meal")
     assert counted == [{"kcal": 100, "counted_by": "agent:hygeia"}] * 2
+
+
+def test_hygeia_is_started_again_when_a_meal_still_waits(
+    start_hygeia: Callable[..., tuple[int, int]], data: sqlite3.Connection, tmp_path: Path
+) -> None:
+    log_meals(data, tmp_path, "Idli")
+    assert start_hygeia(failures=3) == (1, 3)  # no more than three times
+    assert rows(data, "select kcal from meal") == [{"kcal": None}]
+    assert start_hygeia(failures=1) == (0, 2)
+    assert rows(data, "select kcal from meal") == [{"kcal": 100}]
 
 
 def test_subtasks(run: Run) -> None:

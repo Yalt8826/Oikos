@@ -7,6 +7,7 @@ moment a meal is saved; when nothing waits, no model is called.
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 PROMPT = " ".join(
@@ -20,6 +21,9 @@ PROMPT = " ".join(
 )
 TOOLS = "terminal,file,skills,vision"  # no more than estimating needs
 PATIENCE = 15 * 60  # Hermes itself tries a model that does not answer three times
+# Seconds before the second and the third try. While olympus is busy, Hermes may not reach its own
+# gateway in the 10 seconds it allows, and gives up before any model was asked.
+PAUSES = (60, 5 * 60)
 
 
 def keys(profile: Path) -> dict[str, str]:
@@ -43,19 +47,25 @@ def waiting(profile: Path) -> list[str]:
 
 def main() -> int:
     profile = Path(sys.argv[1])
-    before = waiting(profile)
-    if not before:
-        return 0
-    print(f"{len(before)} waiting, starting {profile.name}", flush=True)
-    hermes = ["hermes", "-p", profile.name, "-z", PROMPT, "-s", "oikos", "-t", TOOLS]
-    try:
-        subprocess.run(hermes, timeout=PATIENCE, check=False)  # noqa: S603
-    except subprocess.TimeoutExpired:
-        print("No answer in 15 minutes.", flush=True)
+    for pause in (0, *PAUSES):
+        if pause:
+            print(f"Trying again in {pause} seconds", flush=True)
+            time.sleep(pause)
+        left = waiting(profile)  # asked anew: numbers may have been typed in meanwhile
+        if not left:
+            return 0
+        print(f"{len(left)} waiting, starting {profile.name}", flush=True)
+        hermes = ["hermes", "-p", profile.name, "-z", PROMPT, "-s", "oikos", "-t", TOOLS]
+        try:
+            subprocess.run(hermes, timeout=PATIENCE, check=False)  # noqa: S603
+        except subprocess.TimeoutExpired:
+            print("No answer in 15 minutes.", flush=True)
+        left = waiting(profile)
+        print(f"{len(left)} still waiting", flush=True)
+        if not left:
+            return 0
     # The app says for itself when a meal is late, and "Ask again" comes back here.
-    left = waiting(profile)
-    print(f"{len(left)} still waiting", flush=True)
-    return 1 if left else 0
+    return 1
 
 
 if __name__ == "__main__":

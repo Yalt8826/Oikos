@@ -88,7 +88,8 @@ turn, so no restart is needed. A chat that was already open may not know a new s
 
 **Estimating meals.** `deploy/agents meals` sets this up on olympus. A meal saved in the app, or "Ask
 again", makes the file `~/oikos/wake/meal`. systemd sees it at once (`oikos-meals.path`) and starts Hygeia
-a single time for all that waits (`oikos-meals.service`). Nothing runs on a timer, no model is called
+a single time for all that waits (`oikos-meals.service`). If a meal still waits after that, she is started
+again after 1 minute, and once more after 5. Nothing runs on a timer, no model is called
 without a meal, and nothing is written to a chat. What Hygeia said: `journalctl --user -u oikos-meals`.
 To switch it off: `systemctl --user disable --now oikos-meals.path`.
 
