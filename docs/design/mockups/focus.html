@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The voyage</title>
+<meta name="claude:search" content="A live pixel art mockup of a focus timer in landscape. A small fleet of ancient Greek ships sails while a work session runs; in each break the crew lands, pitches the sail as a tent and dances by the fire. The sky follows the real time of day, with sunrise, noon, sunset and night. Pick a moment or drag the hour.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- A drawing that moves, not the app. The task, the times and the hours of sunrise and sunset are samples. The scene is
+     drawn by the script at the end, 137 points high, each shown 3 x 3 pixels large. No pictures are loaded. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&amp;family=Source+Sans+3:wght@400;600&amp;family=IBM+Plex+Mono:wght@400;600&amp;display=swap">
+<style>
+:root { color-scheme: dark; --text: #f4efe0; --quiet: #b3ad9f; --frame: #8f8a7d; --edge: #4a463d; --rule: #2e2b25; --gold: #f0c24e; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #14130f; color: var(--text); font: 17px/1.5 'Source Sans 3', sans-serif; overflow-x: clip; }
+h1, h2 { margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 650; letter-spacing: -.01em; line-height: 1.1; }
+h2 { font-size: 24px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.page { display: flex; flex-direction: column; width: min(100%, 958px); margin: 0 auto; padding: 32px 28px 64px; }
+h1 { font-size: 44px; }
+.lead { max-width: 660px; margin: 10px 0 22px; }
+
+.phone { position: relative; width: 100%; aspect-ratio: 915 / 412; overflow: hidden; border: 1px solid var(--edge); border-radius: 34px; background: #000; container-type: size; --face: var(--text); --time: var(--gold); --line: var(--text); }
+.phone[data-ink] { --face: #000; --time: #000; --line: #000; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.over { position: absolute; top: 6cqh; left: 4cqw; color: var(--face); }
+.over b { display: block; font: 650 max(5.2cqh, 13px)/1.2 Fraunces, Georgia, serif; }
+.digits { margin: 1.5cqh 0 0; font: 600 17cqh/1 'IBM Plex Mono', monospace; letter-spacing: -.04em; color: var(--time); }
+.route { display: flex; align-items: center; width: 25cqw; margin-top: 3cqh; }
+.route i { flex: 1; height: 2px; background: color-mix(in srgb, var(--line) 45%, transparent); }
+.route i b { display: block; height: 2px; background: var(--time); }
+.route span { flex: none; width: 2.4cqh; height: 2.4cqh; border: 2px solid var(--line); }
+.route span.there { border-color: var(--time); background: var(--time); }
+.say { margin: 2cqh 0 0; font-size: max(3.9cqh, 13px); line-height: 1.3; font-weight: 600; }
+.keys { position: absolute; right: 3cqw; bottom: 6cqh; display: flex; gap: 10px; }
+.keys button { height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--gold); color: #000; font-weight: 600; }
+.keys button.second { background: #000; color: var(--text); }
+.keys, .over b, .say { transition: opacity .3s; }
+.quietly .keys, .quietly .over > b, .quietly .say { opacity: 0; }
+@container (max-height: 300px) { .keys { display: none; } }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.row button { min-height: 44px; padding: 0 15px; border: 1.5px solid var(--frame); border-radius: 8px; background: none; font-weight: 600; }
+.row button[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: #000; }
+.hour { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+.hour label { font-weight: 600; white-space: nowrap; }
+.hour output { width: 58px; font: 600 17px 'IBM Plex Mono', monospace; color: var(--gold); }
+.hour input { flex: 1; height: 44px; accent-color: var(--gold); }
+.turn { display: none; margin: 14px 0 0; color: var(--quiet); }
+
+.below { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; margin-top: 48px; align-items: start; }
+dl { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 0 18px; margin: 14px 0 0; }
+dt, dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--edge); }
+dt { font-weight: 600; }
+dd { color: #d6d0c0; }
+
+.sheet { padding: 0 16px 24px; border: 1px solid var(--edge); border-radius: 18px; background: #000; }
+.sheet svg { display: block; width: 100%; margin: 14px 0; }
+.sheet h2 + p { margin: 4px 0 0; color: var(--quiet); }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.kinds button { padding: 12px 14px; border: 1.5px solid var(--frame); border-radius: 10px; background: none; text-align: left; line-height: 1.3; }
+.kinds b { display: block; }
+.kinds small { font-size: 14px; color: var(--quiet); }
+.kinds button[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: #000; }
+.kinds button[aria-pressed=true] small { color: #000; }
+.field { display: flex; align-items: center; justify-content: space-between; min-height: 62px; border-bottom: 1px solid var(--rule); }
+.field label { font-weight: 600; }
+.step { display: flex; align-items: center; gap: 4px; }
+.step button { width: 44px; height: 44px; border: 1.5px solid var(--frame); border-radius: 8px; background: none; font-size: 22px; line-height: 1; }
+.step input { width: 66px; height: 44px; border: 0; background: none; text-align: center; font: 600 19px 'IBM Plex Mono', monospace; appearance: textfield; }
+.step input::-webkit-inner-spin-button { appearance: none; }
+.sum { min-height: 50px; margin: 14px 0; color: var(--quiet); }
+.go { width: 100%; height: 54px; border: 0; border-radius: 10px; background: var(--gold); color: #000; font-size: 18px; font-weight: 600; }
+@media (max-width: 860px) {
+  .page { padding: 20px 0 48px; }
+  .page > :not(.phone) { margin-left: 16px; margin-right: 16px; }
+  h1 { font-size: 34px; }
+  .phone { border-width: 1px 0; border-radius: 0; }
+  .below { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .turn { display: block; }
+}
+/* A phone held sideways: only the voyage, edge to edge. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page { width: 100%; padding: 0 0 48px; }
+  .phone { order: -1; height: 100svh; aspect-ratio: auto; border: 0; border-radius: 0; }
+  h1 { margin-top: 24px; }
+  .turn { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>The voyage</h1>
+  <p class="lead">You work, and a small fleet sails home. In the break the whole crew goes ashore, puts up a tent and dances. The sky is the one outside your window.</p>
+  <div class="phone" id="phone">
+    <canvas id="sea" role="img" aria-label="Ancient Greek ships at sea, in pixel art"></canvas>
+    <div class="over">
+      <b>Read 30 pages</b>
+      <div class="digits" id="digits" role="timer">15:00</div>
+      <div class="route" id="route" aria-hidden="true"></div>
+      <p class="say" id="say"></p>
+    </div>
+    <div class="keys"><button type="button" class="second" id="skip">Break now</button><button type="button" id="stop">Stop and save</button></div>
+  </div>
+  <p class="turn">Turn the phone sideways to see it as large as it will be.</p>
+  <div class="row" id="moments"></div>
+  <div class="hour"><label for="hour">Time of day</label><input id="hour" type="range" min="0" max="24" step="0.05"><output id="clock" for="hour"></output></div>
+  <div class="row" id="hours"></div>
+
+  <div class="below">
+    <div>
+      <h2>What happens when</h2>
+      <dl>
+        <dt>You start</dt><dd>The phone turns to landscape. If it is day outside, it is day at sea; at night there are stars and a moon.</dd>
+        <dt>Dusk, dawn</dt><dd>They come during the session, as slowly as the real ones. Start at 17:30 and you work into the night.</dd>
+        <dt>You work</dt><dd>Six row, one steers, one looks out. Now and then dolphins or a falling star. A tap leaves only the time.</dd>
+        <dt>Nearly there</dt><dd>In the last quarter of a round an island rises ahead.</dd>
+        <dt>Break</dt><dd>The crew pulls up the tent, which is the sail of their ship. Then lyre, pipes, wine, meat on the fire and a round dance.</dd>
+        <dt>Break ends</dt><dd>The tent comes down in the last seconds: time to go on.</dd>
+        <dt>Islands</dt><dd>An olive grove, a temple, a bronze Athena. After the last round it is home.</dd>
+        <dt>Normal session</dt><dd>The same sea without an island, because it has no end. The time counts up.</dd>
+      </dl>
+    </div>
+    <div class="sheet">
+      <svg height="11" fill="none" stroke="#f0c24e" stroke-width="1.4" aria-hidden="true"><pattern id="key" width="18" height="11" patternUnits="userSpaceOnUse"><path d="M1 10V1.5H14.5V7.5H6V4.5H10"/></pattern><rect width="100%" height="11" fill="url(#key)" stroke="none"/></svg>
+      <h2>New session</h2>
+      <p>Read 30 pages</p>
+      <div class="kinds">
+        <button type="button" id="normal" aria-pressed="false"><b>Normal</b><small>Runs until you stop it</small></button>
+        <button type="button" id="pomodoro" aria-pressed="true"><b>Pomodoro</b><small>Rounds with breaks</small></button>
+      </div>
+      <div id="fields">
+        <div class="field"><label for="focus">Focus, minutes</label><div class="step"><button type="button" data-of="focus" data-by="-5" aria-label="5 minutes less focus">−</button><input id="focus" type="number" min="1" max="600" value="25"><button type="button" data-of="focus" data-by="5" aria-label="5 minutes more focus">+</button></div></div>
+        <div class="field"><label for="rest">Break, minutes</label><div class="step"><button type="button" data-of="rest" data-by="-1" aria-label="1 minute less break">−</button><input id="rest" type="number" min="1" max="120" value="5"><button type="button" data-of="rest" data-by="1" aria-label="1 minute more break">+</button></div></div>
+        <div class="field"><label for="rounds">Rounds</label><div class="step"><button type="button" data-of="rounds" data-by="-1" aria-label="One round less">−</button><input id="rounds" type="number" min="1" max="20" value="4"><button type="button" data-of="rounds" data-by="1" aria-label="One round more">+</button></div></div>
+      </div>
+      <p class="sum" id="sum"></p>
+      <button type="button" class="go" id="go">Start</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id)
+const { round, sin, cos, floor, abs, PI } = Math
+
+/* ---------------------------------------------------------------- points and colours */
+
+const C = {
+  K: '#000000', ivory: '#f4efe0', bone: '#d8cfb8', stone: '#b3ad9f', ash: '#6d685c',
+  gold: '#f0c24e', brass: '#b98a2e', bronze: '#6b4a1c',
+  clay: '#f58a4e', rust: '#b8552f', wood: '#7a3b24', bark: '#4a2318', tar: '#28130f',
+  olive: '#a3c262', leaf: '#5f7a3a', moss: '#2f4024',
+  sky: '#74bbf5', wave: '#4a739f', deep: '#2d4a73', ink: '#1d3152',
+  skin: '#d99a6c', shade: '#a9673f', fur: '#a35c36', furDark: '#6a3820', plum: '#9a4a6a', plumDark: '#6a2c48',
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16)
+const bayer = (x, y) => BAYER[(y & 3) * 4 + (x & 3)]
+const hash = (a, b = 0) => {
+  let n = Math.imul(a + 1, 374761393) + Math.imul(b + 1, 668265263)
+  n = Math.imul(n ^ (n >>> 13), 1274126177)
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+}
+const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
+const mod = (a, n) => ((a % n) + n) % n
+const lerp = (a, b, k) => a + (b - a) * k
+
+/** Colours are kept as the numbers the canvas wants. */
+const known = new Map()
+const int = (c) => {
+  if (typeof c === 'number') return c
+  let v = known.get(c)
+  if (v === undefined) known.set(c, (v = (0xff000000 | (parseInt(c.slice(5, 7), 16) << 16) | (parseInt(c.slice(3, 5), 16) << 8) | parseInt(c.slice(1, 3), 16)) >>> 0))
+  return v
+}
+const blend = (a, b, k) => {
+  a = int(a); b = int(b)
+  const part = (s) => round(lerp((a >>> s) & 255, (b >>> s) & 255, k)) << s
+  return (0xff000000 | part(16) | part(8) | part(0)) >>> 0
+}
+
+let W, H, buf, picture, ctx
+function dot(x, y, c, w = 1, h = 1) {
+  x = round(x); y = round(y)
+  const v = int(c), right = Math.min(W, x + w), low = Math.min(H, y + h)
+  for (let j = Math.max(0, y); j < low; j++) for (let i = Math.max(0, x); i < right; i++) buf[j * W + i] = v
+}
+
+/* ---------------------------------------------------------------- the time of day */
+
+/** The app will work these out from the date and your town. */
+const SUN = { rise: 6.8, set: 17.8 }
+const DAY = {
+  //      sky, from the top down to the horizon                                                      sea, from near to far                                             clouds, light and shade  waves: line, crest     glitter             land: far, near        light
+  night: { sky: ['#000000', '#02040a', '#050a16', '#081124', '#0c1a34', '#112445', '#172f58', '#1f3d6c'], sea: ['#02050b', '#040b17', '#071325', '#0a1c35', '#0f2747', '#15325a'], cloud: ['#0f1c33', '#0a1426'], wave: ['#1d3152', '#4a739f'], glint: ['#d8cfb8', '#4a739f'], land: ['#0b1628', '#070e1a'], light: 0 },
+  dawn: { sky: ['#0a1430', '#142148', '#263260', '#454676', '#775a80', '#b27382', '#e89a80', '#fbd09a'], sea: ['#0a1630', '#122243', '#1f3156', '#39456c', '#6a5f7e', '#b98a8c'], cloud: ['#f0a898', '#8a6488'], wave: ['#33466f', '#c9939a'], glint: ['#ffd9a8', '#c98a8a'], land: ['#4a4a74', '#1c2442'], light: 0.35 },
+  gold: { sky: ['#3f78b8', '#5a88bb', '#7c9cb8', '#a3aeb0', '#c9b89c', '#e8bf82', '#f8c76c', '#ffe09a'], sea: ['#173f6e', '#24507c', '#3c6386', '#6b7e8c', '#a8967e', '#e2b876'], cloud: ['#ffe6bc', '#dba078'], wave: ['#4c7192', '#f3d49a'], glint: ['#fff0c0', '#f0c060'], land: ['#8f93a0', '#4d6472'], light: 0.8 },
+  day: { sky: ['#3f93dc', '#4b9ce0', '#5aa7e4', '#6cb3e9', '#82c0ed', '#9dcff1', '#bbdff4', '#dcf0f2'], sea: ['#0f5796', '#1464a4', '#1c74b2', '#2a87c0', '#4aa0cd', '#74bcd9'], cloud: ['#ffffff', '#cfe4ef'], wave: ['#3d95cb', '#d8f1f4'], glint: ['#ffffff', '#b5e4ef'], land: ['#8db4cd', '#5f8f9e'], light: 1 },
+  dusk: { sky: ['#0a0c22', '#151434', '#2a1c48', '#4c2650', '#7c3350', '#b34c48', '#e0743e', '#f9b45c'], sea: ['#080a1c', '#11122a', '#20193a', '#3d2344', '#6c3448', '#b05c48'], cloud: ['#a8506a', '#4a2850'], wave: ['#3a2850', '#c0685a'], glint: ['#ffc070', '#c8643c'], land: ['#3a2348', '#160f26'], light: 0.3 },
+}
+const CHANGES = [[SUN.rise - 1.3, 'night'], [SUN.rise - 0.2, 'dawn'], [SUN.rise + 0.7, 'gold'], [SUN.rise + 2, 'day'], [SUN.set - 1.8, 'day'], [SUN.set - 0.5, 'gold'], [SUN.set + 0.25, 'dusk'], [SUN.set + 1.3, 'night']]
+function airAt(hour) {
+  let a = DAY.night, b = DAY.night, k = 0
+  for (let n = 0; n < CHANGES.length - 1; n++) {
+    const [from, one] = CHANGES[n], [to, two] = CHANGES[n + 1]
+    if (hour >= from && hour < to) { a = DAY[one]; b = DAY[two]; k = (hour - from) / (to - from) }
+  }
+  const mixed = { light: lerp(a.light, b.light, k), hour }
+  for (const of of ['sky', 'sea', 'cloud', 'wave', 'glint', 'land']) mixed[of] = a[of].map((c, n) => blend(c, b[of][n], k))
+  return mixed
+}
+
+/* ---------------------------------------------------------------- sky and sea */
+
+function sky(air, horizon) {
+  const steep = lerp(2.8, 1.25, air.light)
+  for (let y = 0; y < horizon; y++) {
+    const level = 7 * (y / horizon) ** steep
+    for (let x = 0; x < W; x++) buf[y * W + x] = air.sky[Math.min(7, floor(level + bayer(x, y)))]
+  }
+}
+function water(air, horizon) {
+  for (let y = horizon; y < H; y++) {
+    const level = 5 * (1 - (y - horizon) / (H - horizon)) ** 1.7
+    for (let x = 0; x < W; x++) buf[y * W + x] = air.sea[Math.min(5, floor(level + bayer(x, y)))]
+  }
+}
+function stars(t, air, horizon) {
+  const bright = 1 - air.light * 2
+  for (let i = 0; i < W * 0.6; i++) {
+    const y = floor(hash(i, 1) * horizon * 0.9)
+    if (hash(i, 2) > bright * (1.1 - y / horizon)) continue
+    if (y > 5 && y < 47 && hash(i, 3) < 0.34) continue // the time stands here
+    const blink = hash(i, floor(t * 0.7 + hash(i, 4) * 9)) > 0.9
+    dot(hash(i, 3) * W, y, blink ? C.deep : hash(i, 5) > 0.82 ? C.ivory : hash(i, 5) > 0.45 ? C.stone : C.wave)
+  }
+}
+/** Sun and moon go from right to left, and never behind the time. Gives back where the light stands. */
+function lights(air, horizon) {
+  const long = SUN.set - SUN.rise, f = (air.hour - SUN.rise) / long
+  const g = mod(air.hour - SUN.set, 24) / (24 - long)
+  const across = (k) => round(W * (0.95 - 0.55 * k))
+  if (f > -0.06 && f < 1.06) {
+    const x = across(f), y = round(horizon + 5 - sin(PI * clamp(f, -0.1, 1.1)) * (horizon - 11)), low = clamp(1 - sin(PI * f) * 2.2)
+    const face = blend('#fff8d8', '#ffe08a', low), halo = blend(air.sky[6], '#ff8a3c', 0.25 + low * 0.5)
+    for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) {
+      const d = i * i + j * j
+      if (d <= 68) dot(x + i, y + j, face)
+      else if (d < 196 && bayer(x + i, y + j) > (d - 40) / 160) dot(x + i, y + j, halo)
+    }
+    return x
+  }
+  const x = across(g), y = round(horizon + 9 - sin(PI * g) * (horizon - 6)), r = 8
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const d = i * i + j * j
+    if (d > r * r + 3) continue
+    const dark = (i + 3) ** 2 + (j + 2) ** 2 < 7 || (i - 3) ** 2 + (j - 3) ** 2 < 5 || (i - 2) ** 2 + (j + 5) ** 2 < 3
+    dot(x + i, y + j, dark ? C.bone : i + j > 7 ? C.stone : C.ivory)
+  }
+  return x
+}
+/** They dissolve before they reach the time. */
+function clouds(t, air, horizon) {
+  for (let n = 0; n < 6; n++) {
+    const span = W + 90, x = mod(hash(n, 20) * span - t * (0.5 + hash(n, 21) * 0.5), span) - 45, y = round(horizon * (0.16 + 0.62 * hash(n, 22))), big = 0.6 + hash(n, 23) * 0.6
+    for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 6; k++) {
+      const r = (3 + hash(n * 7 + k, 24) * 4.5) * big * (1 - abs(k - 2.5) / 5), cx = x + (k - 2.5) * 7 * big
+      for (let j = -floor(r); j <= 1; j++) { const w = round(Math.sqrt(Math.max(0, r * r - j * j)) * 1.7); for (let i = -w; i < w; i++) { const px = round(cx + i), py = y + j + (pass ? -1 : 1); if (bayer(px, py) < (px / W - 0.33) * 9) dot(px, py, air.cloud[pass ? 0 : 1]) } }
+    }
+  }
+}
+function coast(t, air, horizon) {
+  const hill = (u) => 7 * sin(u * 0.021) + 5 * sin(u * 0.053 + 1) + 1.6 * sin(u * 0.17 + 2)
+  for (let x = 0; x < W; x++) {
+    const far = round(hill(x + t * 0.5 + 40) + 1), near = round(hill((x + t * 0.9) * 1.3 + 400) - 5)
+    if (far > 0) dot(x, horizon - far, air.land[0], 1, far)
+    if (near > 0) dot(x, horizon - near, air.land[1], 1, near)
+  }
+}
+function glitter(x, t, air, horizon) {
+  for (let y = horizon + 1; y < H; y += 2) {
+    const depth = (y - horizon) / (H - horizon), beat = floor(t * 3)
+    if (hash(y, beat) < 0.25 + depth * 0.5) continue
+    const w = 2 + floor(hash(y, beat + 7) * (5 + depth * 12))
+    dot(x - w / 2 + (hash(y, beat + 3) - 0.5) * (5 + depth * 18), y, air.glint[depth < 0.3 ? 0 : 1], w)
+  }
+}
+function waves(t, speed, air, horizon) {
+  for (let k = 0, y = horizon + 2; y < H; k++, y += 2 + floor(k * 0.5)) {
+    const depth = (y - horizon) / (H - horizon), long = 3 + floor(depth * 14), many = 3 + floor(W / (18 + depth * 42))
+    for (let n = 0; n < many; n++) {
+      const span = W + long * 2, x = mod(hash(k, n) * span - t * speed * (2 + depth * 26), span) - long
+      const swell = depth > 0.2 ? round(sin(t * 0.9 + x * 0.09 + k)) : 0
+      dot(x, y + swell, air.wave[hash(k, n + 40) > 0.74 ? 1 : 0], long)
+      if (depth > 0.35) dot(x + 2, y + swell - 1, air.wave[0], floor(long / 2))
+    }
+  }
+}
+function gulls(t, air, horizon) {
+  if (air.light < 0.6) return
+  for (let n = 0; n < 4; n++) {
+    const x = mod(hash(n, 70) * 400 + t * (5 + n), W + 60) - 30, y = horizon * (0.42 + n * 0.09) + sin(t * 0.7 + n * 2) * 4
+    const up = mod(t * 1.7 + n, 4) < 2 && floor(t * 6 + n) % 2 ? 1 : -1
+    for (const [i, j] of [[0, 0], [1, 0], [2, 1], [3, 1], [4, 0]]) { dot(x + i, y - j * up, C.ivory); dot(x - i, y - j * up, i > 3 ? C.ash : C.ivory) }
+  }
+}
+function smoke(x, y, t, from, to) {
+  for (let up = 0; up < 44; up++) {
+    const wide = 1.5 + up / 12, mid = x + sin(up * 0.16 - t * 1.1) * (1 + up / 16) + up * 0.12
+    for (let i = -wide; i <= wide; i++) { const px = round(mid + i); if (bayer(px, y - up + floor(t * 6)) > 0.2 + up / 58) dot(px, y - up, blend(from, to, up / 60)) }
+  }
+}
+function shootingStar(at, horizon) {
+  const p = clamp(at / 0.9), x = W * 0.9 - p * 70, y = horizon * 0.15 + p * 26
+  for (let n = 0; n < 12; n++) if (p - n * 0.02 > 0) dot(x + n * 2, y - n * 0.75, n < 2 ? C.ivory : n < 6 ? C.stone : C.deep, 2)
+}
+/** Its body follows the arc it jumps, which bends it by itself. */
+function dolphin(at, x, y, air) {
+  const head = at / 1.5
+  for (let n = 0; n < 17; n++) {
+    const s = head - n * 0.021
+    if (s <= 0 || s >= 1) continue
+    const px = x + s * 42, py = y - sin(PI * s) * 18, fat = n < 2 ? 1 : n < 5 ? 3 : n < 10 ? 4 : n < 14 ? 2 : 1
+    dot(px, py - fat / 2, C.wave, 1, fat); dot(px, py + fat / 2 - 1, C.stone)
+    if (n === 7 || n === 8) dot(px, py - 5 + (n - 7), C.wave, 1, 3)
+    if (n === 16) dot(px - 1, py - 2, C.wave, 1, 4)
+  }
+  for (const s of [0, 1]) if (abs(head - s) < 0.16) for (let n = 0; n < 7; n++) dot(x + s * 42 + (n - 3) * 2, y - hash(n, floor(at * 12)) * 6, air.wave[1])
+}
+
+/* ---------------------------------------------------------------- people */
+
+const CLOTH = [[C.olive, C.leaf], [C.clay, C.rust], [C.sky, C.wave], [C.gold, C.brass], [C.bone, C.stone], [C.plum, C.plumDark], [C.olive, C.leaf], [C.sky, C.wave]]
+const PELT = { D: C.fur, d: C.furDark, k: C.K }
+const DOG = ['......dd.', '.....DDDD', '.....DDkDk', '....DDDDD', '..DDDDD..', '..DDDDD..', '..DDDDD..', '..D.d.D..']
+function dog(x, y, t, put = dot) {
+  DOG.forEach((row, j) => [...row].forEach((c, i) => c !== '.' && put(x + i, y - 8 + j, PELT[c])))
+  const up = floor(t * 4) % 6 < 3 ? 0 : 1
+  put(x, y - 5 - up, C.fur); put(x - 1, y - 6 - up, C.fur); put(x - 2, y - 7 - up * 2, C.fur)
+}
+
+/** One of the crew, 14 points tall. (x, y) is below the feet, `way` 1 looks right, `beat` goes from -1 to 1. */
+function person(x, y, [light, dark], pose, { way = 1, beat = 0, crest = false, put = dot } = {}) {
+  x = round(x); y = round(y)
+  const p = (i, j, c, w = 1, h = 1) => put(way > 0 ? x + i : x - i - w + 1, y + j, c, w, h)
+  const sits = pose === 'lyre', leans = pose === 'haul' ? -1 : pose === 'hammer' ? 1 : 0
+  if (pose === 'dance' && beat > 0.2) y -= 1
+  if (sits) { p(-3, -3, C.ash, 6, 3); p(1, -5, C.skin, 4, 2); p(4, -3, C.shade, 1, 3); p(4, 0, C.bark, 2) }
+  else {
+    const stride = pose === 'walk' || pose === 'carry' || pose === 'dance' ? round(beat * 1.6) : leans ? 1 : 0
+    p(-1 - stride, -4, C.skin, 1, 4); p(1 + stride, -4, C.shade, 1, 4)
+  }
+  const foot = sits ? -4 : -3
+  for (let j = 0; j < 7; j++) { const s = round((leans * j) / 4); p(-2 + s, foot - j, j === 3 ? dark : light, 5); p(-2 + s, foot - j, dark, 1) }
+  const top = foot - 7, s = leans * 2, skin = C.skin
+  p(-1 + s, top - 2, skin, 3, 3); p(-2 + s, top - 4, C.bark, 4, 2); p(-2 + s, top - 3, C.bark, 1, 2)
+  if (crest) { p(-2 + s, top - 4, C.gold, 5, 2); p(-2 + s, top - 2, C.brass, 1, 2); p(-3 + s, top - 6, C.clay, 5, 2); p(-4 + s, top - 5, C.rust, 1, 4) }
+  const a = top + 2
+  if (pose === 'dance') { p(3, a - 1, skin, 2); p(5, a - 2, skin); p(-4, a - 1, skin, 2); p(-5, a - 2, skin) }
+  else if (pose === 'haul') { p(1, a, skin, 4); p(1, a + 2, C.shade, 3) }
+  else if (pose === 'hammer') { const up = beat > 0; p(4, up ? a - 3 : a + 1, skin, 1, 3); p(5, up ? a - 4 : a + 4, C.wood, 3); p(7, up ? a - 6 : a + 4, C.ash, 2, 3) }
+  else if (pose === 'carry') { p(3, a - 3, skin, 1, 4); amphora(way > 0 ? x + 2 : x - 2, y + top - 2) }
+  else if (pose === 'drink') {
+    if (beat > 0) { p(3, a - 1, skin); p(4, a - 4, skin, 1, 3); p(3, a - 5, C.clay, 4); p(4, a - 4, C.K, 2) }
+    else { p(3, a, skin, 2); p(5, a - 2, skin, 1, 2); p(4, a - 3, C.clay, 4); p(5, a - 2, C.K, 2) }
+  }
+  else if (pose === 'pipes') { p(3, a - 1, skin, 2); for (let n = 0; n < 7; n++) { p(3 + n, top + round(n * 0.25), C.ivory); p(3 + n, top + 1 + round(n * 0.7), C.bone) } }
+  else if (pose === 'lyre') {
+    p(3, a + 1, skin, 2); p(5, a - 5, C.gold, 1, 7); p(10, a - 5, C.gold, 1, 7); p(5, a + 2, C.brass, 6, 2); p(4, a - 5, C.wood, 8)
+    p(7, a - 4, C.ivory, 1, 6); p(9, a - 4, C.ivory, 1, 6); p(7 + (beat > 0 ? 1 : 0), a - 1, skin, 2)
+  }
+  else if (pose === 'spit') p(3, a, skin, 4)
+  else if (pose === 'look') { p(3, a, skin, 3); p(5, a - 1, skin, 2); p(-3, a - 9, C.wood, 1, 20); p(-3, a - 11, C.stone, 1, 3) }
+  else if (pose === 'steer') { p(3, a, skin, 2) }
+  else p(-1, a, skin, 1, 4)
+}
+function amphora(x, y) {
+  dot(x - 2, y - 10, C.K, 5); dot(x - 1, y - 9, C.clay, 3, 2); dot(x - 3, y - 7, C.clay, 7, 5); dot(x - 3, y - 5, C.K, 7, 2); dot(x - 2, y - 2, C.rust, 5); dot(x - 1, y - 1, C.K, 3)
+  dot(x - 3, y - 9, C.K, 1, 2); dot(x + 3, y - 9, C.K, 1, 2)
+}
+
+/* ---------------------------------------------------------------- ships */
+
+const KEY = ['1111111.', '1.....1.', '1.111.1.', '1.1...1.', '1.11111.', '1.......']
+const LONG = 104
+const SEATS = [28, 36, 44, 60, 68, 76]
+
+/** (x, y): the stern on the water line. The ship rides the waves by shifting its columns. Ashore its mast is down. */
+function ship(x, y, t, sailing, air) {
+  const swell = sin(t * 1.15) * (sailing ? 1.5 : 0.6), pitch = sin(t * 1.15 - 1.1) * (sailing ? 2.6 : 0.8)
+  const put = (i, j, c, w = 1, h = 1) => { for (let n = 0; n < w; n++) dot(x + i + n, y + j + round(swell + ((i + n) / LONG - 0.5) * pitch), c, 1, h) }
+  const line = (x0, y0, x1, y1, c, every = 1) => {
+    const n = Math.max(abs(x1 - x0), abs(y1 - y0))
+    for (let k = 0; k <= n; k += every) put(round(lerp(x0, x1, k / n)), round(lerp(y0, y1, k / n)), c)
+  }
+  const beat = (t * 2 * PI) / 2.8, lit = air.light < 0.55
+
+  if (sailing) {
+    line(53, -71, 4, -28, C.ash, 2); line(53, -71, 101, -20, C.ash, 2)
+    put(52, -71, C.wood, 2, 62); put(52, -71, C.rust, 1, 62)
+    for (let i = 0; i < 12; i++) put(51 - i, -75 + round(i * 0.2 + sin(i * 0.6 - t * 5) * i * 0.13), i < 9 ? C.clay : C.rust, 1, i < 4 ? 4 : i < 9 ? 3 : 1)
+    for (let i = 25; i < 82; i++) put(i, -64, C.wood, 1, 2)
+    for (let j = 0; j < 42; j++) {
+      const band = j > 11 && j < 22, belly = sin(PI * (band ? 0.45 : j / 41) * 0.92)
+      const puff = round(belly * (8 + sin(t * 1.7) * 1.2)), left = 28 + round(puff * 0.35), right = 78 + puff
+      for (let i = left; i <= right; i++) {
+        const across = (i - left) / (right - left)
+        if (j > 38 && j - 38 > 3.4 * (1 - abs(across - 0.5) * 1.7)) continue
+        let c = across < 0.08 ? C.ash : across < 0.2 ? C.stone : across > 0.92 ? C.ivory : C.bone
+        if (across > 0.2 && round(across * 50) % 10 === 0) c = C.stone
+        if (j === 12 || j === 21 || (j > 13 && j < 20 && KEY[j - 14][mod(i - left, 8)] === '1')) c = across < 0.1 ? C.wood : C.rust
+        put(i, j - 62, c)
+      }
+    }
+  }
+
+  if (sailing) {
+    person(16, -11, CLOTH[2], 'steer', { put })
+    line(20, -18, 11, -11, C.brass); line(11, -11, 2, 6, C.wood); put(1, 5, C.wood, 2, 4)
+    SEATS.forEach((seat, n) => {
+      const [light, dark] = CLOTH[[0, 1, 3, 5, 0, 1][n]], lean = sin(beat) * 2.4, at = (up) => seat + round((lean * up) / 9)
+      for (let up = 0; up < 7; up++) { put(at(up), -11 - up, light, 4); put(at(up) + 3, -11 - up, dark) }
+      put(at(8), -21, C.skin, 4, 3); put(at(9), -22, C.bark, 4); put(at(9) + 3, -21, C.bark, 1, 3)
+      line(at(6), -16, seat - 4 + round(lean * 1.4), -13, C.skin)
+    })
+    person(86, -10, CLOTH[4], 'look', { put, crest: true })
+    dog(91, -11, t, put)
+  } else {
+    line(14, -17, 84, -13, C.wood); line(14, -18, 84, -14, C.rust)
+    for (const i of [22, 80]) put(i, -16, C.wood, 1, 6)
+  }
+
+  for (let i = 0; i < LONG; i++) {
+    const back = clamp((18 - i) / 18), front = clamp((i - 87) / 17)
+    const top = round(-10 - back ** 1.7 * 20 - front ** 1.6 * 10), low = round(5 - clamp((20 - i) / 20) ** 1.5 * 30 - clamp((i - 92) / 12) ** 1.4 * 17)
+    for (let j = top; j < low; j++) {
+      const d = j - top
+      put(i, j, d === 0 ? C.clay : d === 1 ? C.rust : d === 11 ? C.gold : d < 4 ? C.wood : j > 2 ? C.tar : (i + j * 7) % 19 === 0 ? C.tar : C.bark)
+    }
+  }
+  for (const [i, j] of [[0, -31], [1, -32], [2, -33], [3, -34], [5, -34], [6, -33], [2, -31], [4, -32]]) put(i, j, C.gold)
+  // round shields along the side
+  ;[[23, C.gold], [32, C.ivory], [40, C.clay], [56, C.sky], [64, C.ivory], [72, C.olive]].forEach(([i, c]) => {
+    for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b < 7) put(i + a, -6 + b, a || b ? c : C.tar)
+  })
+  put(97, 0, C.brass, 12, 2); put(99, -1, C.gold, 8)
+  // the eye that ships had, so that they find the way
+  put(88, -7, C.ivory, 5, 3); put(87, -6, C.ivory, 7); put(90, -7, C.K, 2, 3); put(88, -9, C.K, 5)
+
+  put(9, -36, C.wood, 1, 16)
+  if (lit) {
+    const glow = 4 + (hash(floor(t * 6)) > 0.6 ? 1 : 0)
+    for (let j = -glow; j <= glow; j++) for (let i = -glow; i <= glow; i++) if (i * i + j * j <= glow * glow && (i + j) & 1) put(9 + i, -38 + j, C.bronze)
+  }
+  put(8, -39, lit ? C.gold : C.brass, 3, 3); put(9, -38, lit ? C.ivory : C.ash)
+
+  if (sailing) for (const seat of SEATS) {
+    const port = seat - 1, swing = sin(beat), wet = cos(beat) > -0.15, ex = port - 3 + round(swing * 8), ey = wet ? 9 : 5
+    line(port, -4, ex, ey, C.brass); put(ex - 1, ey, C.bone, 2, 2)
+    if (wet && abs(swing) > 0.55) { put(ex - 3, ey - 1, air.wave[1], 2); put(ex + 2, ey, air.glint[1], 2) }
+  }
+  const f = floor(t * 7)
+  for (let i = 6; i < 106; i += 2) {
+    const h = hash(i, f)
+    if (h > 0.35) dot(x + i, y + 5 + round(swell), h > 0.8 ? C.ivory : air.wave[1], h > 0.7 ? 3 : 2)
+  }
+  if (!sailing) return
+  for (let n = 0; n < 20; n++) {
+    const age = mod(hash(n, 60) * 60 + t * 15, 60)
+    dot(x + 6 - age, y + 5 + hash(n, 61) * 6, age < 16 ? air.glint[1] : air.wave[age < 38 ? 1 : 0], 3 + floor(hash(n, 62) * 4))
+  }
+  for (let n = 0; n < 5; n++) if (hash(n, f) > 0.4) dot(x + 104 + hash(n, f + 9) * 5, y + 2 - hash(n, f + 5) * 6, air.wave[1])
+}
+
+/** The others of the fleet, further off. */
+function farShip(x, y, t, sailing, [light, dark], air) {
+  const bob = round(sin(t * 1.2 + x) * 0.8), put = (i, j, c, w, h) => dot(x + i, y + j + bob, c, w, h)
+  if (sailing) {
+    put(19, -30, C.wood, 1, 27); put(9, -28, C.wood, 22); for (let i = 0; i < 5; i++) put(18 - i, -32 + round(sin(t * 5 + i) * 0.6), light)
+    for (let j = 0; j < 17; j++) { const puff = round(sin((PI * j) / 17) * 4), left = 10 + round(puff * 0.3); put(left, j - 26, j > 5 && j < 10 ? light : C.bone, 19 + puff); put(left, j - 26, j > 5 && j < 10 ? dark : C.stone, 3) }
+    for (let n = 0; n < 5; n++) { const i = 7 + n * 6 + round(sin(t * 2.2) * 0.8); put(i, -7, n % 2 ? light : dark, 2, 3); put(i, -9, C.skin, 2, 2) }
+    for (let n = 0; n < 5; n++) { const s = round(sin(t * 2.2) * 2); put(8 + n * 5 + s, 1, C.brass, 1, 2) }
+  }
+  for (let i = 0; i < 39; i++) {
+    const top = round(-4 - clamp((8 - i) / 8) ** 1.6 * 8 - clamp((i - 32) / 7) ** 1.5 * 4), low = round(2 - clamp((8 - i) / 8) ** 1.4 * 11 - clamp((i - 34) / 5) * 5)
+    for (let j = top; j < low; j++) put(i, j, j === top ? C.rust : j > 0 ? C.tar : C.bark)
+  }
+  put(36, 0, C.brass, 5); put(33, -3, C.ivory, 2)
+  for (let i = 1; i < 39; i += 3) if (hash(i, floor(t * 5)) > 0.4) dot(x + i, y + 2, air.wave[1], 2)
+}
+
+/* ---------------------------------------------------------------- islands */
+
+/** (x, y) is the middle of the foot. */
+const LANDMARKS = {
+  grove(x, y, t) {
+    for (const [dx, dy, small] of [[-20, 3, 0.75], [19, 2, 0.8], [0, 0, 1]]) {
+      for (let j = 0; j < 12 * small; j++) dot(x + dx - 2 + round(sin(j * 0.6) * 1.5), y + dy - j, j % 3 ? C.wood : C.bark, 3)
+      for (const [cx, cy, r] of [[-7, -15, 6], [6, -16, 7], [0, -21, 7]]) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+        if (i * i + j * j > (r * small) ** 2) continue
+        const h = hash(i + 60 + cx + dx, j + 60 + cy)
+        if (h > 0.08) dot(x + dx + cx * small + i + (h > 0.8 ? round(sin(t * 0.8 + j)) : 0), y + dy + cy * small + j, h > 0.84 ? C.olive : i - j * 1.4 > -1 && h > 0.35 ? C.leaf : C.moss)
+      }
+    }
+  },
+  temple(x, y) {
+    dot(x - 21, y - 2, C.stone, 42, 4); dot(x - 19, y - 4, C.bone, 38, 2)
+    for (let n = 0; n < 6; n++) { dot(x - 17 + n * 6, y - 19, C.tar, 5, 15); dot(x - 17 + n * 6, y - 19, C.ivory, 2, 15); dot(x - 15 + n * 6, y - 19, C.stone, 1, 15) }
+    dot(x - 19, y - 23, C.bone, 38, 4); for (let i = -18; i < 18; i += 4) dot(x + i, y - 22, i % 8 ? C.wave : C.rust, 2, 2)
+    for (let j = 0; j < 8; j++) dot(x - 20 + j * 2.5, y - 24 - j, j ? C.bone : C.rust, 40 - j * 5)
+    dot(x - 1, y - 34, C.gold, 2, 2)
+  },
+  athena(x, y) {
+    dot(x - 8, y - 4, C.stone, 16, 6); dot(x - 7, y - 5, C.bone, 14)
+    for (let j = 0; j < 17; j++) { const w = 3 + floor(j / 6); dot(x - w, y - 22 + j, C.brass, w * 2); dot(x - w, y - 22 + j, C.bronze, 2); if (j > 6) dot(x + (j % 2), y - 22 + j, C.gold) }
+    dot(x - 2, y - 27, C.gold, 4, 4); dot(x - 3, y - 29, C.brass, 6, 3); dot(x - 4, y - 32, C.gold, 7, 3); dot(x - 5, y - 30, C.brass, 2, 6)
+    dot(x + 8, y - 36, C.brass, 1, 32); dot(x + 7, y - 38, C.gold, 3, 3); dot(x + 3, y - 20, C.gold, 5, 2)
+    for (let j = -5; j <= 5; j++) for (let i = -4; i <= 4; i++) if (i * i * 1.5 + j * j < 27) dot(x - 7 + i, y - 11 + j, i * i + j * j < 5 ? C.brass : C.gold)
+  },
+  home(x, y, t, air) {
+    const lit = air.light < 0.55
+    dot(x - 20, y - 15, C.bone, 40, 17); dot(x + 12, y - 15, C.stone, 8, 17)
+    for (let j = 0; j < 7; j++) dot(x - 23 + j * 2, y - 16 - j, j % 2 ? C.rust : C.clay, 46 - j * 4)
+    dot(x - 24, y - 17, C.clay, 2, 2); dot(x + 22, y - 17, C.clay, 2, 2)
+    dot(x - 16, y - 12, lit ? C.brass : C.tar, 14, 14); dot(x - 11, y - 9, C.wood, 5, 11)
+    for (const i of [-16, -4]) { dot(x + i, y - 13, C.ivory, 2, 15); dot(x + i - 1, y - 14, C.rust, 4) }
+    dot(x + 4, y - 11, C.wood, 7, 6); dot(x + 5, y - 10, lit ? C.gold : C.tar, 5, 4)
+    smoke(x + 3, y - 23, t * 0.6, blend(air.sky[3], C.stone, 0.45), air.sky[2])
+  },
+}
+const ISLANDS = ['grove', 'temple', 'athena']
+const islandOf = (n, all) => (n >= all ? 'home' : ISLANDS[(n - 1) % ISLANDS.length])
+
+function islandAhead(near, air, horizon) {
+  const size = 0.3 + near * 0.7, half = 46 * size, x = W + half - near * half * 1.7
+  for (let i = -half; i <= half; i++) {
+    const h = round((1 - (i / half) ** 2) ** 0.7 * 17 * size + sin(i * 0.35) * 1.4 * size)
+    for (let j = 0; j <= h; j++) dot(x + i, horizon - h + j, blend(j < 2 ? C.leaf : bayer(round(x + i), j) > 0.5 ? C.moss : '#1d2a1a', air.land[1], lerp(0.75, 0.15, near)))
+  }
+  const top = horizon - round(17 * size), w = round(4 + 8 * size), h = round(2 + 4 * size)
+  for (let n = 0; n < w; n += 2) dot(x - w / 2 + n, top - h, C.bone, 1, h + 1)
+  dot(x - w / 2 - 1, top - h - 1, C.bone, w + 1); dot(x - w / 4, top - h - 2, C.clay, w / 2)
+  if (air.light < 0.55) dot(x + w, top - 1, C.gold, 2, 2)
+}
+
+/* ---------------------------------------------------------------- the two scenes */
+
+/** progress runs from 0 to 1 over a round, and is null for a session without an end. */
+function voyage(t, progress, air) {
+  const horizon = round(H * 0.57)
+  sky(air, horizon); stars(t, air, horizon)
+  const x = lights(air, horizon)
+  clouds(t, air, horizon); coast(t, air, horizon)
+  if (progress !== null && progress > 0.72) islandAhead((progress - 0.72) / 0.28, air, horizon)
+  gulls(t, air, horizon)
+  water(air, horizon); waves(t, 1, air, horizon); glitter(x, t, air, horizon)
+  farShip(W * 0.9 + sin(t * 0.05) * 9, horizon + 5, t, true, CLOTH[2], air)
+  farShip(W * 0.27 + sin(t * 0.043 + 2) * 5, horizon + 5, t + 3, true, CLOTH[0], air)
+  const sx = round(W * 0.6 - 52), sy = round(horizon + (H - horizon) * 0.4)
+  ship(sx, sy, t, true, air)
+  farShip(W * 0.08 + sin(t * 0.06 + 4) * 7, sy + 11, t + 7, true, CLOTH[1], air)
+
+  const slot = floor(t / 34), at = t - slot * 34 - 9
+  if (at > 0 && at < 0.9 && air.light < 0.1 && hash(slot, 90) > 0.5) shootingStar(at, horizon)
+  else if (at > 0) for (const late of [0, 0.7]) if (at > late && at - late < 1.8) dolphin(at - late, W * 0.44 + late * 26, H - 5 - late * 5, air)
+}
+
+/** up: how far the tent stands. party: from 0, all at work on it, to 1, all where they celebrate. */
+function camp(t, up, party, island, air) {
+  const horizon = round(H * 0.45)
+  sky(air, horizon); stars(t, air, horizon)
+  const lightX = lights(air, horizon)
+  clouds(t, air, horizon); coast(0, air, horizon); gulls(t, air, horizon)
+  water(air, horizon); waves(t, 0.12, air, horizon); glitter(lightX, t, air, horizon)
+
+  const hx = round(W * 0.84)
+  for (let x = 0; x < W; x++) {
+    const h = round(24 * Math.exp(-(((x - hx) / 46) ** 2)) * (1 + sin(x * 0.35) * 0.05) - 1)
+    for (let j = 0; j < h + 6 && h > 0; j++) dot(x, horizon + 6 - h + j - 6, blend(j === 0 ? C.leaf : bayer(x, j) > 0.4 + j / 50 ? C.moss : '#141b12', j < 2 ? C.olive : bayer(x, j) > 0.5 ? '#7f9a4c' : '#94a85a', air.light * 0.9))
+  }
+  LANDMARKS[island](hx, horizon - 21, t, air)
+  farShip(W * 0.25, horizon + 5, t, false, CLOTH[0], air)
+  ship(-26, round(H * 0.7), t, false, air)
+
+  // the beach
+  const fx = round(W * 0.68), fy = round(H * 0.75), flicker = (hash(floor(t * 7)) - 0.5) * 0.06, heat = 0.35 + up * 0.65
+  for (let x = 0; x < W; x++) {
+    const edge = round(H * 0.6 + H * 0.36 * clamp((W * 0.4 - x) / (W * 0.4)) ** 1.35 + sin(x * 0.17 + 1) * 1.3 - 9 * clamp((x - W * 0.62) / (W * 0.2)))
+    for (let j = edge; j < H; j++) {
+      const b = bayer(x, j)
+      const day = b > 0.35 + (j - edge) / 130 ? (hash(x, j) > 0.96 ? '#fff0c4' : '#ecd49c') : hash(x, j) > 0.94 ? '#b8935a' : '#dfc284'
+      if (air.light > 0.99) { buf[j * W + x] = int(day); continue }
+      const lit = (1.3 - Math.hypot((x - fx) * 0.5, (j - fy) * 1.3) / 38) * heat + (b - 0.5) * 0.4 + flicker, dark = 1 - (j - edge) / 60 + (b - 0.5) * 0.5
+      const night = lit > 0.95 ? '#c98f4e' : lit > 0.68 ? '#8a5f34' : lit > 0.4 ? '#574026' : dark > 0.5 ? '#332a1c' : '#1f1a12'
+      buf[j * W + x] = air.light < 0.01 ? int(night) : blend(night, day, air.light)
+    }
+    const surf = round(sin(t * 0.8) * 1.2)
+    if (x < W * 0.6) { dot(x, edge - 1 + surf, hash(x, floor(t * 2)) > 0.35 ? C.ivory : air.wave[1]); if (hash(x, 5) > 0.5) dot(x, edge - 2 + surf, air.wave[1]) }
+  }
+
+  // the sail becomes the tent
+  const tx = round(W * 0.43), ty = round(H * 0.74), tall = Math.max(3, round(36 * up)), beat = sin(t * 5.2)
+  const rope = (x0, y0, x1, y1) => { const n = abs(x1 - x0); for (let k = 0; k <= n; k++) dot(lerp(x0, x1, k / n), lerp(y0, y1, k / n), k % 3 ? C.bone : C.ash) }
+  const building = party === 0 && up < 1
+  dot(tx, ty - tall - 4, C.wood, 2, 5)
+  for (let i = 0; i < 8; i++) dot(tx + 2 + i, ty - tall - 5 + round(sin(i * 0.7 - t * 4) * i * 0.13), C.clay, 1, i < 5 ? 3 : 1)
+  rope(tx, ty - tall, tx - 43, building ? ty - 6 : ty); rope(tx, ty - tall, tx + 43, building ? ty - 6 : ty)
+  for (let j = 0; j < tall; j++) {
+    const v = (j + 1) / tall, wide = round((29 + (1 - up) * 8) * v ** 0.82 + (up < 1 ? sin(j * 1.7 + t * 6) * (1 - up) * 2 : 0)), low = tall - j
+    for (let i = -wide; i <= wide; i++) {
+      let c = i < -wide * 0.55 ? C.stone : i > wide * 0.8 ? C.ivory : C.bone
+      if (abs(i) > 6 && (i + 200) % 11 === 0) c = C.stone
+      if (low === 14 || low === 5 || (low < 13 && low > 6 && KEY[12 - low][mod(i + wide, 8)] === '1')) c = C.rust
+      const door = (j - tall * 0.34) * 0.4
+      if (up > 0.6 && abs(i) < door) c = air.light > 0.55 ? (abs(i) > door - 1.5 ? C.stone : C.bark) : abs(i) > door - 1.5 ? C.ivory : bayer(tx + i, j) > 0.72 - v * 0.4 ? C.gold : C.brass
+      dot(tx + i, ty - tall + j, c)
+    }
+  }
+  for (const side of [-1, 1]) dot(tx + side * 43, ty - 2, C.wood, 1, 4)
+
+  // fire, with meat over it
+  const f = floor(t * 9)
+  dot(fx - 9, fy - 14, C.wood, 1, 16); dot(fx + 9, fy - 14, C.wood, 1, 16); dot(fx - 12, fy - 14, C.ash, 25)
+  if (up > 0.7) { dot(fx - 5, fy - 16, C.wood, 10, 4); dot(fx - 4, fy - 17 + (beat > 0 ? 0 : 5), C.rust, 8); dot(fx - 6, fy - 15, C.bone, 1, 2); dot(fx + 5, fy - 15, C.bone, 1, 2) }
+  for (let i = -5; i <= 5; i++) {
+    const high = round((1 - abs(i) / 6) * 12 * heat * (0.65 + hash(i + 9, f) * 0.55))
+    for (let j = 0; j < high; j++) { const q = j / 12 + abs(i) / 10; dot(fx + i, fy - j, q < 0.22 ? C.ivory : q < 0.5 ? C.gold : q < 0.78 ? C.clay : C.rust) }
+  }
+  dot(fx - 7, fy + 1, C.bark, 15, 2); dot(fx - 6, fy, C.wood, 5); dot(fx + 2, fy + 2, C.wood, 6)
+  if (air.light >= 0.55) smoke(fx, fy - 18, t, '#efece2', air.sky[5])
+  else for (let n = 0; n < 8; n++) { const age = mod(t * 9 + n * 6, 48); if (hash(n, f) > 0.25) dot(fx + sin(age * 0.25 + n * 2) * 6, fy - 16 - age, age < 20 ? C.gold : C.rust) }
+
+  // the crew: first all at the tent, then all at the feast
+  const going = party > 0 && party < 1, step = sin(t * 9)
+  const cast = (n, [ax, ay, work, way], [bx, by, feast, then], own = beat) => {
+    const x = lerp(ax, bx, party), y = lerp(ay, by, party)
+    person(x, y, CLOTH[n], going ? 'walk' : party === 1 ? feast : work, { way: going ? Math.sign(bx - ax) || 1 : party === 1 ? then : way, beat: going || work === 'carry' && party < 1 ? step : party === 1 ? own : sin(t * 6 + n) })
+  }
+  const circle = sin(t * 0.45) * 7, dance = (n) => [fx + 41 + n * 11 + circle, fy + (n % 2), 'dance', 1]
+  const hop = (n) => sin(t * 5.2 + n * PI)
+  cast(5, [tx - 22, ty + 3, 'hammer', -1], [tx - 29, ty + 12, 'lyre', 1])
+  cast(4, [tx + 27, ty + 3, 'hammer', 1], [fx + 28 + circle * 0.3, fy + 9, 'pipes', 1])
+  cast(0, [tx - 48, ty + 2, 'haul', 1], dance(0), hop(0)); cast(1, [tx - 57, ty + 4, 'haul', 1], dance(1), hop(1))
+  cast(3, [tx + 48, ty + 2, 'haul', -1], dance(2), hop(2)); cast(7, [tx + 57, ty + 4, 'haul', -1], dance(3), hop(3))
+  cast(6, [lerp(W * 0.22, tx + 34, up), ty + 13, 'carry', 1], [tx + 43, ty + 11, 'drink', -1], sin(t * 1.1))
+  cast(2, [fx + 14, fy + 3, 'spit', -1], [fx + 14, fy + 3, 'spit', -1])
+  if (party > 0) amphora(tx + 32, ty + 12)
+  dog(tx + 12, ty + 15 - (party === 1 && hop(1) > 0.5 ? 2 : 0), t)
+  if (party === 1) for (let n = 0; n < 4; n++) {
+    const age = mod(t * 5 + n * 9, 30), left = n % 2, nx = (left ? tx - 18 : fx + 34) + sin(age * 0.3 + n) * 4, ny = (left ? ty - 8 : fy - 10) - age, c = air.light > 0.55 ? C.rust : age < 20 ? C.gold : C.brass
+    dot(nx, ny, c, 2, 2); dot(nx + 2, ny - 4, c, 1, 5); dot(nx + 3, ny - 4, c)
+  }
+}
+
+/* ---------------------------------------------------------------- the session */
+
+const canvas = $('sea'), still = matchMedia('(prefers-reduced-motion: reduce)').matches
+ctx = canvas.getContext('2d')
+function fit() {
+  H = 137; W = round((H * canvas.clientWidth) / canvas.clientHeight)
+  canvas.width = W; canvas.height = H
+  picture = ctx.createImageData(W, H); buf = new Uint32Array(picture.data.buffer)
+}
+fit()
+new ResizeObserver(() => { fit(); before = null; draw() }).observe(canvas)
+
+const plan = { kind: 'pomodoro', focus: 25, rest: 5, rounds: 4 }
+/** at: seconds into this stretch. speed: how fast they pass. */
+let now = { resting: false, round: 2, at: 600, speed: 1 }
+let t = 100, before = null, dissolve = 1
+/** null: the real time. passing: a whole day in 40 seconds. */
+let hour = null, passing = false
+const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 }
+
+const length = () => (plan.kind === 'normal' ? Infinity : (now.resting ? plan.rest : plan.focus) * 60)
+const atHome = () => now.resting && now.round >= plan.rounds
+const two = (n) => String(n).padStart(2, '0')
+const digits = (s) => { const h = floor(s / 3600), m = floor(s / 60) % 60; return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}` }
+const spell = (min) => [floor(min / 60) && `${floor(min / 60)} h`, (min % 60 || !min) && `${min % 60} min`].filter(Boolean).join(' ')
+const clock = (d) => `${two(d.getHours())}:${two(d.getMinutes())}`
+const set = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text }
+
+function draw() {
+  const air = airAt(hour ?? realHour()), home = atHome(), normal = plan.kind === 'normal'
+  if (now.resting) {
+    const left = home ? Infinity : length() - now.at
+    camp(t, clamp(Math.min(now.at / 12, left / 12)), clamp(Math.min((now.at - 12) / 4, (left - 12) / 4)), islandOf(now.round, plan.rounds), air)
+  } else voyage(t, normal ? null : clamp(now.at / length()), air)
+  if (before && dissolve < 1) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bayer(x, y) > dissolve) buf[y * W + x] = before[y * W + x]
+  ctx.putImageData(picture, 0, 0)
+
+  // black letters by day, gold ones by night: whichever stands out more
+  const c = air.sky[1], lum = [0, 8, 16].reduce((sum, s, n) => sum + [0.2126, 0.7152, 0.0722][n] * (((c >>> s) & 255) / 255) ** 2.2, 0)
+  $('phone').toggleAttribute('data-ink', lum > 0.17)
+  set('digits', home ? 'Home' : digits(normal ? floor(now.at) : Math.max(0, Math.ceil(length() - now.at))))
+  set('say', normal ? `Started ${clock(new Date(Date.now() - now.at * 1000))}`
+    : home ? `${plan.rounds} ${plan.rounds === 1 ? 'round' : 'rounds'}, ${spell(plan.focus * plan.rounds)} of work`
+    : now.resting ? `Break, then round ${now.round + 1} of ${plan.rounds}` : `Round ${now.round} of ${plan.rounds}`)
+  set('skip', now.resting ? 'Go on' : 'Break now'); set('stop', home ? 'Done' : 'Stop and save')
+  $('skip').hidden = normal || home
+  $('route').style.display = normal ? 'none' : ''
+  const legs = normal ? '' : Array.from({ length: plan.rounds }, (_, n) => {
+    const done = n + 1 < now.round || (n + 1 === now.round && now.resting) ? 1 : n + 1 === now.round ? clamp(now.at / length()) : 0
+    return `<i><b style="width:${(done * 100).toFixed(1)}%"></b></i><span class="${done === 1 ? 'there' : ''}"></span>`
+  }).join('')
+  if ($('route').innerHTML !== legs) $('route').innerHTML = legs
+  const h = hour ?? realHour()
+  set('clock', `${two(floor(h) % 24)}:${two(floor((h % 1) * 60))}`)
+  if (document.activeElement !== $('hour') || passing || hour === null) $('hour').value = h
+  ;[...$('moments').children].forEach((b, n) => b.setAttribute('aria-pressed', n === chosen))
+  ;[...$('hours').children].forEach((b, n) => b.setAttribute('aria-pressed', n === chosenHour))
+}
+
+function change(next) { before = still ? null : buf.slice(); dissolve = 0; now = { ...now, ...next } }
+function onward() {
+  if (now.resting) { if (!atHome()) change({ resting: false, round: now.round + 1, at: 0 }) }
+  else change({ resting: true, at: 0, speed: 1 })
+}
+
+const FRAME = 1000 / 12
+let last = performance.now()
+function tick(time) {
+  requestAnimationFrame(tick)
+  const passed = time - last
+  if (passed < (still ? 1000 : FRAME)) return
+  last = time - (passed % FRAME)
+  const s = Math.min(passed / 1000, 1)
+  if (!still) t += s
+  now.at += s * now.speed
+  if (passing) hour = mod(hour + (s * 24) / 40, 24)
+  dissolve = Math.min(1, dissolve + s / 0.9)
+  if (now.at >= length() && !atHome()) onward()
+  draw()
+}
+
+/* ---------------------------------------------------------------- the buttons */
+
+let chosen = 0, chosenHour = 0
+const sail = (share, speed = 1, n = 2) => () => { plan.kind = 'pomodoro'; change({ resting: false, round: Math.min(n, plan.rounds), at: plan.focus * 60 * share, speed }) }
+const rest = (at, n) => () => { plan.kind = 'pomodoro'; if (n === 1) plan.rounds = Math.max(2, plan.rounds); change({ resting: true, round: n ?? plan.rounds, at, speed: 1 }) }
+const MOMENTS = [
+  ['At sea', sail(0.4)], ['Land in sight', sail(0.94)], ['Break: the tent goes up', rest(1, 1)], ['Break: the feast', rest(40, 1)],
+  ['Home', rest(20)], ['Normal session', () => { plan.kind = 'normal'; change({ resting: false, at: 2537, speed: 1 }) }],
+  ['A round in 40 seconds', () => { sail(0, (plan.focus * 60) / 40, 1)() }],
+]
+const HOURS = [['Now', null], ['Sunrise', SUN.rise + 0.1], ['Noon', 12.2], ['Sunset', SUN.set - 0.3], ['Night', 22.5], ['A whole day in 40 seconds', 'pass']]
+const press = (into, name, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = go; $(into).append(b) }
+const moment = (n) => { chosen = n; $('phone').classList.remove('quietly'); MOMENTS[n][1](); draw() }
+const time = (n) => { chosenHour = n; const h = HOURS[n][1]; passing = h === 'pass'; if (!passing) hour = h; else hour ??= realHour(); draw() }
+MOMENTS.forEach(([name], n) => press('moments', name, () => moment(n)))
+HOURS.forEach(([name], n) => press('hours', name, () => time(n)))
+$('hour').oninput = () => { hour = Number($('hour').value) % 24; passing = false; chosenHour = -1; draw() }
+
+$('skip').onclick = (e) => { e.stopPropagation(); chosen = -1; onward() }
+$('stop').onclick = (e) => { e.stopPropagation(); document.querySelector('.sheet').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }) }
+$('phone').onclick = () => $('phone').classList.toggle('quietly')
+
+const kind = () => ($('normal').getAttribute('aria-pressed') === 'true' ? 'normal' : 'pomodoro')
+const field = (id) => clamp(round(Number($(id).value)) || 1, 1, Number($(id).max))
+function sum() {
+  $('fields').hidden = kind() === 'normal'
+  const [focus, pause, rounds] = ['focus', 'rest', 'rounds'].map(field), all = focus * rounds + pause * (rounds - 1)
+  $('sum').textContent = kind() === 'normal' ? 'The time counts up. You stop it when you are done.' : `${spell(focus * rounds)} of work in ${spell(all)}. Home at ${clock(new Date(Date.now() + all * 60000))}.`
+}
+for (const id of ['normal', 'pomodoro']) $(id).onclick = () => { for (const other of ['normal', 'pomodoro']) $(other).setAttribute('aria-pressed', other === id); sum() }
+for (const b of document.querySelectorAll('[data-by]')) b.onclick = () => {
+  const by = Number(b.dataset.by), v = field(b.dataset.of)
+  $(b.dataset.of).value = clamp(abs(by) === 5 ? (by > 0 ? floor(v / 5) * 5 + 5 : Math.ceil(v / 5) * 5 - 5) : v + by, 1, Number($(b.dataset.of).max)); sum()
+}
+for (const id of ['focus', 'rest', 'rounds']) { $(id).oninput = sum; $(id).onblur = () => { $(id).value = field(id); sum() } }
+$('go').onclick = () => {
+  Object.assign(plan, { kind: kind(), focus: field('focus'), rest: field('rest'), rounds: field('rounds') })
+  chosen = -1; change({ resting: false, round: 1, at: 0, speed: 1 })
+  $('phone').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' })
+}
+
+// #sea-noon, #feast-night and so on open at that moment
+const [what, when] = location.hash.slice(1).split('-')
+const M = ['sea', 'land', 'tent', 'feast', 'home', 'normal', 'round'].indexOf(what), T = ['now', 'sunrise', 'noon', 'sunset', 'night', 'pass'].indexOf(when)
+if (T > 0) time(T)
+if (M > 0) { moment(M); before = null }
+sum(); draw(); requestAnimationFrame(tick)
+}
+</script>
+</body>
+</html>
