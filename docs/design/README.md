@@ -45,5 +45,6 @@ in three small things that cost nothing to keep: the Greek key, the stamp, and t
 PC). It is static, and its tasks, meals, notes and histories are sample data.
 **Phone widgets:** `mockups/widgets.html`, two or three versions of each and their states. Built from it: Today A,
 Habits B and Add task A, chosen 2026-12-24 (03 §Phone widgets).
+**Calendar:** `mockups/calendar.html`, a working drawing for the PC and the phone. Proposed 2026-12-24, not decided.
 Historical, do not take values from them: lit-windows, lit-windows-pc (v0.1), hearth, iron, ledger,
 almanac, almanac-prototype.
