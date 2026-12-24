@@ -321,6 +321,8 @@ Asked for by Yashas on 2026-12-24, on top of the widgets.
 
 **Done when** a pomodoro started and then locked away rings on time at the end of every round and break, and all its
 rounds are there with the right times and their own notes when the app is opened again.
+Built 2026-12-24. On an emulator in forced deep sleep every bell came on the second, also after the app had been killed,
+and the rounds were saved with the right times. Open: how it runs on the Nothing phone, and what an hour of it costs in battery.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food
