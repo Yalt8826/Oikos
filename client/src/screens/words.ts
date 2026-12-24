@@ -1,6 +1,7 @@
 import { dayFrom, repeats, type TodayTask } from '../street/views'
 import { dayOf, type Day, type DayEnd } from '../street/days'
 import type { Change, Habit, Page, Session, Task } from '../street/ops'
+import { endOf, isHome, type Pomodoro, type Work } from '../street/pomodoro'
 import { spell, totalOf } from '../street/sessions'
 
 /** 'Every day. Counts for Reading' */
@@ -54,6 +55,21 @@ export function workedLine(sessions: readonly Session[]): string {
   const words = `${past.length} ${past.length === 1 ? 'session' : 'sessions'}, ${spell(totalOf(past, 0))}`
   return words.replaceAll(' ', '\u00a0')
 }
+
+/** 'Round 2 of 4', 'Break, then round 3 of 4' */
+export function roundLine(leg: Pomodoro): string {
+  const { round, rounds, resting } = leg
+  if (isHome(leg)) return 'Home'
+  return resting ? `Break, then round ${round + 1} of ${rounds}` : `Round ${round} of ${rounds}`
+}
+
+/** Seconds until the round or the break is over. */
+export const leftOf = (leg: Pomodoro, now: number) => Math.max(0, Math.ceil(((endOf(leg) ?? now) - now) / 1000))
+
+export const roundNote = (round: number) => `Note for round ${round}`
+
+/** 'Note for this session', 'Note for round 2' */
+export const noteOf = ({ pomodoro }: Work) => (pomodoro ? roundNote(pomodoro.round) : 'Note for this session')
 
 /** 'Done today', 'Done yesterday', 'Done 12 December' */
 export const doneOn = (day: Day, today: Day) => `Done ${day === today ? 'today' : dayFrom(day, today)}`

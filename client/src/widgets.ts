@@ -5,6 +5,7 @@ import { onPhone, SERVER, store } from './app'
 import { dayOf, type Day } from './street/days'
 import { markOf, tickInQueue } from './street/marks'
 import type { Op, Street } from './street/ops'
+import { cut } from './street/pomodoro'
 import { runningSession } from './street/sessions'
 import type { Store, View } from './street/store'
 
@@ -98,9 +99,13 @@ export function keepWidgets(of: Store, widgets: WidgetsPlugin) {
 
   /** A finished task needs no timer: as in timer.ts, but it was finished when it was ticked. */
   const stopTimerOf = async ({ kind, id, on, at, name }: WidgetTick) => {
-    const { street } = of.view
-    const running = runningSession(street)
+    const { street, pomodoro } = of.view
     const task = kind === 'tasks' ? id : street.habits.find((habit) => habit.id === id)?.task_id
+    const begun = street.sessions.find((session) => session.id === pomodoro?.ids[0])?.started_at
+    if (on && pomodoro && pomodoro.task_id === task && begun && at >= begun) {
+      return of.turn(null, cut(pomodoro, street, at), name)
+    }
+    const running = runningSession(street)
     if (!on || !running || running.task_id !== task || at < running.started_at) return
     await of.change({ do: 'edit-session', id: running.id, change: { ended_at: at } }, name)
   }

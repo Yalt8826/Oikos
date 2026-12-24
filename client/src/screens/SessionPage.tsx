@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { store } from '../app'
-import { useNow } from '../parts/Elapsed'
+import { digitsOf, useNow } from '../parts/Elapsed'
 import { SheetActions, Writing } from '../parts/Form'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
@@ -8,27 +8,29 @@ import { SubtaskPicker } from '../parts/SubtaskPicker'
 import type { Day } from '../street/days'
 import { waiting } from '../street/marks'
 import type { Session, Task } from '../street/ops'
-import { digits, onDay, secondsOf, sessionsOf, spell, totalOf } from '../street/sessions'
+import { standsAt, type Work } from '../street/pomodoro'
+import { onDay, sessionsOf, spell, totalOf } from '../street/sessions'
 import type { View } from '../street/store'
 import { subtasksOf } from '../street/subtasks'
 import { stopTimer } from '../timer'
-import { lostLine, timeOf } from './words'
+import { lostLine, noteOf, roundLine, timeOf } from './words'
 import './SessionPage.css'
 
 type Props = {
   view: View
   task: Task
-  /** The one that runs now. */
-  session: Session
+  /** What runs on it now, or rests. */
+  work: Work
   today: Day
   onBack: () => void
   onDiscard: () => void
+  /** To the voyage. */
+  onShow: () => void
 }
 
-const NOTE = 'Note for this session'
-
-export function SessionPage({ view, task, session, today, onBack, onDiscard }: Props) {
+export function SessionPage({ view, task, work, today, onBack, onDiscard, onShow }: Props) {
   const { street, lostSince, queue } = view
+  const { session } = work
   return (
     <main className="screen session-page of-tasks">
       <Header
@@ -37,64 +39,79 @@ export function SessionPage({ view, task, session, today, onBack, onDiscard }: P
         onBack={onBack}
         backTo="the sessions"
         action={
-          <button type="button" className="edit" onClick={onDiscard}>
-            Discard
-          </button>
+          // The round before a break is saved already, and can be deleted from the list.
+          session.ended_at === null && (
+            <button type="button" className="edit" onClick={onDiscard}>
+              Discard
+            </button>
+          )
         }
         trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
       />
-      <Clock session={session} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      <Clock work={work} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      <button type="button" className="outlined to-sea" onClick={onShow}>
+        {TO_SEA}
+      </button>
       <div className="for">
         <StepOf street={street} task={task} session={session} />
       </div>
-      <Section of="tasks" icon="notes" title={NOTE}>
-        <SessionNote session={session} about={task.subject} hideLabel />
+      <Section of="tasks" icon="notes" title={noteOf(work)}>
+        <SessionNote session={session} about={task.subject} label={noteOf(work)} hideLabel />
       </Section>
       <button
         type="button"
         className="stop"
         onClick={() => {
-          stopTimer(session, task.subject)
+          stopTimer()
           onBack()
         }}
       >
-        Stop and save
+        {stopWords(work)}
       </button>
     </main>
   )
 }
 
-type TimerProps = Pick<Props, 'task' | 'session' | 'today' | 'onDiscard'> & Pick<View, 'street'> & {
+const TO_SEA = 'Back to the ships'
+const stopWords = ({ pomodoro }: Work) => (pomodoro?.resting ? 'Stop' : 'Stop and save')
+
+type TimerProps = Pick<Props, 'task' | 'work' | 'today' | 'onDiscard' | 'onShow'> & Pick<View, 'street'> & {
   /** On the page of a step, which says already what the session is for. */
   onStep?: boolean
 }
 
 /** The running session on a PC, above the ones before it. */
-export function TimerBox({ street, task, session, today, onDiscard, onStep = false }: TimerProps) {
+export function TimerBox({ street, task, work, today, onDiscard, onShow, onStep = false }: TimerProps) {
+  const { session } = work
   return (
     <form
       className="timer-box"
       onSubmit={(event) => {
         event.preventDefault()
-        stopTimer(session, task.subject)
+        stopTimer()
       }}
     >
-      <Clock session={session} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      <Clock work={work} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      <button type="button" className="outlined to-sea" onClick={onShow}>
+        {TO_SEA}
+      </button>
       {!onStep && <StepOf street={street} task={task} session={session} />}
-      <SessionNote session={session} about={task.subject} />
+      <SessionNote session={session} about={task.subject} label={noteOf(work)} />
       <SheetActions
         quiet={
-          <button type="button" onClick={onDiscard}>
-            Discard
-          </button>
+          session.ended_at === null && (
+            <button type="button" onClick={onDiscard}>
+              Discard
+            </button>
+          )
         }
-        main={<button type="submit">Stop and save</button>}
+        main={<button type="submit">{stopWords(work)}</button>}
       />
     </form>
   )
 }
 
-function StepOf({ street, task, session }: Pick<TimerProps, 'street' | 'task' | 'session'>) {
+function StepOf({ street, task, session }: Pick<TimerProps, 'street' | 'task'> & { session: Session }) {
   return (
     <SubtaskPicker
       subtasks={subtasksOf(street, task.id)}
@@ -106,21 +123,30 @@ function StepOf({ street, task, session }: Pick<TimerProps, 'street' | 'task' | 
   )
 }
 
-function Clock({ session, ofToday }: { session: Session; ofToday: readonly Session[] }) {
+function Clock({ work, ofToday }: { work: Work; ofToday: readonly Session[] }) {
   const now = useNow(true)
+  const { session, pomodoro } = work
   return (
     <div className="clock">
-      <strong role="timer">{digits(secondsOf(session, now))}</strong>
+      <strong role="timer">{digitsOf(work, now)}</strong>
       <p>
-        Started {timeOf(session.started_at)}
+        {pomodoro ? roundLine(standsAt(pomodoro, now)) : `Started ${timeOf(session.started_at)}`}
         {ofToday.length > 1 && `, ${spell(totalOf(ofToday, now))} today`}
       </p>
     </div>
   )
 }
 
+type NoteProps = {
+  session: Session
+  about: string
+  /** Which session it is for, when that is one of several rounds. */
+  label?: string | undefined
+  hideLabel?: boolean
+}
+
 /** Saves itself: a second after the last letter, and when the page is left. */
-function SessionNote({ session, about, hideLabel = false }: { session: Session; about: string; hideLabel?: boolean }) {
+export function SessionNote({ session, about, label = 'Note for this session', hideLabel = false }: NoteProps) {
   const [text, setText] = useState(session.note)
   const save = () => {
     const note = text.trim()
@@ -137,7 +163,7 @@ function SessionNote({ session, about, hideLabel = false }: { session: Session; 
   useEffect(() => () => latest.current(), [])
   return (
     <Writing
-      label={NOTE}
+      label={label}
       hideLabel={hideLabel}
       placeholder="Saved as you type"
       value={text}

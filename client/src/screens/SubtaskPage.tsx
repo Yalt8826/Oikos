@@ -6,7 +6,8 @@ import { TickBox } from '../parts/TickBox'
 import type { Day } from '../street/days'
 import { markOf, subtaskTick, waiting } from '../street/marks'
 import type { Note, Session, Subtask, Task } from '../street/ops'
-import { runningSession, sessionsOf, writtenOn } from '../street/sessions'
+import { workOf } from '../street/pomodoro'
+import { sessionsOf, writtenOn } from '../street/sessions'
 import type { View } from '../street/store'
 import { tickSubtask } from '../timer'
 import { TimerBox } from './SessionPage'
@@ -29,12 +30,13 @@ type Props = {
   onNewSession: () => void
   onNewNote: () => void
   onDiscard: (session: Session) => void
+  onShow: () => void
 }
 
 /** A step of a task, with the sessions and notes that were for it. New ones made here are too. */
 export function SubtaskPage(props: Props) {
   const { view, task, subtask, today, tab, onTab, onBack, onEdit, onSession, onNote } = props
-  const { onNewSession, onNewNote, onDiscard } = props
+  const { onNewSession, onNewNote, onDiscard, onShow } = props
   const { street, lostSince, queue } = view
   const wide = useWide()
   const sessions = sessionsOf(street, task.id, subtask.id)
@@ -47,7 +49,8 @@ export function SubtaskPage(props: Props) {
     queued: 'Done, will sync when online',
     stuck: "Didn't save, try again",
   }
-  const running = sessions.find(({ ended_at }) => ended_at === null)
+  const going = workOf(view)
+  const work = going?.session.subtask_id === subtask.id ? going : undefined
   return (
     <main className="screen task-page of-tasks">
       <Header
@@ -79,12 +82,11 @@ export function SubtaskPage(props: Props) {
             {...{ sessions, today }}
             busyWith={busyWith(view, subtask)}
             timer={
-              running && (
+              work && (
                 <TimerBox
-                  key={running.id}
-                  {...{ street, task, today }}
-                  session={running}
-                  onDiscard={() => onDiscard(running)}
+                  key={work.session.id}
+                  {...{ street, task, work, today, onShow }}
+                  onDiscard={() => onDiscard(work.session)}
                   onStep
                 />
               )
@@ -116,9 +118,10 @@ export function SubtaskPage(props: Props) {
 }
 
 /** What the timer runs on, if not on this. */
-function busyWith({ street }: View, subtask: Subtask): string | undefined {
-  const running = runningSession(street)
-  if (!running || running.subtask_id === subtask.id) return undefined
-  const other = street.subtasks.find(({ id }) => id === running.subtask_id)
-  return other?.name ?? street.tasks.find(({ id }) => id === running.task_id)?.subject
+function busyWith(view: View, subtask: Subtask): string | undefined {
+  const { street } = view
+  const work = workOf(view)
+  if (!work || work.session.subtask_id === subtask.id) return undefined
+  const other = street.subtasks.find(({ id }) => id === work.session.subtask_id)
+  return other?.name ?? street.tasks.find(({ id }) => id === work.task_id)?.subject
 }

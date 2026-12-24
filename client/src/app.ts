@@ -96,8 +96,8 @@ export const NAMES: Record<Place, string> = {
   notes: 'Notes',
   settings: 'Settings',
 }
-/** The lists of a task, and the page of the session that runs now. */
-const PARTS = ['subtasks', 'sessions', 'notes', 'now'] as const
+/** The lists of a task, the page of the session that runs now, and what there is to see meanwhile. */
+const PARTS = ['subtasks', 'sessions', 'notes', 'now', 'voyage'] as const
 export type Part = (typeof PARTS)[number]
 /** Where the app is: one of the places, or a page opened from one of them. */
 export type Spot = { place: Place } | { place: 'agents' } | { place: 'task'; id: string; part: Part; subtask?: string | undefined }

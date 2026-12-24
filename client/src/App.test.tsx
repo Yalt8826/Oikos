@@ -91,6 +91,11 @@ async function start(at = new Date(2026, 11, 23, 18, 10)) {
   render(<App />)
 }
 const button = (name: string | RegExp) => screen.findByRole('button', { name })
+/** With what the sheet offers. */
+async function begin() {
+  fireEvent.click(await button(/^New session/))
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'New session' })).getByRole('button', { name: 'Start' }))
+}
 
 beforeEach(async () => {
   street = LIVED_IN
@@ -111,6 +116,14 @@ beforeEach(async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: () => Promise.resolve(true) } })
+  // jsdom has no dialogs yet.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
   vi.useFakeTimers({ toFake: ['Date'] })
 })
 afterEach(() => {
@@ -477,9 +490,14 @@ test('a new session: its own page, seen on Today, and on top of the list once st
   await openReading()
   expect(location.pathname).toBe('/task/task-read/sessions')
   expect(await screen.findByText(/^No sessions yet/)).toBeTruthy()
-  fireEvent.click(await button(/^New session/))
-  expect(location.pathname).toBe('/task/task-read/now')
+  await begin()
+  expect(location.pathname).toBe('/task/task-read/voyage')
   expect(screen.queryByRole('button', { name: /Hold to switch screens$/ })).toBeNull()
+  expect(screen.getByRole('timer').textContent).toBe('0:00')
+  expect(screen.getByText('Started 18:10')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Break now' })).toBeNull()
+  fireEvent.click(await button('Back, the timer runs on'))
+  expect(location.pathname).toBe('/task/task-read/now')
 
   fireEvent.click(await button('Back to the sessions'))
   expect(await button(/^Running now/)).toBeTruthy()
@@ -509,13 +527,94 @@ test('a new session: its own page, seen on Today, and on top of the list once st
 test('a session started by mistake can be discarded, and that undone', async () => {
   await start()
   await openReading()
-  fireEvent.click(await button(/^New session/))
+  await begin()
+  fireEvent.click(await button('Back, the timer runs on'))
   fireEvent.click(await button('Discard'))
   expect(await screen.findByText(/^No sessions yet/)).toBeTruthy()
   fireEvent.click(await button('Undo'))
   expect(await button(/^Running now/)).toBeTruthy()
   fireEvent.click(await button(/^Open the running session/))
   expect(await button('Stop and save')).toBeTruthy()
+})
+
+/** The time goes on while nobody looks, and the app is opened again. */
+function later(minutes: number) {
+  vi.setSystemTime(Date.now() + minutes * 60_000)
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+async function writeNote(label: string, text: string, by = 'Write a note') {
+  fireEvent.click(await button(by))
+  const panel = within((await screen.findByLabelText(label)).closest('dialog') ?? document.body)
+  type(panel.getByLabelText(label), text)
+  fireEvent.click(panel.getByRole('button', { name: 'Close' }))
+}
+async function chooseRounds(focus: string, rest: string, rounds: string) {
+  fireEvent.click(await button(/^New session/))
+  const sheet = within(screen.getByRole('dialog', { name: 'New session' }))
+  fireEvent.click(sheet.getByRole('button', { name: /^Pomodoro/ }))
+  type(sheet.getByLabelText('Focus, minutes'), focus)
+  type(sheet.getByLabelText('Break, minutes'), rest)
+  type(sheet.getByLabelText('Rounds'), rounds)
+  return sheet
+}
+
+test('a pomodoro: each round is a session of its own, with its own note, and the break counts for nothing', async () => {
+  await start()
+  await openReading()
+  const sheet = await chooseRounds('45', '10', '2')
+  fireEvent.click(sheet.getByRole('button', { name: 'More: focus, minutes' }))
+  expect(sheet.getByText('1 h 40 min of work in 1 h 50 min. Home at 20:00.')).toBeTruthy()
+  fireEvent.click(sheet.getByRole('button', { name: 'Start' }))
+  expect(await screen.findByText('Round 1 of 2')).toBeTruthy()
+  expect(screen.getByRole('timer').textContent).toBe('50:00')
+  await writeNote('Note for round 1', 'Chapter 5')
+
+  later(52)
+  expect(await screen.findByText('Break, then round 2 of 2')).toBeTruthy()
+  expect(screen.getByRole('timer').textContent).toBe('8:00')
+  await writeNote('Note for round 1', 'Chapter 5, all of it', 'Edit note') // of the round that is just over
+  fireEvent.click(await button('Go on'))
+  expect(await screen.findByText('Round 2 of 2')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Break now' })).toBeNull() // no break after the last one
+  await writeNote('Note for round 2', 'Chapter 6')
+
+  later(50)
+  expect(await screen.findByText('2 rounds, 1 h 40 min of work')).toBeTruthy()
+  expect(screen.getByRole('timer').textContent).toBe('Home')
+  fireEvent.click(await button('Done'))
+  expect(await screen.findByText('1 h 40 min in all')).toBeTruthy()
+  await waitFor(() =>
+    expect(street.sessions).toMatchObject([
+      { started_at: '2026-12-23T12:40:00Z', ended_at: '2026-12-23T13:30:00Z', note: 'Chapter 5, all of it' },
+      { started_at: '2026-12-23T13:32:00Z', ended_at: '2026-12-23T14:22:00Z', note: 'Chapter 6' },
+    ]),
+  )
+  // What was chosen is there the next time.
+  fireEvent.click(await button(/^New session/))
+  const again = within(screen.getByRole('dialog', { name: 'New session' }))
+  expect(again.getByLabelText<HTMLInputElement>('Focus, minutes').value).toBe('50')
+})
+
+test('in a break: the task says so everywhere, and finishing it means no round follows', async () => {
+  await start()
+  await openReading()
+  fireEvent.click((await chooseRounds('25', '5', '4')).getByRole('button', { name: 'Start' }))
+  later(12)
+  fireEvent.click(await button('Break now'))
+  expect(await screen.findByText('Break, then round 2 of 4')).toBeTruthy()
+  fireEvent.click(await button('Back, the timer runs on'))
+  expect(await screen.findByText(/^Break, then round 2 of 4/)).toBeTruthy()
+  expect(await button('Stop')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull() // that round is saved
+  fireEvent.click(await button('Back to the sessions'))
+  fireEvent.click(await button('Back to Today'))
+  expect(await screen.findByText('Break 5:00')).toBeTruthy()
+
+  fireEvent.click(await button('Mark Read 30 pages done'))
+  expect(screen.queryByText(/^Break /)).toBeNull()
+  later(60)
+  await waitFor(() => expect(street.done).toHaveLength(1))
+  expect(street.sessions).toMatchObject([{ started_at: '2026-12-23T12:40:00Z', ended_at: '2026-12-23T12:52:00Z' }])
 })
 
 const STEPS = ['Chapter 5', 'Chapter 6'].map((name, n) => ({
@@ -550,9 +649,11 @@ test("a session started on a step's page is for that step, and can be moved", as
   await start()
   fireEvent.click(await readToday()) // with steps, they come first
   fireEvent.click(await button('Open Chapter 5'))
-  fireEvent.click(await button(/^New session\. Hold/))
+  await begin()
+  expect(screen.getByRole('heading', { level: 1, name: 'Chapter 5' })).toBeTruthy()
+  fireEvent.click(await button('Back, the timer runs on'))
   await waitFor(() => expect(wrote[0]?.body).toMatchObject({ task_id: 'task-read', subtask_id: 'step-5' }))
-  const picker = await screen.findByLabelText<HTMLSelectElement>('For')
+  const picker = await within(screen.getByRole('main')).findByLabelText<HTMLSelectElement>('For')
   expect(picker.selectedOptions[0]?.text).toBe('Chapter 5')
   fireEvent.click(await button('Stop and save'))
   expect(await screen.findByRole('heading', { level: 1, name: 'Chapter 5' })).toBeTruthy()
@@ -790,8 +891,9 @@ test('on a PC a task has all its lists in view, with the timer above its session
   await start()
   fireEvent.click(await readToday())
   expect(screen.queryByRole('tab')).toBeNull()
+  await begin()
+  fireEvent.click(await button('Back, the timer runs on'))
   const sessions = within(screen.getByRole('region', { name: 'Sessions' }))
-  fireEvent.click(sessions.getByRole('button', { name: 'New session' }))
   expect(await sessions.findByRole('timer')).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Subtasks' })).toBeTruthy()
   type(sessions.getByLabelText('For'), 'step-6')
@@ -833,7 +935,14 @@ test("a PC's keys: places, capture, a session; in a field they are only letters"
   press(' ', await button('Edit')) // presses that button instead
   expect(screen.queryByRole('timer')).toBeNull()
   press(' ')
+  expect(document.activeElement?.textContent).toBe('Start') // so the next press starts it
+  fireEvent.click(document.activeElement as Element)
   expect(await screen.findByRole('timer')).toBeTruthy()
+  press(' ') // at sea nothing stops it by accident
+  expect(location.pathname).toBe('/task/task-read/voyage')
+  press('Escape')
+  expect(location.pathname).toBe('/task/task-read/sessions')
+  expect(screen.getByRole('timer')).toBeTruthy()
   press(' ')
   expect(screen.queryByRole('timer')).toBeNull()
   await waitFor(() => expect(street.sessions).toMatchObject([{ task_id: 'task-read' }]))

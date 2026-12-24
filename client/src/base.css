@@ -93,7 +93,9 @@ button:disabled {
   :is(.outlined, .dashed, .capture, .newest-note, .to-agents, .picture, .photo-buttons label):not(:disabled):hover,
   .tag-buttons :is(input, button:not([aria-pressed='true'], :disabled)):hover,
   .choices .options button:not([aria-pressed='true']):hover,
-  .field :is(input, textarea, select):hover {
+  .field :is(input, textarea, select):hover,
+  .kinds button:not([aria-pressed='true']):hover,
+  .stepper button:not(:disabled):hover {
     border-color: var(--text);
   }
   .tick:hover .tick-box:not([data-mark='stuck']) .frame,

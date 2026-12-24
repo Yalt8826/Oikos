@@ -15,12 +15,14 @@ import {
 } from './app'
 import { useKeys, useNoStrayDrops } from './keys'
 import { ActionButton } from './parts/ActionButton'
-import { Elapsed } from './parts/Elapsed'
+import { WorkTime } from './parts/Elapsed'
 import type { Owner } from './parts/GreekKey'
 import { TopRight } from './parts/Header'
 import { Places } from './parts/Places'
 import { Sheet } from './parts/Sheet'
+import { Focus, useRounds } from './rounds'
 import { Agents } from './screens/Agents'
+import { FocusPage } from './screens/FocusPage'
 import { Food } from './screens/Food'
 import { Habits } from './screens/Habits'
 import { Login } from './screens/Login'
@@ -36,6 +38,7 @@ import { CaptureSheet } from './sheets/CaptureSheet'
 import { EndDaySheet } from './sheets/EndDaySheet'
 import { HabitSheet } from './sheets/HabitSheet'
 import { MealSheet, NewMealSheet } from './sheets/MealSheet'
+import { NewSessionSheet } from './sheets/NewSessionSheet'
 import { NoteSheet } from './sheets/NoteSheet'
 import { PageSheet } from './sheets/PageSheet'
 import { QuoteSheet } from './sheets/QuoteSheet'
@@ -46,11 +49,11 @@ import { TaskSheet } from './sheets/TaskSheet'
 import { addDays, type Day } from './street/days'
 import type { Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
-import { runningSession } from './street/sessions'
+import { fateOf, isHome, workOf } from './street/pomodoro'
 import { UNDO_MS } from './street/store'
 import { subtasksOf } from './street/subtasks'
 import { habitsLine, tasksLine, tasksToday } from './street/views'
-import { startTimer, stopTimer, tickHabit } from './timer'
+import { forgetRounds, startTimer, stopTimer, tickHabit } from './timer'
 import { askForKeyboard, useTapped, useWidgets } from './widgets'
 import { addPage, logMeal, saveTaskNote } from './writing'
 import './App.css'
@@ -60,6 +63,7 @@ type Shown =
   | { sheet: 'capture' }
   | { sheet: 'task'; task?: Task; subject?: string; due?: Day }
   | { sheet: 'habit'; habit?: Habit }
+  | { sheet: 'new-session'; task: Task; subtask: string | null }
   | { sheet: 'session'; session: Session; about: string }
   | { sheet: 'note'; note?: Note; task: Task; subtask?: string | undefined }
   | { sheet: 'new-subtasks'; task: Task }
@@ -75,6 +79,7 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   capture: { label: 'Capture', of: 'home' },
   task: { label: 'Task', of: 'tasks' },
   habit: { label: 'Habit', of: 'habits' },
+  'new-session': { label: 'New session', of: 'tasks' },
   session: { label: 'Session', of: 'tasks' },
   note: { label: 'Note', of: 'tasks' },
   'new-subtasks': { label: 'New subtasks', of: 'tasks' },
@@ -92,6 +97,7 @@ export function App() {
   const view = useView()
   useKeepingUp()
   useWidgets()
+  useRounds()
   if (view.phase === 'opening') return null
   return view.phase === 'signed-out' ? <Login /> : <Street />
 }
@@ -106,14 +112,20 @@ function Street() {
   const task = spot.place === 'task' ? street.tasks.find(({ id }) => id === spot.id) : undefined
   // A task that was deleted, perhaps on another device, has no page any more.
   const place = spot.place === 'task' && !task ? 'today' : spot.place
-  const timing = runningSession(street)
-  const running = task && timing?.task_id === task.id ? timing : undefined
+  const work = workOf(view)
+  const running = task && work?.task_id === task.id ? work : undefined
+  /** All rounds are done, and the voyage shows it until it is left. */
+  const arrived =
+    task && !work && view.pomodoro?.task_id === task.id && isHome(view.pomodoro) && fateOf(view.pomodoro, view) === 'goes on'
+      ? view.pomodoro
+      : undefined
   // The same for a session that was stopped elsewhere: its task shows its list.
-  const part = spot.place !== 'task' || (spot.part === 'now' && !running) ? 'sessions' : spot.part
+  const isOver = spot.place === 'task' && ((spot.part === 'now' && !running) || (spot.part === 'voyage' && !running && !arrived))
+  const part = spot.place !== 'task' || isOver ? 'sessions' : spot.part
   const subtask = spot.place === 'task' && task ? subtasksOf(street, task.id).find(({ id }) => id === spot.subtask) : undefined
   const goTo = (id: string, at: Part, step?: Subtask) => go({ place: 'task', id, part: at, subtask: step?.id })
   const openTask = ({ id }: Task) =>
-    goTo(id, timing?.task_id === id ? 'now' : subtasksOf(street, id).length > 0 ? 'subtasks' : 'sessions')
+    goTo(id, work?.task_id === id ? 'now' : subtasksOf(street, id).length > 0 ? 'subtasks' : 'sessions')
 
   /** The tag whose notes are shown. Notes always opens with all of them. */
   const [chosenTag, setTag] = useState<string | null>(null)
@@ -144,15 +156,23 @@ function Street() {
       .then((key) => setSaid({ text: `Deleted ${name}.`, label: 'Undo', act: () => void store.drop(key) }))
   }
 
+  /** To the page with the note and the step, from where it can be stopped. On a PC that is the task's page. */
+  const leaveVoyage = useCallback(() => {
+    if (spot.place !== 'task') return
+    if (arrived) forgetRounds()
+    go({ ...spot, part: arrived || wide ? 'sessions' : 'now' })
+  }, [spot, arrived, wide, go])
+
   useBack(
     useCallback(() => {
       if (open) close()
+      else if (part === 'voyage') leaveVoyage()
       else if (part === 'now' && spot.place === 'task') go({ ...spot, part: 'sessions' })
       else if (subtask && spot.place === 'task') go({ place: 'task', id: spot.id, part: 'subtasks' })
       else if (place !== 'today') go({ place: task || place === 'agents' ? from : 'today' })
       else return false
       return true
-    }, [open, place, part, spot, task, subtask, from, close, go]),
+    }, [open, place, part, spot, task, subtask, from, close, go, leaveVoyage]),
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
@@ -162,10 +182,7 @@ function Street() {
     setMealsBegun((n) => n + 1)
     show({ sheet: 'new-meal' })
   }
-  const newSession = (of: Task) => {
-    startTimer(of, today, subtask)
-    goTo(of.id, 'now', subtask)
-  }
+  const newSession = (of: Task) => show({ sheet: 'new-session', task: of, subtask: subtask?.id ?? null })
   const newNote = (of: Task) => show({ sheet: 'note', task: of, subtask: subtask?.id })
   const discard = (session: Session) => {
     goTo(session.task_id, 'sessions', subtask)
@@ -173,10 +190,10 @@ function Street() {
   }
   const capture = () => show({ sheet: 'capture' })
   /** The timer of the page that is open: on a step's page only its own. */
-  const timer = running && (!subtask || running.subtask_id === subtask.id) ? running : undefined
+  const timer = running && (!subtask || running.session.subtask_id === subtask.id) ? running : undefined
   const startOrStop = (of: Task) => {
     if (!timer) return newSession(of)
-    stopTimer(timer, of.subject)
+    stopTimer()
     goTo(of.id, 'sessions', subtask)
   }
   useTapped((path) => {
@@ -199,18 +216,22 @@ function Street() {
       return show({ sheet: 'end-day', day: toEnd })
     }
     close()
+    // From a notification that a round or a break is over.
+    const at = first === 'voyage' && (work?.task_id ?? view.pomodoro?.task_id)
+    if (at) return goTo(at, 'voyage')
     const tapped = first === 'task' && street.tasks.find(({ id }) => id === about)
     if (tapped) openTask(tapped)
     else go({ place: first === 'habits' ? 'habits' : 'today' })
   })
   useNoStrayDrops()
   useKeys(
-    { onCapture: capture, onPlace: (to) => go({ place: to }), onSpace: task && (() => startOrStop(task)) },
+    { onCapture: capture, onPlace: (to) => go({ place: to }), onSpace: task && part !== 'voyage' ? () => startOrStop(task) : undefined },
     open,
   )
 
   const action = actionButton()
   function actionButton() {
+    if (part === 'voyage') return null // it has the whole screen
     // On a PC the pages have their own boxes and buttons, and this is always the same one.
     if (wide) {
       const isThere = place === 'today' || place === 'tasks' || place === 'habits'
@@ -227,8 +248,8 @@ function Street() {
       return { of: 'tasks' as const, label: 'New note', icon: 'write' as const, tag: 'New note', onTap }
     }
     if (task && timer) {
-      const tag = <Elapsed since={timer.started_at} />
-      const onTap = () => goTo(task.id, 'now', subtask)
+      const tag = <WorkTime work={timer} />
+      const onTap = () => goTo(task.id, 'voyage', subtask)
       return { of: 'tasks' as const, label: 'Open the running session', icon: 'play' as const, tag, onTap }
     }
     if (task) {
@@ -264,7 +285,7 @@ function Street() {
 
   const openSession = (session: Session) => {
     if (!task) return
-    if (session === running) goTo(task.id, 'now', subtask)
+    if (session === running?.session && session.ended_at === null) goTo(task.id, wide ? 'voyage' : 'now', subtask)
     else show({ sheet: 'session', session, about: task.subject })
   }
 
@@ -273,15 +294,27 @@ function Street() {
   return (
     <TopRight value={places}>
       <div inert={open}>
-        {task && running && part === 'now' && !wide ? (
-          <SessionPage
-            key={running.id}
+        {task && part === 'voyage' ? (
+          <FocusPage
             view={view}
             task={task}
-            session={running}
+            pomodoro={arrived ?? running?.pomodoro ?? null}
+            onBack={leaveVoyage}
+            onOver={() => {
+              if (arrived) forgetRounds()
+              goTo(task.id, 'sessions', subtask)
+            }}
+          />
+        ) : task && running && part === 'now' && !wide ? (
+          <SessionPage
+            key={running.session.id}
+            view={view}
+            task={task}
+            work={running}
             today={today}
             onBack={() => goTo(task.id, 'sessions', subtask)}
-            onDiscard={() => discard(running)}
+            onDiscard={() => discard(running.session)}
+            onShow={() => goTo(task.id, 'voyage', subtask)}
           />
         ) : task && subtask ? (
           <SubtaskPage
@@ -299,6 +332,7 @@ function Street() {
             onNewSession={() => newSession(task)}
             onNewNote={() => newNote(task)}
             onDiscard={discard}
+            onShow={() => goTo(task.id, 'voyage', subtask)}
           />
         ) : task ? (
           <TaskPage
@@ -306,7 +340,7 @@ function Street() {
             view={view}
             task={task}
             today={today}
-            tab={part === 'now' ? 'sessions' : part}
+            tab={part === 'now' || part === 'voyage' ? 'sessions' : part}
             onTab={(tab) => goTo(task.id, tab)}
             onBack={() => go({ place: from })}
             backTo={NAMES[from]}
@@ -318,6 +352,7 @@ function Street() {
             onNewSession={() => newSession(task)}
             onNewNote={() => newNote(task)}
             onDiscard={discard}
+            onShow={() => goTo(task.id, 'voyage')}
           />
         ) : place === 'food' ? (
           <Food
@@ -444,7 +479,7 @@ function Street() {
             onClose={close}
           />
         )}
-        {what.sheet === 'end-day' && <EndDaySheet key={number} street={street} day={what.day} onClose={close} />}
+        {what.sheet === 'end-day' && <EndDaySheet key={number} view={view} day={what.day} onClose={close} />}
         {what.sheet === 'task' && (
           <TaskSheet
             key={number}
@@ -467,6 +502,21 @@ function Street() {
             habit={what.habit}
             onClose={close}
             onDelete={({ id, name }) => remove({ do: 'delete-habit', id }, name)}
+          />
+        )}
+        {what.sheet === 'new-session' && (
+          <NewSessionSheet
+            key={number}
+            task={what.task}
+            subtasks={subtasksOf(street, what.task.id)}
+            subtask={what.subtask}
+            onClose={close}
+            onStart={(plan, step) => {
+              if (plan) void Focus.ask()
+              startTimer(what.task, today, step, plan)
+              close()
+              goTo(what.task.id, 'voyage', subtask)
+            }}
           />
         )}
         {what.sheet === 'session' && (

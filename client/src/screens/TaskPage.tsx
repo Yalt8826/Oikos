@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useWide } from '../app'
 import { By } from '../parts/By'
 import { Columns } from '../parts/Columns'
-import { Elapsed } from '../parts/Elapsed'
+import { WorkTime } from '../parts/Elapsed'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
@@ -12,7 +12,8 @@ import { TickBox } from '../parts/TickBox'
 import type { Day } from '../street/days'
 import { didntSave, markOf, subtaskTick, tickInQueue, waiting } from '../street/marks'
 import type { Note, Session, Subtask, Task } from '../street/ops'
-import { runningSession, sessionsOf, writtenOn, type Written } from '../street/sessions'
+import { workOf } from '../street/pomodoro'
+import { sessionsOf, writtenOn, type Written } from '../street/sessions'
 import type { View } from '../street/store'
 import { subtasksOf } from '../street/subtasks'
 import { allTasks, tasksLater, tasksToday } from '../street/views'
@@ -40,6 +41,8 @@ type Props = {
   onNewSession: () => void
   onNewNote: () => void
   onDiscard: (session: Session) => void
+  /** To the voyage of the session that runs. */
+  onShow: () => void
 }
 
 /**
@@ -48,7 +51,7 @@ type Props = {
  */
 export function TaskPage(props: Props) {
   const { view, task, today, tab, onTab, onBack, backTo, onEdit, onNewSubtasks, onSubtask, onSession, onNote } = props
-  const { onNewSession, onNewNote, onDiscard } = props
+  const { onNewSession, onNewNote, onDiscard, onShow } = props
   const { street, lostSince, queue } = view
   const wide = useWide()
   const sessions = useMemo(() => sessionsOf(street, task.id), [street, task.id])
@@ -74,7 +77,8 @@ export function TaskPage(props: Props) {
   )
 
   if (wide) {
-    const session = sessions.find(({ ended_at }) => ended_at === null)
+    const going = workOf(view)
+    const work = going?.task_id === task.id ? going : undefined
     const done = subtasks.filter(({ done_on }) => done_on !== null).length
     return (
       <main className="screen task-page of-tasks">
@@ -91,7 +95,15 @@ export function TaskPage(props: Props) {
           <SessionsColumn
             {...{ sessions, subtasks, today }}
             busyWith={busyWith(view, task)}
-            timer={session && <TimerBox key={session.id} {...{ street, task, session, today }} onDiscard={() => onDiscard(session)} />}
+            timer={
+              work && (
+                <TimerBox
+                  key={work.session.id}
+                  {...{ street, task, work, today, onShow }}
+                  onDiscard={() => onDiscard(work.session)}
+                />
+              )
+            }
             onOpen={onSession}
             onNew={onNewSession}
           />
@@ -169,10 +181,10 @@ function DoneLine({ view, task, today }: Pick<Props, 'view' | 'task' | 'today'>)
 }
 
 /** The name of another task whose timer is running. */
-function busyWith({ street }: View, task: Task): string | undefined {
-  const other = runningSession(street)
+function busyWith(view: View, task: Task): string | undefined {
+  const other = workOf(view)
   if (!other || other.task_id === task.id) return undefined
-  return street.tasks.find(({ id }) => id === other.task_id)?.subject
+  return view.street.tasks.find(({ id }) => id === other.task_id)?.subject
 }
 
 type SubtasksProps = {
@@ -196,12 +208,12 @@ function Subtasks({ view, subtasks, sessions, written, today, onSubtask, onNew }
       </>
     )
   }
+  const work = workOf(view)
   return (
     <ul className="card">
       {subtasks.map((subtask) => {
         const own = sessions.filter(({ subtask_id }) => subtask_id === subtask.id)
         const notes = written.filter((item) => 'note' in item && item.note.subtask_id === subtask.id).length
-        const running = own.find(({ ended_at }) => ended_at === null)
         const unsent = subtaskTick(view.queue, subtask.id)
         const mark = markOf(subtask.done_on !== null, unsent, view)
         const stuck = mark === 'stuck' && unsent
@@ -223,9 +235,9 @@ function Subtasks({ view, subtasks, sessions, written, today, onSubtask, onNew }
               stuck ? (
                 <StuckButtons item={unsent} />
               ) : (
-                running && (
+                work?.session.subtask_id === subtask.id && (
                   <span className="timer">
-                    <Elapsed since={running.started_at} />
+                    <WorkTime work={work} />
                   </span>
                 )
               )

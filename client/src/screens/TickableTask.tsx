@@ -1,10 +1,10 @@
-import { Elapsed } from '../parts/Elapsed'
+import { WorkTime } from '../parts/Elapsed'
 import { StuckButtons } from '../parts/StuckButtons'
 import { TaskRow } from '../parts/TaskRow'
 import type { Day } from '../street/days'
 import { didntSave, markOf, tickInQueue } from '../street/marks'
 import type { Task } from '../street/ops'
-import { runningSession } from '../street/sessions'
+import { workOf } from '../street/pomodoro'
 import type { View } from '../street/store'
 import { tickTask } from '../timer'
 import { agentName, joinLines } from './words'
@@ -24,7 +24,7 @@ export function TickableTask({ view, task, day, done, line, onOpen }: Props) {
   const unsent = tickInQueue(view.queue, { task: task.id }, day)
   const mark = markOf(done, unsent, view)
   const stuck = mark === 'stuck' && unsent
-  const timing = runningSession(view.street)
+  const work = workOf(view)
   return (
     <TaskRow
       subject={task.subject}
@@ -37,9 +37,9 @@ export function TickableTask({ view, task, day, done, line, onOpen }: Props) {
         stuck ? (
           <StuckButtons item={unsent} />
         ) : (
-          timing?.task_id === task.id && (
+          work?.task_id === task.id && (
             <span className="timer">
-              <Elapsed since={timing.started_at} />
+              <WorkTime work={work} />
             </span>
           )
         )

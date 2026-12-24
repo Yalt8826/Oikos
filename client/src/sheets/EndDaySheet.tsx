@@ -2,21 +2,22 @@ import { useState } from 'react'
 import { store } from '../app'
 import { SheetActions } from '../parts/Form'
 import { addDays, weekdayName, type Day } from '../street/days'
-import type { Street } from '../street/ops'
-import { runningSession } from '../street/sessions'
+import { workOf } from '../street/pomodoro'
+import type { View } from '../street/store'
 import { tasksToday } from '../street/views'
 import { endDay } from '../timer'
 
 const NAMED = 3
 
-type Props = { street: Street; day: Day; onClose: () => void }
+type Props = { view: View; day: Day; onClose: () => void }
 
 /** The one thing in the app that cannot be taken back, so it says first what will happen. */
-export function EndDaySheet({ street: now, day, onClose }: Props) {
-  const [street] = useState(now) // as it was when asked: this stays in view while the sheet slides away
+export function EndDaySheet({ view: now, day, onClose }: Props) {
+  const [view] = useState(now) // as it was when asked: this stays in view while the sheet slides away
   const [name, next] = [weekdayName(day), weekdayName(addDays(day, 1))]
-  const running = runningSession(street)
-  const timed = running && street.tasks.find(({ id }) => id === running.task_id)?.subject
+  const { street } = view
+  const work = workOf(view)
+  const timed = work && street.tasks.find(({ id }) => id === work.task_id)?.subject
   const open = tasksToday(street, day).filter(({ done }) => !done)
   const moving = open.filter(({ task }) => task.repeat_days === null).length
   const unticked = [

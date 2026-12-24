@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import './Form.css'
 
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'id'> & {
@@ -12,6 +12,51 @@ export function Field({ label, onChange, ...input }: FieldProps) {
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <input id={id} {...input} onChange={(event) => onChange(event.target.value)} />
+    </div>
+  )
+}
+
+type StepperProps = {
+  label: string
+  value: number
+  /** How far one tap goes, always to a multiple of it. */
+  by?: number
+  max: number
+  onChange: (value: number) => void
+}
+
+/** A whole number from 1 on, with a button on either side. It can be typed in as well. */
+export function Stepper({ label, value, by = 1, max, onChange }: StepperProps) {
+  const id = useId()
+  /** While it is typed in it may be empty for a moment. */
+  const [typed, setTyped] = useState<string | null>(null)
+  const to = (next: number) => {
+    setTyped(null)
+    onChange(Math.min(max, Math.max(1, next)))
+  }
+  const what = label.toLowerCase()
+  return (
+    <div className="stepper">
+      <label htmlFor={id}>{label}</label>
+      <button type="button" aria-label={`Less: ${what}`} disabled={value <= 1} onClick={() => to(Math.ceil(value / by - 1) * by)}>
+        −
+      </button>
+      <input
+        id={id}
+        inputMode="numeric"
+        autoComplete="off"
+        value={typed ?? value}
+        onFocus={(event) => event.target.select()}
+        onChange={({ target }) => {
+          const text = target.value.replace(/\D/g, '').slice(0, String(max).length)
+          setTyped(text)
+          if (Number(text) >= 1 && Number(text) <= max) onChange(Number(text))
+        }}
+        onBlur={() => to(Number(typed ?? value) || value)}
+      />
+      <button type="button" aria-label={`More: ${what}`} disabled={value >= max} onClick={() => to(Math.floor(value / by + 1) * by)}>
+        +
+      </button>
     </div>
   )
 }
