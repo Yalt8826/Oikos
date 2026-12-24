@@ -9,21 +9,31 @@ import { MealForm } from '../sheets/MealSheet'
 import { dateName, type Day } from '../street/days'
 import { waiting } from '../street/marks'
 import { figure, leftOver, mealsOf, pastDays, stateOf, totals } from '../street/meals'
-import type { Meal, Street } from '../street/ops'
+import type { FoodDay, Meal, Street } from '../street/ops'
 import { stamp } from '../street/sessions'
 import type { View } from '../street/store'
 import { firstWords } from '../writing'
 import { agentName, dayTitle, lostLine, timeOf } from './words'
 import './Food.css'
 
-type Props = { view: View; today: Day; onNew: () => void; onMeal: (meal: Meal) => void }
+/** Of the two lists on the phone the one in view, and whether every previous day is in it. */
+export type FoodShows = 'today' | 'past' | 'all'
+
+type Props = {
+  view: View
+  today: Day
+  shows: FoodShows
+  onShow: (shows: FoodShows) => void
+  onNew: () => void
+  onMeal: (meal: Meal) => void
+  onDay: (day: Day) => void
+}
 
 const FIRST_SHOWN = 30
 
-/** Today meal by meal; every day before it as one line. */
-export function Food({ view, today, onNew, onMeal }: Props) {
+/** Today meal by meal; every day before it as one line, which opens that day. */
+export function Food({ view, today, shows, onShow, onNew, onMeal, onDay }: Props) {
   const { street, lostSince, queue, loaded } = view
-  const [tab, setTab] = useState<'today' | 'past'>('today')
   const [logged, setLogged] = useState(0)
   const header = (
     <Header
@@ -33,6 +43,7 @@ export function Food({ view, today, onNew, onMeal }: Props) {
       trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
     />
   )
+  const previous = <PreviousDays {...{ street, today, onDay }} all={shows === 'all'} onAll={() => onShow('all')} />
   if (useWide()) {
     return (
       <main className="screen food-page of-food">
@@ -48,7 +59,7 @@ export function Food({ view, today, onNew, onMeal }: Props) {
             <>
               <LeftOver street={street} today={today} onMeal={onMeal} />
               <Section of="food" icon="food" title="Previous days">
-                <PreviousDays street={street} today={today} />
+                {previous}
               </Section>
             </>
           )}
@@ -65,16 +76,16 @@ export function Food({ view, today, onNew, onMeal }: Props) {
           { name: 'today', title: 'Today' },
           { name: 'past', title: 'Previous days' },
         ]}
-        chosen={tab}
-        onChoose={setTab}
+        chosen={shows === 'today' ? 'today' : 'past'}
+        onChoose={onShow}
       >
         {loaded &&
-          (tab === 'today' ? (
+          (shows === 'today' ? (
             <TodaysMeals meals={mealsOf(street, today)} today={today} onNew={onNew} onMeal={onMeal} />
           ) : (
             <>
               <LeftOver street={street} today={today} onMeal={onMeal} />
-              <PreviousDays street={street} today={today} />
+              {previous}
             </>
           ))}
       </Tabs>
@@ -92,22 +103,7 @@ function TodaysMeals({ meals, today, onNew, onMeal }: TodaysProps) {
   const { kcal, protein, carbs, waiting: open } = totals(meals)
   return (
     <>
-      <div className="tally">
-        <p>
-          <strong>{figure(kcal)}</strong> kcal
-        </p>
-        <p>
-          <strong>{figure(protein)} g</strong> protein
-        </p>
-        <p>
-          <strong>{figure(carbs)} g</strong> carbs
-        </p>
-        {open > 0 && (
-          <p>
-            <strong>{open}</strong> estimating
-          </p>
-        )}
-      </div>
+      <Tally kcal={kcal ?? 0} protein={protein ?? 0} carbs={carbs ?? 0} waiting={open} />
       {meals.length > 0 ? (
         <Meals meals={meals} today={today} onMeal={onMeal} />
       ) : (
@@ -121,6 +117,30 @@ function TodaysMeals({ meals, today, onNew, onMeal }: TodaysProps) {
   )
 }
 
+/** What a day comes to. A dash where nothing is known. */
+export function Tally({ kcal, protein, carbs, waiting: open }: Pick<FoodDay, 'kcal' | 'protein' | 'carbs' | 'waiting'>) {
+  return (
+    <div className="tally">
+      <p>
+        <strong>{kcal === null ? '–' : figure(kcal)}</strong> kcal
+      </p>
+      <p>
+        <strong>{grams(protein)}</strong> protein
+      </p>
+      <p>
+        <strong>{grams(carbs)}</strong> carbs
+      </p>
+      {open > 0 && (
+        <p>
+          <strong>{open}</strong> estimating
+        </p>
+      )}
+    </div>
+  )
+}
+
+const grams = (n: number | null) => (n === null ? '–' : `${figure(n)} g`)
+
 /** Meals of days that are over, with nothing to count yet. */
 function LeftOver({ street, today, onMeal }: { street: Street } & Pick<Props, 'today' | 'onMeal'>) {
   const meals = leftOver(street, today)
@@ -132,9 +152,10 @@ function LeftOver({ street, today, onMeal }: { street: Street } & Pick<Props, 't
   )
 }
 
-function PreviousDays({ street, today }: { street: Street; today: Day }) {
+type PreviousProps = Pick<Props, 'today' | 'onDay'> & { street: Street; all: boolean; onAll: () => void }
+
+function PreviousDays({ street, today, all, onAll, onDay }: PreviousProps) {
   const days = useMemo(() => pastDays(street, today), [street, today])
-  const [all, setAll] = useState(false)
   const shown = all ? days : days.slice(0, FIRST_SHOWN)
   if (days.length === 0) return <p className="card nothing">From tomorrow on, each day is added up here.</p>
   return (
@@ -153,19 +174,21 @@ function PreviousDays({ street, today }: { street: Street; today: Day }) {
             {shown.map(({ day, kcal, protein, carbs, waiting: missing }) => (
               <tr key={day}>
                 <th scope="row">
-                  {dayTitle(day, today)}
+                  <button type="button" aria-label={`Open ${dayTitle(day, today)}`} onClick={() => onDay(day)}>
+                    {dayTitle(day, today)}
+                  </button>
                   {missing > 0 && <small>{missing} not counted</small>}
                 </th>
                 <td>{kcal === null ? '–' : figure(kcal)}</td>
-                <td>{protein === null ? '–' : `${figure(protein)} g`}</td>
-                <td>{carbs === null ? '–' : `${figure(carbs)} g`}</td>
+                <td>{grams(protein)}</td>
+                <td>{grams(carbs)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {shown.length < days.length && (
-        <button type="button" className="dashed" onClick={() => setAll(true)}>
+        <button type="button" className="dashed" onClick={onAll}>
           Show all {days.length} days
         </button>
       )}
@@ -173,7 +196,8 @@ function PreviousDays({ street, today }: { street: Street; today: Day }) {
   )
 }
 
-function Meals({ meals, today, onMeal }: { meals: readonly Meal[] } & Pick<Props, 'today' | 'onMeal'>) {
+/** Meals of any other day than `today` say which one. */
+export function Meals({ meals, today, onMeal }: { meals: readonly Meal[] } & Pick<Props, 'today' | 'onMeal'>) {
   const now = useMinutes()
   return (
     <ul className="card">

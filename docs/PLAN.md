@@ -266,7 +266,9 @@ woken the moment a meal is saved, not on a timer. Left: the photo test, then `v0
 and was about 10% under on kcal and 2 g over on protein, against a count made with the real ingredients.
 What she adds to her food list is hers to decide, from the entries (Yashas, 2026-12-23).
 **Added after first use** (Yashas, 2026-12-23): photos and tags on notes, and a photo in Capture that becomes
-a meal or a note, in `v1.0-beta5`.
+a meal or a note, in `v1.0-beta5`. On 2026-12-24, in `v1.2-beta2`: a previous day opens and shows its meals.
+**One meal was not estimated** (2026-12-24, 15:06): olympus was busy with a memory sync, so Hermes did not reach its
+own gateway in time, and there was only one try. Now there are three, over about 6 minutes (`v1.2-beta2`).
 **Done when** a meal goes from waiting to estimated, and with Hygeia off it turns late and can be
 typed in.
 

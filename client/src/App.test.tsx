@@ -25,6 +25,8 @@ const LIVED_IN: Street = {
 }
 
 let street: Street
+/** Those the server only sends when their day is asked for. */
+let older: Meal[]
 let listened: number
 let refuse = false
 /** Whether the window has room for the wide layouts. */
@@ -38,6 +40,7 @@ const json = (body: unknown, status = 200) =>
 function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
   const path = url.replace('/api', '')
   if (path === '/state') return json(street)
+  if (path.startsWith('/summary?day=')) return json({ meals: older.filter(({ day }) => day === path.slice(-10)) })
   wrote.push({ method, path, body: typeof body === 'string' ? JSON.parse(body) : undefined })
   if (refuse) return json({ detail: 'This task was deleted.' }, 404)
   const [, kind, id = '', , day = ''] = path.split('/')
@@ -99,6 +102,7 @@ async function begin() {
 
 beforeEach(async () => {
   street = LIVED_IN
+  older = []
   refuse = false
   listened = 0
   wide = false
@@ -382,6 +386,63 @@ test('previous days: one line each, and what never got its numbers', async () =>
   // What is logged now belongs to today, so that is where it leads.
   fireEvent.click(await button(/^Log a meal\. Hold/))
   expect(screen.getByRole('tab', { name: 'Today', hidden: true }).getAttribute('aria-selected')).toBe('true')
+})
+
+test('a previous day opens, with what was eaten on it', async () => {
+  const yesterday = { day: '2026-12-22', eaten_at: '2026-12-22T07:00:00Z', asked_at: '2026-12-22T07:00:00Z' }
+  street = {
+    ...LIVED_IN,
+    meals: [
+      MEAL,
+      { ...MEAL, ...yesterday, id: 'meal-1', text: 'Idli', kcal: 300 },
+      { ...MEAL, ...yesterday, id: 'meal-2', text: 'Rajma rice', kcal: 650, eaten_at: '2026-12-22T14:00:00Z' },
+    ],
+  }
+  history.replaceState(null, '', '/food')
+  await start()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Previous days' }))
+  fireEvent.click(await button('Open Yesterday'))
+  expect(location.pathname).toBe('/food/2026-12-22')
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yesterday')
+  // The time alone: the day is the title.
+  const page = within(screen.getByRole('main'))
+  expect(page.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Rajma rice19:30650 kcal36 g protein',
+    'Idli12:30300 kcal36 g protein',
+  ])
+  expect(screen.getByText('950')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^Log a meal/ })).toBeNull() // it would be one of today's
+
+  fireEvent.click(await button('Open Idli'))
+  const sheet = within(screen.getByRole('dialog', { name: 'Meal' }))
+  type(sheet.getByLabelText('kcal'), '350')
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('1,000')).toBeTruthy()
+
+  fireEvent.click(await button('Back to Food'))
+  expect(screen.getByRole('tab', { name: 'Previous days' }).getAttribute('aria-selected')).toBe('true')
+})
+
+test('a day of more than two weeks ago is fetched, and can be corrected too', async () => {
+  const then = { day: '2026-12-01', eaten_at: '2026-12-01T07:00:00Z', asked_at: '2026-12-01T07:00:00Z' }
+  older = [{ ...MEAL, ...then, id: 'meal-old', text: 'Poha' }]
+  street = { ...LIVED_IN, food_days: [{ day: then.day, meals: 1, waiting: 0, kcal: 930, protein: 36, carbs: null }] }
+  history.replaceState(null, '', '/food/2026-12-01')
+  await start()
+  fireEvent.click(await button('Open Poha'))
+  expect(screen.getByText('Tuesday', { selector: '.note' })).toBeTruthy()
+  const sheet = within(screen.getByRole('dialog', { name: 'Meal' }))
+  type(sheet.getByLabelText('kcal'), '400')
+  fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText('400 kcal')).toBeTruthy()
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'PUT', path: '/meals/meal-old/count', body: { kcal: 400 } }]))
+})
+
+test.each(['/food/2026-12-23', '/food/2026-12-31', '/food/2026-02-30', '/food/lunch'])('%s is no day that is over', async (path) => {
+  street = { ...LIVED_IN, meals: [MEAL] }
+  history.replaceState(null, '', path)
+  await start()
+  expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Food')
 })
 
 test('nobody answered for two hours: ask again, or type it in', async () => {

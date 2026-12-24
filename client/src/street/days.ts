@@ -29,6 +29,9 @@ export function addDays(day: Day, days: number): Day {
   return format(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate())
 }
 
+/** Whether an address names a day there is: not '2026-02-30'. */
+export const isDay = (text: string) => addDays(text, 0) === text
+
 /** Monday 0 to Sunday 6. */
 export function weekdayOf(day: Day): number {
   return (utc(day).getUTCDay() + 6) % 7

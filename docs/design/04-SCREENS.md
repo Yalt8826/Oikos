@@ -84,14 +84,18 @@ it in" (kcal, protein, carbs). If the photo test in Phase 4 passes, the action b
   "Estimating").
 - **Previous days:** a table, newest first, with a day's kcal, protein and carbs in each line. A day whose
   numbers are not complete says so ("1 not counted"), and that meal is above the table with "Ask again" and
-  "Type it in". A dash: nothing is known. The first 30, then "Show all".
+  "Type it in". A dash: nothing is known. The first 30, then "Show all". A tap on a line opens that day.
+- **A previous day:** back, the day and its date → the same totals and meals as on Today, which can be
+  corrected in the same way. No action button, because a new meal is one of today's. Back leads to the
+  same list. The app itself has the last two weeks; an older day is fetched when it is opened, and
+  says so when there is no connection.
 Logging a meal always leads back to Today.
 **Correcting:** a tap on a meal opens its words and numbers. Numbers typed in stay and no agent
 overwrites them; other words ask for another estimate.
 **An agent's estimate is not announced** on Today like its other changes: it was waited for. It is
 still listed on Agents, with Undo.
-**Not on this screen:** recipe features, the single meals of a day that is over, fat (the
-sheet of a meal says it), weight logging.
+**Not on this screen:** recipe features, fat (the sheet of a meal says it), adding a meal to a
+day that is over, weight logging.
 
 ### 6. Habits
 **Purpose:** tick habits; watch the squares fill.
@@ -154,7 +158,7 @@ third goes under the first.
 | Task page | three columns, no tabs: subtasks · sessions · notes, each with its own button. A running session stands above the ones before it, with its Discard and Stop |
 | A subtask's page | sessions on the left, notes on the right |
 | Notes | the tags across the top; writing box and newest note on the left; older notes on the right |
-| Food | three columns: Log a meal · totals and the meals of today · previous days |
+| Food | three columns: Log a meal · totals and the meals of today · previous days. One of those opens in one column, as on the phone |
 | Habits | two cards per row, a full year each; one per row below 1200px |
 
 - **Places** are at the top right with icon and colour, then a quiet Settings; the current one is

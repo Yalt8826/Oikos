@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { apply, EMPTY, type Op, type Street } from './ops'
+import { apply, EMPTY, type Meal, type Op, type Street } from './ops'
 import { Refused, SignedOut, Unreachable, type Ask } from './server'
 import { deviceStorage, type Kept } from './storage'
 import { ASK_AGAIN_MS, Store, UNDO_MS } from './store'
@@ -15,6 +15,8 @@ class Server {
   mode: 'fine' | 'down' | 'refuse' | 'loses answers' | 'signed out' = 'fine'
   wrote: string[] = []
   beforeAnswer: (() => Promise<void>) | undefined
+  /** Of a day that is only added up in the street. */
+  older: Meal[] = []
 
   ask: Ask = async (method, path, token) => {
     if (this.mode === 'down') throw new Unreachable('No connection')
@@ -25,6 +27,7 @@ class Server {
       await this.beforeAnswer?.()
       return this.street
     }
+    if (path.startsWith('/summary')) return { meals: this.older }
     if (this.mode === 'refuse') throw new Refused('This task was deleted.')
     this.wrote.push(`${method} ${path}`)
     const [, , id = '', , day = ''] = path.split('/')
@@ -285,4 +288,32 @@ test('what another device changes arrives without asking, also after a lost conn
   closed.abort()
   tell()
   await following
+})
+
+test('an older day that was opened: changes show at once and stay, and signing out forgets it', async () => {
+  const asked = { eaten_at: '2026-11-30T08:00:00Z', asked_at: '2026-11-30T08:00:00Z', actor: 'human', photo: false }
+  const poha = { id: 'meal-poha', day: '2026-11-30', text: 'Poha', kcal: 300, protein: 8, carbs: 50, fat: 9, basis: '' }
+  server.older = [{ ...poha, ...asked, counted_by: 'agent:hygeia' }]
+  const store = await startSignedIn()
+  const kcal = () => store.view.street.meals.map((meal) => meal.kcal)
+  expect(kcal()).toEqual([])
+  await store.openDay(poha.day)
+  expect(kcal()).toEqual([300])
+
+  server.mode = 'down'
+  await store.change({ do: 'count-meal', id: poha.id, count: { kcal: 350, protein: 8, carbs: 50, fat: 9 } }, 'Poha')
+  expect(kcal()).toEqual([350])
+  await expect(store.openDay(poha.day)).rejects.toThrow(Unreachable)
+  server.mode = 'fine'
+  await store.sync()
+  expect(store.view.queue).toEqual([])
+  expect(kcal()).toEqual([350]) // sent, but not fetched again
+
+  // A meal of today is the server's to list, also after it was deleted elsewhere.
+  await store.change({ do: 'add-meal', meal: { id: 'meal-tea', day: DAY, eaten_at: '2026-12-23T08:00:00Z', text: 'Tea' } }, 'Tea')
+  await store.sync()
+  expect(kcal()).toEqual([350])
+
+  await store.signOut()
+  expect(kcal()).toEqual([])
 })

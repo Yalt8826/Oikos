@@ -1,4 +1,5 @@
-import { apply, EMPTY, request, type Op, type Street } from './ops'
+import type { Day } from './days'
+import { apply, EMPTY, request, type Meal, type Op, type Street } from './ops'
 import type { Pomodoro } from './pomodoro'
 import { Refused, SignedOut, Unreachable, type Ask, type AskFile } from './server'
 import type { Kept, Queued, Storage } from './storage'
@@ -53,6 +54,8 @@ export class Store {
 
   private kept: Kept = NOTHING
   private queue: Queued[] = []
+  /** Meals of days that were opened though the server only sends their sums. Not kept on the device. */
+  private older: readonly Meal[] = []
   private readonly listeners = new Set<() => void>()
   private readonly now: () => number
   private syncing: Promise<void> | null = null
@@ -148,6 +151,15 @@ export class Store {
     return askFile ? askFile(path, this.kept.token) : Promise.reject(new Unreachable('No connection'))
   }
 
+  /** Fetches the meals of a day of which the server's data only has the sums. */
+  async openDay(day: Day) {
+    const session = this.session
+    const { meals } = (await this.ask('GET', `/summary?day=${day}`)) as { meals: readonly Meal[] }
+    if (session !== this.session) return
+    this.older = [...this.older.filter((meal) => meal.day !== day), ...meals]
+    this.show()
+  }
+
   /** Takes back an agent's change. Not queued: only the server can say whether it still may be. */
   async undo(change: string) {
     await this.sync() // what waits here was made before this, so it goes first
@@ -176,6 +188,7 @@ export class Store {
     this.session++
     this.kept = NOTHING
     this.queue = []
+    this.older = []
     this.show({ phase: 'signed-out', lostSince: null })
     await this.options.storage.clear()
     await this.options.ask('POST', '/auth/logout', token).catch(() => undefined) // offline: it runs out by itself
@@ -273,6 +286,7 @@ export class Store {
       if (session !== this.session) return
       // Now part of the server's data, so our copy of that has it too.
       if (this.kept.street) this.kept = { ...this.kept, street: apply(this.kept.street, item.op) }
+      if (item.op.do !== 'add-meal') this.older = apply({ ...EMPTY, meals: this.older }, item.op).meals
       this.queue = this.queue.filter((queued) => queued.key !== key)
       this.show()
       await this.options.storage.drop(key)
@@ -302,11 +316,19 @@ export class Store {
     return `${String(this.now()).padStart(14, '0')}-${count}-${Math.random().toString(36).slice(2, 8)}`
   }
 
+  /** The server's data, with the older days that were opened. */
+  private known(): Street {
+    const street = this.kept.street ?? EMPTY
+    if (this.older.length === 0) return street
+    const sent = new Set(street.meals.map(({ id }) => id))
+    return { ...street, meals: [...this.older.filter(({ id }) => !sent.has(id)), ...street.meals] }
+  }
+
   private show(changes: Partial<Pick<View, 'phase' | 'lostSince'>> = {}) {
     this.view = {
       ...this.view,
       ...changes,
-      street: this.queue.reduce((street, { op }) => apply(street, op), this.kept.street ?? EMPTY),
+      street: this.queue.reduce((street, { op }) => apply(street, op), this.known()),
       loaded: this.kept.street !== null,
       fresh: this.fetched,
       queue: this.queue,

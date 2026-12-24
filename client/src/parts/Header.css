@@ -31,6 +31,12 @@
   font-size: 27px;
   overflow-wrap: anywhere;
 }
+/* Beside a short title: the date, on the same line as on every other page. */
+@media (max-width: 1023px) {
+  .header .back ~ :is(h1, .note) {
+    align-self: baseline;
+  }
+}
 .header .back {
   display: grid;
   flex: none;

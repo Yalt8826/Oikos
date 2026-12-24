@@ -1,4 +1,5 @@
-.food-page [role='tabpanel'] > :is(.tally, .card, .dashed) {
+.food-page [role='tabpanel'] > :is(.tally, .card, .dashed),
+.food-day > :is(.tally, .card) {
   width: calc(100% - 2 * var(--gutter));
   margin: 16px var(--gutter) 0;
 }
@@ -30,6 +31,28 @@
 }
 .food-days [scope='row'] {
   font: 600 16px/1.3 var(--body);
+}
+/* The whole line opens the day. */
+.food-days tbody tr {
+  position: relative;
+}
+.food-days button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.food-days button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.food-days button:focus-visible {
+  outline: 0;
+}
+.food-days button:focus-visible::after {
+  outline: 3px solid var(--text);
 }
 .food-days small {
   display: block;
@@ -115,4 +138,11 @@
 .numbers > * {
   flex: 1;
   min-width: 0;
+}
+
+/* One column on a PC too, not so wide that the numbers are far from their meal. */
+@media (min-width: 1024px) {
+  .food-day > :is(.tally, .card) {
+    max-width: 760px;
+  }
 }

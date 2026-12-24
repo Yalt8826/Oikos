@@ -23,7 +23,8 @@ import { Sheet } from './parts/Sheet'
 import { Focus, useRounds } from './rounds'
 import { Agents } from './screens/Agents'
 import { FocusPage } from './screens/FocusPage'
-import { Food } from './screens/Food'
+import { Food, type FoodShows } from './screens/Food'
+import { FoodDayPage } from './screens/FoodDayPage'
 import { Habits } from './screens/Habits'
 import { Login } from './screens/Login'
 import { Notes } from './screens/Notes'
@@ -110,8 +111,10 @@ function Street() {
   const [spot, go, from] = usePlace()
   const { street } = view
   const task = spot.place === 'task' ? street.tasks.find(({ id }) => id === spot.id) : undefined
+  /** The day whose meals are open. Today's are on Food itself. */
+  const day = spot.place === 'day' && spot.day < today ? spot.day : undefined
   // A task that was deleted, perhaps on another device, has no page any more.
-  const place = spot.place === 'task' && !task ? 'today' : spot.place
+  const place = spot.place === 'task' && !task ? 'today' : spot.place === 'day' && !day ? 'food' : spot.place
   const work = workOf(view)
   const running = task && work?.task_id === task.id ? work : undefined
   /** All rounds are done, and the voyage shows it until it is left. */
@@ -131,6 +134,10 @@ function Street() {
   const [chosenTag, setTag] = useState<string | null>(null)
   if (place !== 'notes' && chosenTag !== null) setTag(null)
   const tag = street.notebook.some(({ tags }) => chosenTag !== null && tags?.includes(chosenTag)) ? chosenTag : null
+
+  /** Kept while one of the previous days is open, so coming back leads to the same list. */
+  const [foodShows, setFoodShows] = useState<FoodShows>('today')
+  if (place !== 'food' && place !== 'day' && foodShows !== 'today') setFoodShows('today')
 
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
@@ -169,6 +176,7 @@ function Street() {
       else if (part === 'voyage') leaveVoyage()
       else if (part === 'now' && spot.place === 'task') go({ ...spot, part: 'sessions' })
       else if (subtask && spot.place === 'task') go({ place: 'task', id: spot.id, part: 'subtasks' })
+      else if (place === 'day') go({ place: 'food' })
       else if (place !== 'today') go({ place: task || place === 'agents' ? from : 'today' })
       else return false
       return true
@@ -176,10 +184,9 @@ function Street() {
   )
 
   const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
-  /** A new meal is one of today's, so Food starts over there, whichever days it was showing. */
-  const [mealsBegun, setMealsBegun] = useState(0)
+  /** A new meal is one of today's, so that is what Food shows then. */
   const logOne = () => {
-    setMealsBegun((n) => n + 1)
+    setFoodShows('today')
     show({ sheet: 'new-meal' })
   }
   const newSession = (of: Task) => show({ sheet: 'new-session', task: of, subtask: subtask?.id ?? null })
@@ -239,6 +246,7 @@ function Street() {
     }
     if (task && part === 'now') return null // the Stop bar is there instead
     if (place === 'agents') return null // each change has its own button
+    if (place === 'day') return null // a new meal would be one of today's
     if (task && part === 'subtasks' && !subtask) {
       const onTap = () => show({ sheet: 'new-subtasks', task })
       return { of: 'tasks' as const, label: 'New subtasks', icon: 'add' as const, tag: 'New subtasks', onTap }
@@ -289,7 +297,7 @@ function Street() {
     else show({ sheet: 'session', session, about: task.subject })
   }
 
-  const here = place === 'task' ? 'tasks' : place === 'agents' ? 'settings' : place
+  const here = place === 'task' ? 'tasks' : place === 'agents' ? 'settings' : place === 'day' ? 'food' : place
   const places = wide && <Places here={here} exact={here === place} onGo={(to) => go({ place: to })} />
   return (
     <TopRight value={places}>
@@ -354,13 +362,24 @@ function Street() {
             onDiscard={discard}
             onShow={() => goTo(task.id, 'voyage')}
           />
+        ) : day ? (
+          <FoodDayPage
+            key={day}
+            view={view}
+            day={day}
+            today={today}
+            onBack={() => go({ place: 'food' })}
+            onMeal={(meal) => show({ sheet: 'meal', meal })}
+          />
         ) : place === 'food' ? (
           <Food
-            key={mealsBegun}
             view={view}
             today={today}
+            shows={foodShows}
+            onShow={setFoodShows}
             onNew={() => show({ sheet: 'new-meal' })}
             onMeal={(meal) => show({ sheet: 'meal', meal })}
+            onDay={(past) => go({ place: 'day', day: past })}
           />
         ) : place === 'notes' ? (
           <Notes
@@ -442,7 +461,7 @@ function Street() {
         {what.sheet === 'places' && (
           <Switcher
             key={number}
-            here={place === 'task' || place === 'agents' ? undefined : place}
+            here={place === 'task' || place === 'agents' || place === 'day' ? undefined : place}
             lines={{
               today: doneLine(tasksToday(street, today)) || 'No tasks today',
               tasks: tasksLine(street, today),

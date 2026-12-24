@@ -2,7 +2,7 @@ import { App as Phone } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { dayOf, dayToEnd, type Day } from './street/days'
+import { dayOf, dayToEnd, isDay, type Day } from './street/days'
 import type { Change } from './street/ops'
 import { askServer, askServerFile } from './street/server'
 import { deviceStorage } from './street/storage'
@@ -100,14 +100,21 @@ export const NAMES: Record<Place, string> = {
 const PARTS = ['subtasks', 'sessions', 'notes', 'now', 'voyage'] as const
 export type Part = (typeof PARTS)[number]
 /** Where the app is: one of the places, or a page opened from one of them. */
-export type Spot = { place: Place } | { place: 'agents' } | { place: 'task'; id: string; part: Part; subtask?: string | undefined }
+export type Spot =
+  | { place: Place }
+  | { place: 'agents' }
+  /** What was eaten on a day that is over. */
+  | { place: 'day'; day: Day }
+  | { place: 'task'; id: string; part: Part; subtask?: string | undefined }
 
 const pathOf = (spot: Spot) =>
   spot.place === 'today'
     ? '/'
     : spot.place === 'task'
       ? ['/task', spot.id, spot.part, ...(spot.subtask ? [spot.subtask] : [])].join('/')
-      : `/${spot.place}`
+      : spot.place === 'day'
+        ? `/food/${spot.day}`
+        : `/${spot.place}`
 
 function spotNow(): Spot {
   const [, first, id, last, subtask] = location.pathname.split('/')
@@ -115,10 +122,11 @@ function spotNow(): Spot {
     return { place: 'task', id, part: PARTS.find((part) => part === last) ?? 'sessions', subtask }
   }
   if (first === 'agents') return { place: 'agents' }
+  if (first === 'food' && id && isDay(id)) return { place: 'day', day: id }
   return { place: PLACES.find((place) => place === first) ?? 'today' }
 }
 
-const isPlace = (spot: Spot): spot is { place: Place } => spot.place !== 'task' && spot.place !== 'agents'
+const isPlace = (spot: Spot): spot is { place: Place } => PLACES.some((place) => place === spot.place)
 
 /** Where the app is, a way to go elsewhere, and the place this page was opened from. */
 export function usePlace(): [Spot, (spot: Spot) => void, Place] {
