@@ -1,5 +1,16 @@
-<StackView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/stack"
+<!-- Why the stack is turned and shown at a fifth of its size: AddWidget.java. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:loopViews="false" />
+    android:clipChildren="false">
+
+    <StackView
+        android:id="@+id/stack"
+        android:layout_width="490dp"
+        android:layout_height="490dp"
+        android:layout_gravity="center"
+        android:loopViews="true"
+        android:rotation="-45"
+        android:scaleX="0.2"
+        android:scaleY="0.2" />
+</FrameLayout>

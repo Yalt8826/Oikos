@@ -1,26 +1,38 @@
+<!-- A card in the stack that lies turned: turned back, and as large again. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content">
 
-    <LinearLayout
-        android:id="@+id/card"
-        android:layout_width="62dp"
-        android:layout_height="62dp"
-        android:background="@drawable/widget_card_task"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingTop="5dp">
+    <FrameLayout
+        android:id="@+id/turned"
+        android:layout_width="264dp"
+        android:layout_height="264dp"
+        android:clipChildren="false">
 
-        <ImageView
-            android:id="@+id/icon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/card_task" />
+        <LinearLayout
+            android:id="@+id/card"
+            android:layout_width="62dp"
+            android:layout_height="62dp"
+            android:layout_gravity="center"
+            android:background="@drawable/widget_card_task"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingTop="5dp"
+            android:rotation="45"
+            android:scaleX="5"
+            android:scaleY="5">
 
-        <ImageView
-            android:id="@+id/label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
-    </LinearLayout>
+            <ImageView
+                android:id="@+id/icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/card_task" />
+
+            <ImageView
+                android:id="@+id/label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

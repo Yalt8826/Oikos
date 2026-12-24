@@ -9,5 +9,5 @@
     <string name="widget_today">Today</string>
     <string name="widget_today_about">Today\'s tasks, with their tick boxes.</string>
     <string name="widget_add">Quick add</string>
-    <string name="widget_add_about">Tap for a task, pull down for a meal, push up for a note.</string>
+    <string name="widget_add_about">Add a task, a meal or a note. Swipe to change which, tap to add it.</string>
 </resources>

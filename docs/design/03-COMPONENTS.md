@@ -124,7 +124,7 @@ faces and tick boxes. A tick shows at once. Dashed and red mean the same as in t
 |---|---|---|---|
 | Today | 4 × 3 cells | the weekday, "3 of 8", the band, today's tasks as on Today; scrolls up and down | the box ticks; the name opens the task; the plus opens New task; the title opens Today |
 | Habits | 4 × 2 | side by side: name, "3 of 4" or "9 days", box, a square for each day of the last weeks. Three fit; from the fourth on they scroll sideways, and a bit of the next one shows. One or two fill the width with more weeks | anywhere on a habit ticks today, another takes it back |
-| Quick add | 1 × 1 | a stack of three cards: Task in front, Meal behind it | Task opens New task. Pulled down it shows Meal, pushed up Note; a tap then opens that sheet, with the keyboard up. Back to Task after every change of the data |
+| Quick add | 1 × 1 | a stack that goes round: Task in front, above it the edges of Meal, Note and the next Task | opens New task, or the sheet of the card in front, with the keyboard up. A swipe changes the card and never comes to an end: right or down Task, Meal, Note, Task; left or up the other way round. It stays on the card that was used last |
 
 Pulled narrower than about three cells, Today and Habits become short lists; on Today what is still to do comes first.
 Instead of a list there may be one sentence and one button: "Nothing for today" with "2 tasks tomorrow" and Add a

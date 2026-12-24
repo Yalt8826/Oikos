@@ -28,7 +28,8 @@ React screens can be used there.
 | Wanted | Allowed | Done |
 |---|---|---|
 | scrolling sideways | only lists that scroll up and down | a list turned on its side, with its contents turned back. It is laid out twice as large and shown at half its size, so it feels a finger before the home screen turns its page |
-| three actions on one button | a tap; no swipe of an app's own | a stack of three cards (StackView), which always comes to rest on a whole one |
+| three actions on one button | a tap; no swipe of an app's own | a stack of three cards (StackView), which always comes to rest on a whole one and goes round without an end. Android empties some of its cards when it is drawn again, so each is in it twice, and it is not drawn again when the data changes |
+| changing the card with a swipe in any direction | a stack feels only up and down | the stack is turned by an eighth, with its cards turned back, so it feels sideways too. It is laid out five times as large, for the same reason as the habits |
 | the app's typefaces | only the phone's | each line of text is a small picture, with the words for screen readers |
 | ticks and names in one list leading to different places | one target for a whole list | an activity that is never seen passes each tap on |
 | typing into a widget | no | the sheet opens in the app, with the keyboard up |
@@ -42,5 +43,6 @@ React screens can be used there.
 ## Consequences
 + A tick shows and is saved without opening the app.
 − What changes on the PC or through an agent shows after 15 to 30 minutes, later when the phone is saving battery.
-− A very quick flick over Habits can still turn the home screen's page.
+− A very quick flick over Habits or Quick add can still turn the home screen's page.
+− A swipe exactly from bottom left to top right, or back, does not change the card of Quick add: it runs across the stack.
 − A new rule for lists or streaks has to be written twice. The examples fail if one is forgotten.

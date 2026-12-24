@@ -26,11 +26,11 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Draws all widgets on the home screen, and sees to it that they are drawn again when it is time. */
+/** Draws the widgets on the home screen, and sees to it that they are drawn again when it is time. */
 final class Widgets {
     static final int DP = TypedValue.COMPLEX_UNIT_DIP;
-    private static final List<Class<? extends Widget>> ALL =
-        List.of(HabitsWidget.class, TodayWidget.class, AddWidget.class);
+    /** Those that show data. AddWidget does not, and is not drawn again with them. */
+    private static final List<Class<? extends Widget>> ALL = List.of(HabitsWidget.class, TodayWidget.class);
     static final int NEWS = 1, SEND = 2;
     private static final long QUARTER = 15 * 60_000L;
 
@@ -58,7 +58,7 @@ final class Widgets {
         }
 
         @SuppressWarnings("deprecation") // the newer getParcelableArrayList needs Android 13
-        private void put(Context context, AppWidgetManager manager, int id, Page page) {
+        void put(Context context, AppWidgetManager manager, int id, Page page) {
             List<SizeF> sizes = manager.getAppWidgetOptions(id)
                 .getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
             if (sizes == null || sizes.isEmpty()) return; // not on the screen yet; Android tells the size next
