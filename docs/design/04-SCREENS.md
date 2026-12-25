@@ -146,8 +146,10 @@ words, by whom and when, Undo at the right. Undone ones stay, struck through, wi
 **Purpose:** what is planned, what was done, and when, on any day.
 **Worst moment:** between two classes, walking: which room, and is there time to eat → a tap on the day shows it below
 the month, hours and place first.
-**Structure:** the month or the day as the title, with arrows and Today beside it → three tabs:
+**Structure:** the month or the day as the title, with arrows and Today beside it → four tabs:
 - **Month:** the weeks with their marks, then the chosen day in full: Events, Activities with their time in all, Tasks, Habits, Food.
+- **Week,** on a phone **3 days:** the days beside each other by the clock (03 §Events). The arrows turn it by as many days as it shows.
+  A tap on an empty hour is a new event there. On a phone the names above the hours are too small to hit, so a tap on them opens the day.
 - **Day:** its tasks and habits in a line, then the hours (03 §Events).
 - **List:** a field that finds an event, an activity or a task by its words, place or label, then the days that have something, two
   weeks and then "Show two more weeks". Repeating tasks are left out: they would be on every day.
@@ -158,7 +160,7 @@ is open, on the day it is due, or on today if that is over. Sessions, meals and 
 connection. Events are always there.
 **A reminder** is chosen in the event's sheet, which says when it will ring. A tap on the notification opens that day here.
 **One cancelled lecture:** a tap on that day's lecture, Delete. The line with Undo says which day it was.
-**Still to come:** a week, hours for a task, dragging (PLAN §Phase 8).
+**Still to come:** hours for a task, dragging (PLAN §Phase 8).
 **Not on this screen:** guests, sharing, video links, other time zones.
 
 ---

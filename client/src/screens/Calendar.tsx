@@ -4,24 +4,29 @@ import { Header } from '../parts/Header'
 import { Icon } from '../parts/Icon'
 import { Tabs } from '../parts/Tabs'
 import { monthGrid, recentFrom, sessionsOn, workedOn } from '../street/calendar'
-import { addDays, addMonths, dateName, monthTitle, wholeMonth, weekdayName, type Day } from '../street/days'
+import { addDays, addMonths, dateName, daysFrom, mondayOf, monthTitle, spanName, wholeMonth, weekdayName, type Day } from '../street/days'
 import { waiting } from '../street/marks'
 import type { View } from '../street/store'
-import { DayLists, Hours, type Opens } from './CalendarDay'
+import { DayLists, WholeDay, type Opens } from './CalendarDay'
+import { Hours } from './CalendarHours'
 import { useMealsOf } from './FoodDayPage'
 import { CalendarList } from './CalendarList'
 import { MiniMonth, Month } from './CalendarMonth'
+import { Week } from './CalendarWeek'
 import { dayTitle, lostLine } from './words'
 import './Calendar.css'
 
 /** What is in view. No day: today, also once the next one has begun. */
-export type CalendarShows = { view: 'month' | 'day' | 'list'; day: Day | null }
+export type CalendarShows = { view: 'month' | 'week' | 'day' | 'list'; day: Day | null }
 
-const VIEWS = [
-  { name: 'month', title: 'Month' },
-  { name: 'day', title: 'Day' },
-  { name: 'list', title: 'List' },
-] as const
+/** A phone is too narrow for the hours of a week, so there it is three days. */
+const views = (wide: boolean) =>
+  [
+    { name: 'month', title: 'Month' },
+    { name: 'week', title: wide ? 'Week' : '3 days' },
+    { name: 'day', title: 'Day' },
+    { name: 'list', title: 'List' },
+  ] as const
 
 export const KINDS = ['events', 'activities', 'tasks', 'sessions', 'habits', 'meals'] as const
 export type Kind = (typeof KINDS)[number]
@@ -50,24 +55,28 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
   const { street, past, queue, lostSince, loaded } = view
   const day = shows.day ?? today
   const grid = useMemo(() => monthGrid(day), [day])
-  const lost = usePast(grid, today, view)
+  const days = useMemo(() => (wide ? daysFrom(mondayOf(day), 7) : daysFrom(day, 3)), [day, wide])
+  // Three days can go on beyond the weeks of the month.
+  const lost = usePast(shows.view === 'week' ? days : grid, today, view)
   const coming = useMealsOf(day, street) === 'coming'
   const showDay = (next: Day, name = shows.view) => onShow({ view: name, day: next === today ? null : next })
   const turn = (by: 1 | -1) => {
     if (shows.view === 'day') return showDay(addDays(day, by))
+    if (shows.view === 'week') return showDay(addDays(day, by * days.length))
     const month = addMonths(day, by)
     showDay(month.slice(0, 7) === today.slice(0, 7) ? today : month)
   }
 
+  const turned = shows.view === 'week' && !wide ? 'three days' : shows.view
   const turning = (
     <div className="turning">
-      <button type="button" onClick={() => turn(-1)} aria-label={`The ${shows.view} before`}>
+      <button type="button" onClick={() => turn(-1)} aria-label={`The ${turned} before`}>
         <Icon name="back" size={22} />
       </button>
       <button type="button" onClick={() => showDay(today)}>
         Today
       </button>
-      <button type="button" onClick={() => turn(1)} aria-label={`The next ${shows.view}`}>
+      <button type="button" onClick={() => turn(1)} aria-label={`The next ${turned}`}>
         <Icon name="on" size={22} />
       </button>
     </div>
@@ -75,7 +84,12 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
   const missing = lost && <p className="hint missing">What was done more than two weeks ago is fetched when there is a connection.</p>
   const worked = workedOn(sessionsOn(street, past, day, today))
   const lists = <DayLists {...{ view, day, today, hidden, coming }} {...opens} />
-  const hours = <Hours {...{ view, day, today, hidden }} {...opens} onNew={onNew} />
+  const hours = (
+    <>
+      <WholeDay {...{ view, day, today, hidden }} {...opens} />
+      <Hours {...{ view, today, hidden, onNew }} days={[day]} {...opens} />
+    </>
+  )
   const panel =
     shows.view === 'month' ? (
       <>
@@ -87,6 +101,11 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
             {lists}
           </>
         )}
+      </>
+    ) : shows.view === 'week' ? (
+      <>
+        {missing}
+        <Week {...{ view, days, today, hidden, onNew }} onDay={(next) => showDay(next, 'day')} {...opens} />
       </>
     ) : shows.view === 'day' ? (
       wide ? (
@@ -111,8 +130,8 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
       <CalendarList {...{ view, today }} {...opens} />
     )
 
-  const views = (
-    <Tabs label="What to show" tabs={VIEWS} chosen={shows.view} onChoose={(name) => onShow({ ...shows, view: name })}>
+  const tabs = (
+    <Tabs label="What to show" tabs={views(wide)} chosen={shows.view} onChoose={(name) => onShow({ ...shows, view: name })}>
       {loaded && panel}
     </Tabs>
   )
@@ -122,7 +141,7 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
     return (
       <main className="screen calendar of-calendar">
         <Header of="calendar" title={title} {...(shows.view === 'list' ? {} : { action: turning })} trouble={trouble} />
-        {views}
+        {tabs}
       </main>
     )
   }
@@ -146,13 +165,14 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
         <div className="calendar-main">
           <div className="bar">
             {shows.view === 'list' ? <h2>Coming up</h2> : turning}
+            {shows.view === 'week' && <h2>{spanName(days[0] ?? day, days.at(-1) ?? day)}</h2>}
             {shows.view === 'day' && (
               <h2>
                 {weekdayName(day)}, {dateName(day)}
               </h2>
             )}
           </div>
-          {views}
+          {tabs}
         </div>
       </div>
     </main>

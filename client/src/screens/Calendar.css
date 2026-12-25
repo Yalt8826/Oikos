@@ -182,6 +182,9 @@
 .hours {
   --hour: 52px;
   position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: 12px var(--gutter) 0;
   padding-left: 48px;
 }
@@ -287,6 +290,160 @@
   height: 8px;
   background: var(--text);
   content: '';
+}
+
+/* What a day holds, by name */
+.cell .line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 23px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 14px/1.3 var(--body);
+  text-align: left;
+  white-space: nowrap;
+}
+.cell .line.of-calendar {
+  color: var(--calendar);
+}
+button.line {
+  position: relative;
+}
+.cell .line > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell .line time {
+  flex: none;
+  font: 400 13px var(--figures);
+  letter-spacing: -0.03em;
+}
+.cell .line[data-whole] {
+  padding: 0 6px;
+  border: 1.3px solid var(--calendar);
+  border-radius: 5px;
+}
+.cell .line .tick-box {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.cell .line[data-done],
+.cell .rest {
+  color: var(--text-quiet);
+}
+.cell .rest {
+  font-weight: 400;
+  font-size: 13px;
+}
+
+/* Several days by the clock */
+.week {
+  margin: 0 var(--gutter);
+}
+.week .heads,
+.whole-days {
+  display: grid;
+  grid-template-columns: 48px repeat(var(--days), minmax(0, 1fr));
+}
+/* Under the bar that keeps the title. */
+.week .heads {
+  position: sticky;
+  top: calc(52px + env(safe-area-inset-top));
+  z-index: 1;
+  background: var(--ground);
+}
+.heads button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 2px 6px;
+  border: 0;
+  background: none;
+  color: var(--text-quiet);
+  font: 400 13px/1.3 var(--figures);
+}
+.heads button:first-child {
+  grid-column: 2;
+}
+.heads b {
+  min-width: 32px;
+  padding: 1px 4px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+  font: 600 17px/1.35 var(--figures);
+}
+.heads [aria-current] b {
+  border-color: var(--text);
+}
+.whole-days > * {
+  padding: 5px 3px 8px;
+  border-bottom: 1px solid var(--edge);
+}
+.whole-days > span {
+  padding: 8px 6px 0 0;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--text-quiet);
+}
+.whole-days .cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 44px;
+  border-left: 1px solid var(--rule);
+  cursor: pointer;
+}
+.squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  padding: 2px;
+  color: var(--own);
+  font: 600 13px/1.4 var(--body);
+}
+.squares > span {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.squares i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border: 1.4px solid var(--own);
+  border-radius: 2px;
+}
+.squares i[data-done] {
+  background: var(--own);
+}
+.week .hours {
+  margin: 0;
+}
+.hours[data-narrow] .block {
+  padding: 2px 5px;
+}
+/* A long word is cut off: broken up it would be a column of letters, and dots would take their room. */
+.hours[data-narrow] .block strong {
+  overflow: hidden;
+  overflow-wrap: normal;
+  font-size: 14px;
+}
+.hours[data-narrow] .block span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* A short one has only room for its name. */
+.hours[data-narrow] .block[data-short] span {
+  display: none;
 }
 
 .habit-row {
@@ -501,51 +658,6 @@
     outline: 3px solid var(--text);
     outline-offset: -3px;
   }
-  .cell .line {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-    height: 23px;
-    padding: 0 2px;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: 600 14px/1.3 var(--body);
-    text-align: left;
-    white-space: nowrap;
-  }
-  .cell button.line {
-    position: relative;
-    color: var(--calendar);
-  }
-  .cell .line > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .cell .line time {
-    flex: none;
-    font: 400 13px var(--figures);
-    letter-spacing: -0.03em;
-  }
-  .cell .line[data-whole] {
-    padding: 0 6px;
-    border: 1.3px solid var(--calendar);
-    border-radius: 5px;
-  }
-  .cell .line .tick-box {
-    flex: none;
-    width: 16px;
-    height: 16px;
-  }
-  .cell .line[data-done],
-  .cell .rest {
-    color: var(--text-quiet);
-  }
-  .cell .rest {
-    font-weight: 400;
-    font-size: 13px;
-  }
   .cell .ticked {
     gap: 10px;
     overflow: hidden;
@@ -571,6 +683,13 @@
       margin-right: -6px;
     }
   }
+  /* Under the page's header, which comes 22px further down to say that the connection is gone. */
+  .week .heads {
+    top: 89px;
+  }
+  .calendar:has(.trouble:not(:empty)) .week .heads {
+    top: 111px;
+  }
   .hours-and-lists {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 390px);
@@ -593,6 +712,12 @@
 @media (min-width: 1024px) and (max-width: 1199px) {
   .calendar-columns {
     gap: 24px;
+  }
+  .calendar-main .tabs button {
+    min-width: 68px;
+  }
+  .calendar-main .bar h2 {
+    font-size: 19px;
   }
   .hours-and-lists {
     grid-template-columns: none;

@@ -6,16 +6,16 @@ import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
 import { ComingRow } from '../parts/TaskRow'
 import { TickBox } from '../parts/TickBox'
-import { activitiesOn, timeIn } from '../street/activities'
-import { blocksOn, clockAt, eventsOn, habitsOn, hoursOf, hoursShown, sessionsOn, tasksOn, workedOn, type DayTask } from '../street/calendar'
-import { addDays, dateName, minutesOn, type Day } from '../street/days'
+import { timeIn } from '../street/activities'
+import { hoursOf, sessionsOn, workedOn, type DayTask } from '../street/calendar'
+import { dateName, minutesOn, type Day } from '../street/days'
 import { didntSave, markOf, tickInQueue } from '../street/marks'
 import { figure, mealsOf, totals } from '../street/meals'
 import type { Activity, CalendarEvent, Habit, Meal, Task } from '../street/ops'
 import type { View } from '../street/store'
 import { tickHabit, tickTask } from '../timer'
-import { firstWords } from '../writing'
 import type { Kind } from './Calendar'
+import { thingsOn } from './CalendarLines'
 import { Meals } from './Food'
 import { TickableTask } from './TickableTask'
 import { agentName, joinLines, taskLine, todayLine } from './words'
@@ -37,10 +37,7 @@ type ListsProps = Props & {
 export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity, onTask, onMeal }: ListsProps) {
   const { street, past } = view
   const now = useMinutes()
-  const events = hidden.has('events') ? [] : eventsOn(street, day)
-  const activities = hidden.has('activities') ? [] : activitiesOn(street, day)
-  const tasks = hidden.has('tasks') ? [] : tasksOn(street, past, day, today)
-  const habits = hidden.has('habits') ? [] : habitsOn(street, day, today)
+  const { events, activities, tasks, habits } = thingsOn({ street, past, today, hidden }, day)
   const meals = hidden.has('meals') ? [] : mealsOf(street, day)
   const sessions = sessionsOn(street, past, day, today)
   const worked = workedOn(sessions)
@@ -141,106 +138,17 @@ function HabitRow({ view, habit, done, today }: { view: View; habit: Habit; done
   )
 }
 
-type HoursProps = Props & { onNew: (day: Day, from: string) => void }
 
-/** The day by the clock: what was planned is an outline, what was done is filled. */
-export function Hours({ view, day, today, hidden, onEvent, onActivity, onTask, onMeal, onNew }: HoursProps) {
-  const { street, past } = view
+type WholeDayProps = Pick<Props, 'view' | 'day' | 'today' | 'hidden' | 'onEvent' | 'onActivity' | 'onTask'>
+
+/** What has a day but no hour. On today a tap ticks it. On a PC tasks and habits are listed beside the hours instead. */
+export function WholeDay({ view, day, today, hidden, onEvent, onActivity, onTask }: WholeDayProps) {
   const wide = useWide()
-  const now = useMinutes()
-  const events = hidden.has('events') ? [] : eventsOn(street, day)
-  const activities = hidden.has('activities') ? [] : activitiesOn(street, day)
-  const sessions = hidden.has('sessions') ? [] : sessionsOn(street, past, day, today)
-  const blocks = blocksOn({ events, activities, sessions }, day, new Date(now))
-  const meals = (hidden.has('meals') ? [] : mealsOf(street, day)).map((meal) => ({ meal, at: minutesOn(day, new Date(meal.eaten_at)) }))
-  const current = day === today ? minutesOn(day, new Date(now)) : null
-  const points = [...meals.map(({ at }) => at), ...(current === null ? [] : [current])]
-  const { first, last } = hoursShown([...blocks, ...points.map((at) => ({ from: at, to: at }))])
-  const down = (minute: number) => `calc(var(--hour) * ${(minute - first * 60) / 60})`
-  const taskOf = (id: string) => street.tasks.find((task) => task.id === id)
-  return (
-    <>
-      <WholeDay
-        {...{ view, day, today, onEvent, onActivity, onTask }}
-        events={events.filter(({ starts_at }) => starts_at === null)}
-        activities={activities.filter(({ starts_at }) => starts_at === null)}
-        withLists={!wide}
-      />
-      <div className="hours" style={{ height: `calc(var(--hour) * ${last - first})` }}>
-        {Array.from({ length: last - first - 1 }, (_, n) => (
-          <span key={n} className="hour" aria-hidden="true" style={{ top: down((first + n + 1) * 60) }}>
-            {clockAt((first + n + 1) * 60)}
-          </span>
-        ))}
-        <div
-          className="column"
-          onClick={({ target, currentTarget, clientY }) => {
-            if (target !== currentTarget) return
-            const { top, height } = currentTarget.getBoundingClientRect()
-            const half = first * 60 + Math.floor(((clientY - top) / height) * (last - first) * 2) * 30
-            onNew(addDays(day, Math.floor(half / 1440)), clockAt(half))
-          }}
-        >
-          {blocks.map((block) => {
-            const { key, title, about, from, to, lane, lanes } = block
-            const task = 'session' in block ? taskOf(block.session.task_id) : undefined
-            const open =
-              'event' in block
-                ? () => onEvent(block.event, day)
-                : 'activity' in block
-                  ? () => onActivity(block.activity)
-                  : task && (() => onTask(task))
-            const end = Math.min(to, last * 60)
-            return (
-              <button
-                key={key}
-                type="button"
-                className={`block ${'event' in block ? 'planned' : 'activity' in block ? 'worked' : 'worked of-tasks'}`}
-                data-short={end - from < 50 || undefined}
-                style={{ top: down(from), height: `calc(var(--hour) * ${(end - from) / 60})`, left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}
-                aria-label={`${title}, ${clockAt(from)} to ${clockAt(to)}`}
-                disabled={!open}
-                onClick={open}
-              >
-                <strong>{title}</strong>
-                {about && <span>{about}</span>}
-              </button>
-            )
-          })}
-          {meals.map(({ meal, at }) => (
-            <button
-              key={meal.id}
-              type="button"
-              className="eaten of-food"
-              style={{ top: down(at) }}
-              aria-label={`Open ${firstWords(meal.text)}`}
-              onClick={() => onMeal(meal)}
-            >
-              {/* Over an event or a session there is only room for the cup. */}
-              {!blocks.some(({ from, to }) => from < at + 12 && to > at - 12) &&
-                (meal.kcal === null ? 'Estimating' : `${figure(meal.kcal)} kcal`)}
-              <Icon name="food" size={15} weight={2.2} />
-            </button>
-          ))}
-          {current !== null && <span className="now" style={{ top: down(current) }} />}
-        </div>
-      </div>
-    </>
-  )
-}
-
-type WholeDayProps = Pick<Props, 'view' | 'day' | 'today' | 'onEvent' | 'onActivity' | 'onTask'> & {
-  events: readonly CalendarEvent[]
-  activities: readonly Activity[]
-  /** The tasks and habits too. On a PC they are listed beside the hours. */
-  withLists: boolean
-}
-
-/** What has a day but no hour. On today a tap ticks it. */
-function WholeDay({ view, day, today, events, activities, withLists, onEvent, onActivity, onTask }: WholeDayProps) {
   const { street, past } = view
-  const tasks = withLists ? tasksOn(street, past, day, today) : []
-  const habits = withLists ? habitsOn(street, day, today) : []
+  const all = thingsOn({ street, past, today, hidden }, day)
+  const events = all.events.filter(({ starts_at }) => starts_at === null)
+  const activities = all.activities.filter(({ starts_at }) => starts_at === null)
+  const [tasks, habits] = wide ? [[], []] : [all.tasks, all.habits]
   if (events.length + activities.length + tasks.length + habits.length === 0) return null
   const tap = ({ task, done }: DayTask) => {
     if (!task) return undefined

@@ -90,7 +90,7 @@ in ~2–3 weekends.
 - **Tasks, habits, sessions and meals are in it,** each still kept where it was. Planned and done are drawn differently.
 - **Reminders:** an event can ring 10 minutes, an hour or a day before, on the locked phone and on a PC with the app open.
   Whole days ring at 09:00, that morning or the day before. Each device works it out from its own copy (ADR-008).
-- Month, day and list. Events and activities have one colour, the calendar's; labels tell them apart.
+- Month, week (three days on a phone), day and list. Events and activities have one colour, the calendar's; labels tell them apart.
 - A repeating event is one entry. A change or a delete is for only one day, from that day on, or for all (ADR-009).
 - Left out: guests, sharing, video links, booking pages, several time zones.
 
@@ -360,7 +360,8 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
    `feat(client): one day of a repeating event, and events by month and year`
 5. Activities (ADR-010), asked for on 2026-12-26: `feat(server): activities, for a film, a game or the gym`,
    `feat(client): activities in the calendar`, `feat: an activity ticks its habit`
-6. A week and three days by the clock, hours for a task, dragging on a PC
+6. A week on the PC and three days on the phone, by the clock: `feat(client): a week by the clock, and three days on the phone`
+7. Hours for a task, dragging on a PC
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
 without a connection is saved once, and an agent can add one when asked.
@@ -371,7 +372,8 @@ of a second, also after a restart without a connection. One deleted a minute bef
 rang once the phone heard of it, and another time zone moved the alarm. The PC app, hidden, rang within seconds, and a click
 opened the day. Open: how it runs on the Nothing phone.
 **Step 4 is done when** a cancelled lecture is gone from its day only and does not ring. **Step 5 is done when** a week of films,
-games and the gym is in the calendar without having been a chore. Both built 2026-12-26.
+games and the gym is in the calendar without having been a chore. **Step 6 is done when** a free hour in the week is found
+at a glance. All three built 2026-12-26.
 **Open:** meals in the week, and set days for a habit. Reading Google Calendar may come later.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and

@@ -68,6 +68,9 @@ const formatter = (options: Intl.DateTimeFormatOptions) => {
 export const weekdayName = formatter({ weekday: 'long' })
 /** '23 December' */
 export const dateName = formatter({ day: 'numeric', month: 'long' })
+/** '21 to 27 December', '28 December to 3 January' */
+export const spanName = (first: Day, last: Day) =>
+  `${first.slice(0, 7) === last.slice(0, 7) ? Number(first.slice(8)) : dateName(first)} to ${dateName(last)}`
 /** 'December' in this year, 'Jan 2027' in any other. */
 export const monthTitle = (day: Day, today: Day) =>
   day.slice(0, 4) === today.slice(0, 4) ? wholeMonth(day) : `${monthName(day)} ${day.slice(0, 4)}`

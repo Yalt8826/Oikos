@@ -98,6 +98,10 @@ hours the drawing of its kind stands in front: a screen, a die, a dumbbell, a sp
 from start to stop.
 A meal is a cup with its kcal at the right, only the cup when something is under it. Things at the same time
 share the width. A line shows where now is. The day is drawn from 08:00 to 22:00, and further when something needs it.
+**Several days** share these hours, side by side: a week from Monday on a PC, three days on a phone. Above each its weekday and date,
+which stay in view and open the day. Between them and the hours is a row for what has none, by name, as in the month on a PC;
+a task that repeats every day is left out, since it would be in every column. In a narrow column a meal is only its cup and
+a short block only its name.
 **In the month** an event is a short lilac line, an activity a filled lilac square beside it, a task a gold square, a habit an
 olive one: filled = done. On a PC they
 have names, four to a day and then "2 more".

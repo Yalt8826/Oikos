@@ -1534,3 +1534,68 @@ test('after midnight, with only the day, it was still the evening before', async
   fireEvent.click(sheet('Activity').getByRole('button', { name: 'Only the day' }))
   expect(field('Activity', 'Day').value).toBe(WEDNESDAY)
 })
+
+const byTheClock = (day: string) => within(screen.getByRole('group', { name: `${day}, by the clock` }))
+const lecture = () => event('event-dsa', { title: 'DSA lecture', day: '2026-12-21', last_day: '2026-12-21', repeat_days: '02', starts_at: '10:00', ends_at: '11:00' })
+
+test('three days on the phone, turned by three, and one of them opened', async () => {
+  street = { ...street, events: [lecture(), event('event-trip', { title: 'Trip', day: '2026-12-24', last_day: '2026-12-25' })] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await screen.findByRole('tab', { name: '3 days' }))
+  expect(screen.getAllByRole('button', { name: /^Open \w+, \d+ December$/ }).map(({ textContent }) => textContent)).toEqual(['Wed23', 'Thu24', 'Fri25'])
+  expect(byTheClock('Wednesday, 23 December').getByRole('button', { name: 'DSA lecture, 10:00 to 11:00' })).toBeTruthy()
+  expect(byTheClock('Thursday, 24 December').queryByRole('button')).toBeNull()
+  expect(screen.getAllByText('Trip')).toHaveLength(2)
+  expect(screen.getByText('Buy eggs')).toBeTruthy()
+  expect(screen.queryByText('Read 30 pages')).toBeNull() // it would be on every day
+  fireEvent.click(await button('The next three days'))
+  expect(byTheClock('Monday, 28 December').getByRole('button', { name: /^DSA/ })).toBeTruthy()
+  fireEvent.click(await button('The three days before'))
+  fireEvent.click(screen.getAllByText('Trip')[1] as HTMLElement) // too small to hit, so all of it opens the day
+  expect(screen.getByRole('tab', { name: 'Day' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByText('Friday 25 December')).toBeTruthy()
+})
+
+test('a week on a PC: Monday to Sunday, turned by week, with a new event on the day and hour that was clicked', async () => {
+  wide = true
+  street = { ...street, events: [lecture(), event('event-trip', { title: 'Trip', day: '2026-12-24', last_day: '2026-12-25' })], activities: [GYM] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Week' }))
+  expect(screen.getByRole('heading', { name: '21 to 27 December' })).toBeTruthy()
+  expect(byTheClock('Monday, 21 December').getAllByRole('button').map((one) => one.getAttribute('aria-label'))).toEqual([
+    'DSA lecture, 10:00 to 11:00',
+    'Gym, 18:00 to 19:10',
+  ])
+  const friday = screen.getByRole('group', { name: 'Friday, 25 December, by the clock' })
+  friday.getBoundingClientRect = () => ({ top: 0, height: 1400 }) as DOMRect // 08:00 to 22:00
+  fireEvent.click(friday, { clientY: 660 })
+  expect([field('Event', 'Day').value, field('Event', 'From').value]).toEqual(['2026-12-25', '14:30'])
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Close' }))
+  fireEvent.click(screen.getAllByRole('button', { name: 'Trip' })[1] as HTMLElement)
+  expect(field('Event', 'What is it?').value).toBe('Trip')
+  expect(screen.getByRole('tab', { name: 'Week', hidden: true }).getAttribute('aria-selected')).toBe('true') // and not its day
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Save' }))
+  fireEvent.click(await button('The next week'))
+  expect(screen.getByRole('heading', { name: '28 December to 3 January' })).toBeTruthy()
+  fireEvent.click(await button('Go to 9 December'))
+  expect(screen.getByRole('heading', { name: '7 to 13 December' })).toBeTruthy()
+  fireEvent.click(await button('Open Tuesday, 8 December'))
+  expect(screen.getByRole('heading', { name: 'Tuesday, 8 December' })).toBeTruthy()
+})
+
+test('three days that go on beyond the weeks of their month are asked for whole', async () => {
+  const asked: string[] = []
+  const real = fetch
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    asked.push(url)
+    return real(url, init)
+  })
+  history.replaceState(null, '', '/calendar')
+  await start(new Date(2027, 2, 31, 18, 10)) // February 2027 ends on a Sunday
+  fireEvent.click(await button('The month before'))
+  fireEvent.click(await button(/^28 February/))
+  fireEvent.click(await screen.findByRole('tab', { name: '3 days' }))
+  await waitFor(() => expect(asked.filter((url) => url.includes('/past')).at(-1)).toMatch(/first=2027-02-28&last=2027-03-02/))
+})
