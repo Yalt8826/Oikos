@@ -421,3 +421,20 @@ def test_events_from_the_command(run: Run, data: sqlite3.Connection) -> None:
     assert "1 of 2 events" in run("events", "--find", "dentist")
     run("delete", dentist)
     assert "Dentist" not in run("events")
+
+
+def test_reminders_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    lecture = ("add-event", "DSA", "lecture", "--at", "10:00", "--for", "friday")
+    assert "10:00 to 11:00, with a reminder 10 min before" in run(*lecture)
+    assert "| reminder 10 min before | by" in run("events", "--find", "lecture")
+    call = ("add-event", "Call", "the", "bank", "--at", "17:00", "--to", "17:10", "--remind", "0")
+    assert "with a reminder when it starts" in run(*call)
+    assert "| reminder at its start | by" in run("events", "--find", "bank")
+    assert "reminder" not in run(*("add-event", "Lab", "--at", "14:00", "--remind", "never"))
+    # Whole days are quiet unless asked for.
+    assert "reminder" not in run("add-event", "Holi")
+    assert "at 09:00 the day before" in run("add-event", "Hampi", "trip", "--remind", "1d")
+    assert "| reminder 1 d before 09:00 |" in run("events", "--find", "hampi")
+    trip_id = rows(data, "select id from event where title = 'Hampi trip'")[0]["id"]
+    assert "Took the reminder off" in run("edit-event", trip_id, "--remind", "never")
+    assert "Use 10m, 1h, 1d or never" in run("edit-event", trip_id, "--remind", "soon", fails=True)

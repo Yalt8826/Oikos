@@ -189,6 +189,16 @@ def repeat(text: str) -> str:
     return "".join(str(day) for day in sorted(set(days)))
 
 
+def _ahead(text: str) -> int | None:
+    """'10', '10m', '1h' or '2d' as minutes; None for 'never'."""
+    if text == "never":
+        return None
+    number, unit = (text, "m") if text.isdecimal() else (text[:-1], text[-1:])
+    if not number.isdecimal() or unit not in "mhd":
+        raise Problem(f"{text} is not a reminder. Use 10m, 1h, 1d or never.")
+    return int(number) * {"m": 1, "h": 60, "d": 24 * 60}[unit]
+
+
 def words(given: list[str]) -> str:
     """The text as given, or from standard input for a single '-'."""
     return sys.stdin.read() if given == ["-"] else " ".join(given)
@@ -222,8 +232,19 @@ def _event_line(data: Data, event: dict) -> str:
     if several:
         when = f"{event['day']} to {event['last_day']}"
     place = f"at {event['place']}" if event["place"] else ""
-    about = (event["title"], place, event["label"], when, _by(event))
+    about = (event["title"], place, event["label"], when, _reminder(event), _by(event))
     return _line("-", hours, *about, data.short(event["id"]))
+
+
+def _reminder(event: dict) -> str:
+    """'reminder 10 min before', 'reminder 1 day before 09:00' for whole days"""
+    minutes, starts = event["remind"], "" if event["starts_at"] else " 09:00"
+    if minutes is None:
+        return ""
+    if minutes == 0:
+        return f"reminder at{starts or ' its start'}"
+    size, one = next((n, w) for n, w in ((1440, "d"), (60, "h"), (1, "min")) if minutes % n == 0)
+    return f"reminder {minutes // size} {one} before{starts}"
 
 
 def _by(row: dict) -> str:
@@ -494,6 +515,8 @@ def _event_body(data: Data, given: argparse.Namespace) -> dict:
         body["repeat_days"] = None if given.every == "never" else repeat(given.every)
         if given.every == "never":
             body["until"] = None
+    if given.remind:
+        body["remind"] = _ahead(given.remind)
     if given.until:
         never = given.until == "never"
         body["until"] = None if never else data.day(given.until, coming=True).isoformat()
@@ -502,6 +525,7 @@ def _event_body(data: Data, given: argparse.Namespace) -> dict:
 
 
 def add_event(given: argparse.Namespace) -> None:
+    """With the reminder the app suggests too, unless another was asked for, or none."""
     data = Data()
     body = {"day": data.today.isoformat(), **_event_body(data, given)}
     if given.to and not given.at:
@@ -509,6 +533,7 @@ def add_event(given: argparse.Namespace) -> None:
     if given.at:
         body["starts_at"] = _hour(given.at)
         body["ends_at"] = _hour(given.to) if given.to else _later(body["starts_at"], 60)
+        body.setdefault("remind", 10)
     change("POST", "/events", {"id": str(uuid.uuid4()), "title": words(given.title), **body})
 
 
@@ -767,6 +792,8 @@ def _parser() -> argparse.ArgumentParser:
         each.add_argument("--until", metavar="DAY", help=f"the last day it repeats{never}")
         each.add_argument("--place")
         each.add_argument("--label", help="one word it belongs to, like College")
+        about = "how long before it starts the phone rings: 10m, 1h, 1d or never"
+        each.add_argument("--remind", metavar="TIME", help=about)
 
     adding = command("add-task", add_task, "write a task")
     adding.add_argument("subject", nargs="+")

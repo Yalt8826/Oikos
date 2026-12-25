@@ -73,6 +73,8 @@ def test_the_days_an_event_falls_on(http: TestClient) -> None:
         {"last_day": "2026-12-27", "repeat_days": "5"},
         {"until": "2026-12-31"},
         {"repeat_days": "0", "until": "2026-12-27"},  # the first Monday is the 28th
+        {"remind": -10},
+        {"remind": 40321},  # more than four weeks
     ],
 )
 def test_what_an_event_cannot_be(http: TestClient, wrong: dict) -> None:
@@ -118,6 +120,45 @@ def test_events_in_the_history(http: TestClient) -> None:
     assert change["what"] == "Deleted the event “Dentist, second visit”"
     http.post(f"/api/changes/{change['id']}/undo")
     assert "Dentist, second visit" in [event["title"] for event in state(http)["events"]]
+
+
+def test_an_event_can_have_a_reminder(http: TestClient) -> None:
+    add(http)
+    assert state(http)["events"][0]["remind"] is None  # only when asked for
+    add(http, "event-lecture", **LECTURE, remind=10)
+    assert told(http) == (
+        "Added the event “DSA lecture”, on Wed, Fri until 29 January, 10:00 to 11:00,"
+        " with a reminder 10 min before"
+    )
+    said = []
+    for minutes in (0, 90, 120, 1440, None):
+        assert edit(http, "event-lecture", remind=minutes).json()["remind"] == minutes
+        said.append(told(http))
+    of = "the reminder for the event “DSA lecture”"
+    assert said == [
+        f"Set {of}: when it starts",
+        f"Set {of}: 90 min before",
+        f"Set {of}: 2 hours before",
+        f"Set {of}: 1 day before",
+        "Took the reminder off the event “DSA lecture”",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("minutes", "when"),
+    [
+        (0, "at 09:00 that day"),
+        (30, "at 08:30 that day"),
+        (720, "at 21:00 the day before"),
+        (1440, "at 09:00 the day before"),
+        (2880, "at 09:00 2 days before"),
+    ],
+)
+def test_the_reminder_of_whole_days_counts_from_nine(
+    http: TestClient, minutes: int, when: str
+) -> None:
+    add(http, remind=minutes)
+    assert told(http) == f"Added the event “Dentist”, 26 December, with a reminder {when}"
 
 
 def test_what_was_done_long_ago_is_there_when_asked_for(http: TestClient) -> None:

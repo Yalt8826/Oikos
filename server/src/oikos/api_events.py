@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from . import events
 from .api_street import Body, Id, Subject, Weekdays, Write
@@ -16,6 +16,7 @@ router = APIRouter()
 Clock = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 Place = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
+Remind = Annotated[int, Field(ge=0, le=28 * 24 * 60)]  # minutes before it starts
 MOST_DAYS = timedelta(days=42)  # six weeks, as many as a month can touch
 
 
@@ -30,6 +31,7 @@ class NewEvent(Body):
     until: date | None = None
     place: Place = ""
     label: Label = ""
+    remind: Remind | None = None
 
 
 class EventEdit(Body):
@@ -44,6 +46,7 @@ class EventEdit(Body):
     until: date | None = None
     place: Place = ""
     label: Label = ""
+    remind: Remind | None = None
 
 
 @router.post("/events")

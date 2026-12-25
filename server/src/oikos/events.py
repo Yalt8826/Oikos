@@ -12,7 +12,7 @@ def events(db: sqlite3.Connection) -> list[Row]:
     return rows(
         db,
         """select id, title, day, last_day, starts_at, ends_at, repeat_days, until, place, label,
-                  actor
+                  remind, actor
            from event where deleted_at is null order by day, starts_at, created_at, id""",
     )
 

@@ -235,11 +235,16 @@ def _event(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
     row = after or before
     verb, name = _verb(op, before, after), _quoted(row["title"])
     if verb == "Added":
-        return f"Added the event {name}, {_takes_place(row)}"
+        reminder = f", with a reminder {_ahead(row)}" if row["remind"] is not None else ""
+        return f"Added the event {name}, {_takes_place(row)}{reminder}"
     if verb == "Changed" and before["title"] != row["title"]:
         return f"Renamed the event {_quoted(before['title'])} to {name}"
     if verb == "Changed" and _takes_place(before) != _takes_place(row):
         return f"Moved the event {name}: {_takes_place(row)}"
+    if verb == "Changed" and before["remind"] != row["remind"]:
+        if row["remind"] is None:
+            return f"Took the reminder off the event {name}"
+        return f"Set the reminder for the event {name}: {_ahead(row)}"
     return f"{verb} the event {name}"
 
 
@@ -286,6 +291,21 @@ def _takes_place(event: Row) -> str:
     until = f" until {_date(event['until'])}" if event["until"] else ""
     hours = f", {event['starts_at']} to {event['ends_at']}" if event["starts_at"] else ""
     return when + until + hours
+
+
+def _ahead(event: Row) -> str:
+    """'10 min before', '1 day before'; for whole days 'at 09:00 the day before'"""
+    minutes = event["remind"]
+    if event["starts_at"] is None:
+        back, clock = divmod(9 * 60 - minutes, 24 * 60)
+        day = {0: "that day", -1: "the day before"}.get(back, f"{-back} days before")
+        return f"at {clock // 60:02}:{clock % 60:02} {day}"
+    if minutes == 0:
+        return "when it starts"
+    for size, one in ((24 * 60, "day"), (60, "hour")):
+        if minutes % size == 0:
+            return f"{minutes // size} {one}{'' if minutes == size else 's'} before"
+    return f"{minutes} min before"
 
 
 def _named(days: Iterable[str]) -> list[str]:

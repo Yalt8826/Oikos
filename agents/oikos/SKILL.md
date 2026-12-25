@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's calendar, tasks, habits, notes, meals: read and change."
-version: 1.6.0
+version: 1.7.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -29,8 +29,9 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 - "What's on today?", "what did I get done yesterday?", "how long did I work on X?"
 - "What do I have on Friday?", "when is my next lab?", "put the dentist on Saturday at 11", "my lectures
   are Monday and Wednesday at 10".
-- "Add X for tomorrow", "remind me to X on Friday", "X every Sunday". There are no reminders yet: a
-  task or event appears on its day, nothing rings. Say so if a reminder at a time was asked for.
+- "Add X for tomorrow", "remind me to X on Friday", "X every Sunday". Without an hour that is a task: it
+  appears on its day and nothing rings.
+- "Remind me at 5 to call the bank", "tell me an hour before the exam". Only events ring: see Reminders below.
 - "Split X into steps", "I am done with question 3 of X".
 - "I finished X", "I went to the gym", "I worked on X for 40 minutes", "note on X that …",
   "write down that …", "what did I note about X?"
@@ -50,6 +51,7 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | put in something that repeats | `add-event DSA lecture --at 10:00 --every mon,wed --until 2027-01-29 --label College` |
 | put in whole days | `add-event Hampi trip --for 2026-12-31 --last 2027-01-02` |
 | change an event | `edit-event ID --at 12:00` (`--title`, `--for`, `--to`, `--every never`, `--at all-day`) |
+| choose when the phone rings for it | `--remind 1h` with `add-event` or `edit-event` (`10m`, `1d`, `0`; `--remind never` for none) |
 | see every task | `tasks` |
 | see one task with its subtasks, sessions and notes | `task ID` |
 | write a task | `add-task Buy eggs --for tomorrow` (`--for friday`, `--for 2027-01-04`; today if left out) |
@@ -120,6 +122,18 @@ the app. If you log or change one yourself, estimate it straight away: nobody el
    Yashas sees what to correct.
 5. Always give your best guess, never 0 because you are unsure. Then say in `--basis` what is unsure.
 6. "This meal already has numbers": leave it. Use `--replace` only when Yashas asked for a correction.
+
+## Reminders
+
+The phone rings before an event, also when it is locked, and so does the PC while the app is open there.
+
+- An event with an hour rings 10 minutes before if you say nothing else. Whole days stay silent unless you give
+  `--remind`: `0` is 09:00 on the first day, `1d` 09:00 the day before.
+- "Remind me at 5 to call the bank" is an event at 17:00 with `--remind 0`, 10 minutes long: `add-event Call the
+  bank --at 17:00 --to 17:10 --remind 0`.
+- The phone hears of what you add within about 15 minutes. If it should ring sooner than that, say that it
+  may come late.
+- A repeating event has one reminder for all its days. Tasks and habits have none.
 
 ## Good to know
 
