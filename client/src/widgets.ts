@@ -24,12 +24,15 @@ export type WidgetTick = {
 type Handed = {
   server: string
   token: string | null
-  street: Pick<Street, 'tasks' | 'done' | 'habits' | 'subtasks' | 'day_ends'>
+  /** The events are not for the widgets, but for the reminders. */
+  street: Pick<Street, 'tasks' | 'done' | 'habits' | 'subtasks' | 'day_ends' | 'events'>
   /** The ticks of this day that wait in the app, by the id of their task or habit. */
   marks: Record<string, 'queued' | 'stuck'>
   day: Day
   /** Whether the app has changes to send. The server's data is without them, so a widget doesn't fetch it. */
   waits: boolean
+  /** The events that were written in the app since the last time. A reminder of theirs that is past stays silent. */
+  written: readonly string[]
 }
 
 /** android/app/src/main/java/com/yalt8826/oikos/widgets/WidgetsPlugin.java */
@@ -45,9 +48,9 @@ const Widgets = registerPlugin<WidgetsPlugin>('Widgets')
 /** Several changes at once, like a tick and its answer, are one drawing. */
 export const SETTLE_MS = 300
 
-function handed(view: View, token: string | null, day: Day): Handed {
+function handed(view: View, token: string | null, day: Day): Omit<Handed, 'written'> {
   const { queue, street } = view
-  const { tasks, done, habits, subtasks, day_ends } = street
+  const { tasks, done, habits, subtasks, day_ends, events } = street
   const marks: Handed['marks'] = {}
   const mark = (id: string, isDone: boolean, unsent: ReturnType<typeof tickInQueue>) => {
     const is = markOf(isDone, unsent, view)
@@ -60,7 +63,7 @@ function handed(view: View, token: string | null, day: Day): Handed {
       mark(id, days.includes(day), tickInQueue(queue, { task: task_id, habit: id }, day)),
     )
   }
-  return { server: SERVER, token, street: { tasks, done, habits, subtasks, day_ends }, marks, day, waits: queue.length > 0 }
+  return { server: SERVER, token, street: { tasks, done, habits, subtasks, day_ends, events }, marks, day, waits: queue.length > 0 }
 }
 
 const opOf = ({ kind, id, day, on }: WidgetTick): Op => ({ do: kind === 'tasks' ? 'tick-task' : 'tick-habit', id, day, on })
@@ -75,6 +78,7 @@ export function keepWidgets(of: Store, widgets: WidgetsPlugin) {
   let taken = false
   let taking = false
   let timer: ReturnType<typeof setTimeout> | undefined
+  const written = new Set<string>()
 
   const hand = () => {
     const { phase, loaded, fresh, queue } = of.view
@@ -90,7 +94,8 @@ export function keepWidgets(of: Store, widgets: WidgetsPlugin) {
     const text = JSON.stringify(now)
     if (text === last) return
     last = text
-    void widgets.show(now)
+    void widgets.show({ ...now, written: [...written] })
+    written.clear()
   }
   const plan = () => {
     clearTimeout(timer)
@@ -131,6 +136,10 @@ export function keepWidgets(of: Store, widgets: WidgetsPlugin) {
   const look = () => {
     if (of.view.phase === 'signed-out') taken = false
     if (!taken) void takeOver()
+    for (const { op } of of.view.queue) {
+      if (op.do === 'add-event') written.add(op.event.id)
+      if (op.do === 'edit-event') written.add(op.id)
+    }
     plan()
   }
   const seen = () => {
@@ -150,7 +159,7 @@ export function useWidgets() {
   useEffect(() => (onPhone ? keepWidgets(store, Widgets) : undefined), [])
 }
 
-/** Widgets.java opens the app with such an address. */
+/** Widgets.java opens the app with such an address, and so do the notifications. */
 const OPEN = 'oikos://open/'
 let tapped: string | null = null
 let tell: (() => void) | null = null
@@ -159,12 +168,14 @@ const hear = (url: string | undefined) => {
   tapped = url.slice(OPEN.length)
   tell?.()
 }
+/** For a notification on a PC. */
+export const openAt = (path: string) => hear(OPEN + path)
 if (onPhone) {
   void Phone.addListener('appUrlOpen', ({ url }) => hear(url))
   void Phone.getLaunchUrl().then((launch) => hear(launch?.url))
 }
 
-/** What was tapped on a widget, like 'new/task', as soon as there is a screen to show it on. */
+/** What was tapped on a widget or a notification, like 'new/task', as soon as there is a screen to show it on. */
 export function useTapped(onTap: (path: string) => void) {
   const tap = useEffectEvent(onTap)
   useEffect(() => {

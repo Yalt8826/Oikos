@@ -96,7 +96,7 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
         return new Today(day, own, shown, tomorrow);
     }
 
-    private static boolean falls(LocalDate day, LocalDate from, String repeat) {
+    static boolean falls(LocalDate day, LocalDate from, String repeat) {
         return !day.isBefore(from) && repeat.indexOf('0' + weekday(day)) >= 0;
     }
 
@@ -205,13 +205,18 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
         return String.join(", ", names);
     }
 
-    private static String dayFrom(LocalDate day, LocalDate today) {
+    /** "yesterday", "Monday" within a week, otherwise "12 December" */
+    static String dayFrom(LocalDate day, LocalDate today) {
         if (day.equals(today.minusDays(1))) return "yesterday";
-        if (day.isAfter(today.minusDays(7))) return day.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.UK);
+        if (day.equals(today.plusDays(1))) return "tomorrow";
+        return day.isAfter(today.minusDays(7)) && day.isBefore(today.plusDays(7)) ? name(day) : date(day);
+    }
+
+    static String date(LocalDate day) {
         return day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK));
     }
 
-    private static String join(String one, String two) {
+    static String join(String one, String two) {
         return one.isEmpty() ? two : two.isEmpty() ? one : one + ". " + two;
     }
 
@@ -224,7 +229,7 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
         return day.getDayOfWeek().getValue() - 1;
     }
 
-    private static List<JSONObject> objects(JSONObject from, String name) throws JSONException {
+    static List<JSONObject> objects(JSONObject from, String name) throws JSONException {
         JSONArray array = from.optJSONArray(name);
         List<JSONObject> all = new ArrayList<>();
         for (int i = 0; array != null && i < array.length(); i++) all.add(array.getJSONObject(i));

@@ -123,6 +123,18 @@ test('a change is handed over once it is made, and signing out leaves nothing', 
   expect(did.at(-1)).toEqual(['forget'])
 })
 
+test('the reminders are told which events were just written here', async () => {
+  const store = await signedIn()
+  const call = { id: 'call', title: 'Call', day: DAY, last_day: DAY, starts_at: '18:15', ends_at: '19:00', repeat_days: null, until: null, place: '', label: '', remind: 10 }
+  await store.change({ do: 'add-event', event: call }, 'Call')
+  await settled()
+  expect(did[0]).toMatchObject(['show', { written: ['call'], street: { events: [{ id: 'call', remind: 10 }] } }])
+  street = { ...street, events: [{ ...call, actor: 'human' }, { ...call, id: 'lab', actor: 'agent:noesis' }] }
+  await store.sync() // from an agent
+  await settled()
+  expect(did.at(-1)).toMatchObject(['show', { written: [], street: { events: [{ id: 'call' }, { id: 'lab' }] } }])
+})
+
 test('without a connection the widgets are told what waits in the app', async () => {
   const store = await signedIn()
   down = true

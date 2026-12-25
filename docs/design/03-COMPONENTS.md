@@ -97,6 +97,11 @@ A meal is a cup with its kcal at the right, only the cup when something is under
 share the width. A line shows where now is. The day is drawn from 08:00 to 22:00, and further when something needs it.
 **In the month** an event is a short lilac line, a task a gold square, a habit an olive one: filled = done. On a PC they
 have names, four to a day and then "2 more".
+**Remind me before:** No, 10 min, 1 hour, 1 day; for whole days No, That morning, The day before. New ones start with 10 min,
+whole days with No. An agent's own choice, like 90 min, is one more button. Below it stands when: "Rings Saturday at
+11:20.", "Rings each time, next Tuesday at 14:00.", "That time has passed, so it will not ring.", or that notifications are off.
+**The notification** has the event's name, then "10:00 to 11:00. Hall 2", "Tomorrow, 14:30 to 16:30" or "Tomorrow, until
+2 January". One for each event; it goes when the event is over, moved or deleted.
 
 ## Quote
 Centered under the band on Today: the title face at 19px, who said it in the typewriter face. Around

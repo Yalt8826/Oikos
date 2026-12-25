@@ -60,7 +60,8 @@ export function useKeepingUp() {
     }
   }, [])
 
-  const inSight = useInSight()
+  // In its own window on a PC it hears of new events also while that is minimised, to ring for them.
+  const inSight = useInSight() || inWindow
   const ready = useView().phase === 'ready'
   useEffect(() => {
     if (!ready || !inSight) return

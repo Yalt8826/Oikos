@@ -116,6 +116,8 @@ export type CalendarEvent = {
   place: string
   /** What it belongs to, in a word: 'College'. */
   label: string
+  /** Minutes before it starts, whole days counting from 09:00. Missing from a copy kept before there were any. */
+  remind?: number | null
   actor: string
 }
 

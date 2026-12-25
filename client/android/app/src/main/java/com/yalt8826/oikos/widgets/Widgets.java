@@ -51,11 +51,6 @@ final class Widgets {
             put(context, manager, id, Page.now(context));
         }
 
-        @Override
-        public void onDisabled(Context context) {
-            if (!any(context)) context.getSystemService(JobScheduler.class).cancel(NEWS);
-        }
-
         @SuppressWarnings("deprecation") // the newer getParcelableArrayList needs Android 13
         void put(Context context, AppWidgetManager manager, int id, Page page) {
             List<SizeF> sizes = manager.getAppWidgetOptions(id)
@@ -102,6 +97,7 @@ final class Widgets {
     }
 
     static void redraw(Context context) {
+        askForNews(context);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null || !any(context)) return;
         Page page = Page.now(context);
@@ -116,7 +112,7 @@ final class Widgets {
         comeBack(context);
     }
 
-    /** At midnight, when the day can be ended, at 04:00, when it ends, and four times an hour for what was changed elsewhere. */
+    /** At midnight, when the day can be ended, and at 04:00, when it ends. */
     private static void comeBack(Context context) {
         LocalDateTime now = LocalDateTime.now(), morning = now.toLocalDate().atTime(4, 0, 5);
         LocalDateTime turn = now.isBefore(morning) ? morning : now.toLocalDate().plusDays(1).atTime(0, 0, 5);
@@ -124,10 +120,13 @@ final class Widgets {
         PendingIntent newDay = PendingIntent.getBroadcast(context, 0,
             new Intent(context, WidgetEvents.class).setAction(WidgetEvents.NEW_DAY), PendingIntent.FLAG_IMMUTABLE);
         Alarms.at(context, at, newDay);
+    }
 
+    /** Four times an hour, for what was changed elsewhere. Also without a widget, because of the reminders. */
+    private static void askForNews(Context context) {
         JobScheduler jobs = context.getSystemService(JobScheduler.class);
-        if (jobs.getPendingJob(NEWS) != null) return;
-        jobs.schedule(new JobInfo.Builder(NEWS, new ComponentName(context, WidgetJob.class))
+        if (Copy.token(context) == null) jobs.cancel(NEWS);
+        else if (jobs.getPendingJob(NEWS) == null) jobs.schedule(new JobInfo.Builder(NEWS, new ComponentName(context, WidgetJob.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(QUARTER).build());
     }
 

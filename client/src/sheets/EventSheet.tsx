@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { store } from '../app'
 import { Choices, Field, SheetActions } from '../parts/Form'
+import { Reminds } from '../parts/Reminds'
 import { Repeats } from '../parts/Repeats'
 import { TagField } from '../parts/Tags'
 import { clockAt, hoursOf, labelsIn, nextOn } from '../street/calendar'
@@ -28,6 +29,8 @@ type Props = {
 
 /** The next full hour today, the morning on any other day. */
 const usualStart = (day: Day, today: Day) => (day === today ? clockAt(Math.min(new Date().getHours() + 1, 22) * 60) : '09:00')
+/** In minutes. Whole days are quiet unless asked. */
+const USUAL_REMINDER: number | null = 10
 const anHourAfter = (clock: string) => clockAt((hoursOf({ starts_at: clock, ends_at: clock })?.from ?? 0) + 60)
 
 export function EventSheet(props: Props) {
@@ -42,6 +45,9 @@ export function EventSheet(props: Props) {
   const [until, setUntil] = useState(event?.until ?? '')
   const [place, setPlace] = useState(event?.place ?? '')
   const [label, setLabel] = useState(event?.label ?? '')
+  /** One for each kind, so changing one's mind about the hours loses nothing. */
+  const [remindHours, setRemindHours] = useState(event?.starts_at ? (event.remind ?? null) : USUAL_REMINDER)
+  const [remindDays, setRemindDays] = useState(event?.starts_at === null ? (event.remind ?? null) : null)
   const [typed, setTyped] = useState('')
   const labels = labelsIn(events)
 
@@ -57,6 +63,7 @@ export function EventSheet(props: Props) {
     until: repeat_days === null ? null : until || null,
     place: place.trim(),
     label: withTag([], typed, labels)[0] ?? label,
+    remind: whole ? remindDays : remindHours,
   }
   const hours = hoursOf(values)
   const inOrder = whole ? last_day >= day : from !== '' && to !== '' && from !== to
@@ -70,7 +77,7 @@ export function EventSheet(props: Props) {
       onAdded(nextOn({ ...made, actor: '' }, day) ?? day)
       return onClose()
     }
-    const changed = (Object.keys(values) as (keyof EventValues)[]).filter((name) => values[name] !== event[name])
+    const changed = (Object.keys(values) as (keyof EventValues)[]).filter((name) => values[name] !== (event[name] ?? null))
     // The server moves the last day along with the first unless it is told where it is.
     const names = changed.includes('day') ? [...new Set([...changed, 'last_day' as const])] : changed
     const change = Object.fromEntries(names.map((name) => [name, values[name]])) as Partial<EventValues>
@@ -146,6 +153,7 @@ export function EventSheet(props: Props) {
         <Field label="Until, if it ends some day" type="date" value={until} min={day} onChange={setUntil} />
       )}
       {never && <p className="hint">None of its weekdays comes before it ends.</p>}
+      <Reminds event={{ id: '', actor: '', ...values }} onChange={whole ? setRemindDays : setRemindHours} />
       <Field label="Place" value={place} onChange={setPlace} maxLength={100} autoComplete="off" enterKeyHint="done" />
       <TagField
         title="Belongs to"

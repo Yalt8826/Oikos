@@ -20,6 +20,7 @@ import type { Owner } from './parts/GreekKey'
 import { TopRight } from './parts/Header'
 import { Places } from './parts/Places'
 import { Sheet } from './parts/Sheet'
+import { useReminders } from './reminders'
 import { Focus, useRounds } from './rounds'
 import { Agents } from './screens/Agents'
 import { Calendar, type CalendarShows } from './screens/Calendar'
@@ -50,7 +51,7 @@ import { NewSubtasksSheet, SubtaskSheet } from './sheets/SubtaskSheet'
 import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { eventsLine } from './street/calendar'
-import { addDays, dateName, type Day } from './street/days'
+import { addDays, dateName, isDay, type Day } from './street/days'
 import type { CalendarEvent, Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
 import { fateOf, isHome, workOf } from './street/pomodoro'
@@ -106,6 +107,7 @@ export function App() {
   useKeepingUp()
   useWidgets()
   useRounds()
+  useReminders()
   if (view.phase === 'opening') return null
   return view.phase === 'signed-out' ? <Login /> : <Street />
 }
@@ -238,6 +240,11 @@ function Street() {
     // From a notification that a round or a break is over.
     const at = first === 'voyage' && (work?.task_id ?? view.pomodoro?.task_id)
     if (at) return goTo(at, 'voyage')
+    // From a reminder: the day of its event.
+    if (first === 'calendar' && about && isDay(about)) {
+      go({ place: 'calendar' })
+      return setCalendarShows({ view: 'month', day: about === today ? null : about })
+    }
     const tapped = first === 'task' && street.tasks.find(({ id }) => id === about)
     if (tapped) openTask(tapped)
     else go({ place: first === 'habits' ? 'habits' : 'today' })

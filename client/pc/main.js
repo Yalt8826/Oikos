@@ -43,7 +43,7 @@ async function answer(request) {
   if (host !== 'oikos') return new Response('', { status: 404 })
   if (pathname.startsWith('/api/')) return askServer(request, pathname + search)
   if (pathname === '/window/forward') {
-    bringForward() // a notification was clicked: client/src/rounds.ts
+    bringForward() // a notification was clicked: client/src/notify.ts
     return new Response(null, { status: 204 })
   }
   const screen = await screenAt(SCREENS, pathname)

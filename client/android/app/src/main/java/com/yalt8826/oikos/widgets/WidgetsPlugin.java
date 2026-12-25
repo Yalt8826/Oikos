@@ -23,6 +23,10 @@ public class WidgetsPlugin extends Plugin {
         Copy.keep(getContext(), new Copy.Handed(call.getString("server", ""), call.getString("token"),
             call.getObject("street", new JSObject()), call.getObject("marks", new JSObject()),
             call.getString("day", ""), call.getBoolean("waits", false)));
+        List<String> written = new ArrayList<>();
+        JSArray ids = call.getArray("written", new JSArray());
+        for (int i = 0; i < ids.length(); i++) written.add(ids.optString(i));
+        Reminders.look(getContext(), written);
         done(call);
     }
 
@@ -30,6 +34,7 @@ public class WidgetsPlugin extends Plugin {
     @PluginMethod
     public void forget(PluginCall call) {
         Copy.forget(getContext());
+        Reminders.look(getContext(), List.of());
         done(call);
     }
 

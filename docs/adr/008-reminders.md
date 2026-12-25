@@ -21,8 +21,8 @@ may have been added on the PC or by an agent while the app was closed.
   as soon as it can while the event is not over. After that it is dropped.
 - **Not for what was just typed in:** an event that is written in the app when its reminder is already past stays silent. The
   sheet says when it will ring, or that it will not.
-- **Each day of an event rings once.** What rang is remembered; an event that is moved rings again. A notification goes when
-  its event is deleted, moved or over. A tap opens that day in the calendar.
+- **Each day of an event rings once.** What rang is remembered; an event that is moved rings again. On the phone a
+  notification goes when its event is deleted, moved or over. A tap opens that day in the calendar.
 - **On a PC** the app looks every 10 seconds and rings by itself, as it does for a pomodoro (ADR-007), only while it is open.
 - **The rules exist twice**, in TypeScript and Java. `client/src/reminders.examples.json` holds both to the same answers.
 
@@ -34,8 +34,9 @@ may have been added on the PC or by an agent while the app was closed.
 
 ## Consequences
 + Reminders ring without a connection.
-− An event an agent adds for the next quarter of an hour may ring late. In a night of deep sleep Android fetches less
-  often, and catches up when the phone is picked up.
+− An event an agent adds for the next quarter of an hour may ring late. In deep sleep Android lets nothing be fetched for
+  hours, only the alarm itself can ask. It catches up when the phone is picked up.
+− Two notifications of OIKOS that Android has folded into one open Today when tapped, not the calendar.
 − After a restart nothing rings until the phone was unlocked once: before that Android keeps the data locked.
 − An event rings on the phone and on a PC with the app open.
 − A small question to the server four times an hour, also for someone without widgets.

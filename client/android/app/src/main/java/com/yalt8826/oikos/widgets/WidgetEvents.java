@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.widget.RemoteViews;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 /** A tick on a widget, and a new day: at midnight and 04:00, or because the clock was set. */
 public class WidgetEvents extends BroadcastReceiver {
@@ -14,6 +15,7 @@ public class WidgetEvents extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!TICK.equals(intent.getAction())) {
+            Reminders.look(context, List.of());
             Widgets.redraw(context);
             return;
         }

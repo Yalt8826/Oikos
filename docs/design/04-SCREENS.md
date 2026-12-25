@@ -156,7 +156,8 @@ is open, on the day it is due, or on today if that is over. Sessions, meals and 
 **The past is a record:** only today's boxes can be ticked.
 **What was done more than two weeks ago** is fetched for the month that is shown, and a sentence says so when there is no
 connection. Events are always there.
-**Still to come:** reminders, changing one day of a repeating event, a week, hours for a task, dragging (PLAN §Phase 8).
+**A reminder** is chosen in the event's sheet, which says when it will ring. A tap on the notification opens that day here.
+**Still to come:** changing one day of a repeating event, a week, hours for a task, dragging (PLAN §Phase 8).
 **Not on this screen:** guests, sharing, video links, other time zones.
 
 ---

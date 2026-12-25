@@ -76,8 +76,8 @@ in ~2–3 weekends.
   (Monday to Sunday) that reached the target. A rest day never breaks a streak.
 - View = **one GitHub-style contribution heatmap per habit** — the motivation
   loop is the grid itself.
-- Reminders: **none in v1**. An agent-side nudge is the first candidate after it. The only notifications are those at
-  the end of a round or a break, asked for by starting one (ADR-007).
+- Reminders: **none for habits.** An agent-side nudge is the first candidate. What rings is the end of a round or a break,
+  asked for by starting one (ADR-007), and events (§5).
 
 ### 5. Calendar (since `v1.3`)
 - **Events:** a name, and a time or whole days, one or several; a place; one label, like College. They repeat on chosen
@@ -85,8 +85,10 @@ in ~2–3 weekends.
 - **An event is on its date and at the hour on the wall.** 01:30 on Friday is Friday, not Thursday's evening as for a tick;
   an end before the start is the next morning.
 - **Tasks, habits, sessions and meals are in it,** each still kept where it was. Planned and done are drawn differently.
+- **Reminders:** an event can ring 10 minutes, an hour or a day before, on the locked phone and on a PC with the app open.
+  Whole days ring at 09:00, that morning or the day before. Each device works it out from its own copy (ADR-008).
 - Month, day and list. All events have one colour, the calendar's; labels tell them apart.
-- A repeating event is one entry: changing or deleting it is for all its days, until Phase 8 step 2.
+- A repeating event is one entry: changing or deleting it is for all its days, until Phase 8 step 4.
 - Left out: guests, sharing, video links, booking pages, several time zones.
 
 ### Infrastructure (v1 IN)
@@ -136,7 +138,8 @@ day_end(day, ended_at)                                           -- ended by han
 task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
 event(id, title, day, last_day, starts_at, ends_at,               -- wall clock 'HH:MM', both null: whole days
-      repeat_days, until, place, label)                          -- repeat_days as for a task; label: one, can be empty
+      repeat_days, until, place, label, remind)                  -- repeat_days as for a task; label: one, can be empty;
+                                                                 -- remind: minutes before it starts, null for none
 subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
 session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
 task_note(id, task_id, text, written_at)                         -- on a task, outside a session
@@ -344,11 +347,19 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
 1. A mockup, `design/mockups/calendar.html`, approved the same day: `docs: a mockup for the calendar`
 2. Events, and month, day and list: `feat(server): events, and what was done long ago`,
    `feat(client): a calendar, by month, by day and as a list`
-3. Reminders on the phone and the PC; changing one day of a repeating event; repeating by month and year
-4. A week and three days by the clock, hours for a task, dragging on a PC
+3. Reminders on the phone and the PC (ADR-008): `feat(server): events can have a reminder`,
+   `feat: reminders on the phone and the PC`
+4. Changing one day of a repeating event; repeating by month and year
+5. A week and three days by the clock, hours for a task, dragging on a PC
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
 without a connection is saved once, and an agent can add one when asked.
+**Step 3 is done when** a lecture rings on the locked phone 10 minutes before, and one that was deleted on the PC
+does not.
+Built 2026-12-26. On an emulator with Android 16, with the app killed and in forced deep sleep, reminders came within a quarter
+of a second, also after a restart without a connection. One deleted a minute before stayed silent, one an agent added too late
+rang once the phone heard of it, and another time zone moved the alarm. The PC app, hidden, rang within seconds, and a click
+opened the day. Open: how it runs on the Nothing phone.
 **Open:** meals in the week, and set days for a habit. Reading Google Calendar may come later.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
@@ -361,7 +372,7 @@ waits because it depends on Hygeia, the least reliable part of v1. Widgets come 
   Chosen 2026-12-23 after using Lit windows, which v0.1 was built with.
 - Finishing a task ticks its habit · the day ends at 04:00, or by hand after midnight · streaks count against the weekly
   target · tomorrow lives at the bottom of Today · tasks are edited and deleted on their own screen.
-- Stack as in ADR-001, with the phone app as in ADR-003 · no reminders in v1, except the end of a round or break (ADR-007) · Claude writes Hygeia's side of the estimates.
+- Stack as in ADR-001, with the phone app as in ADR-003 · no reminders in v1, except the end of a round or break (ADR-007); for events since `v1.3` (ADR-008) · Claude writes Hygeia's side of the estimates.
 - Signing password: generated in Phase 0, one copy in the vault and one on athena, because the vault
   sync is down.
 - Which model each agent runs on is set by Yashas, outside this repo.

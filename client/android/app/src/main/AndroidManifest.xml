@@ -39,6 +39,16 @@
             android:name=".Bell"
             android:exported="false" />
 
+        <!-- Rings before an event: docs/adr/008-reminders.md -->
+        <receiver
+            android:name=".widgets.Reminders"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- The widgets for the home screen: docs/adr/005-widgets.md -->
         <receiver
             android:name=".widgets.TodayWidget"
@@ -109,11 +119,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For the widgets: to send a tick once there is a connection. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- For the end of a round or a break. Android asks when the first pomodoro is started. -->
+    <!-- For the end of a round or a break, and for reminders. Android asks when there is a first one of either. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- For the same, and for the widgets to turn at midnight and at 04:00 on time. Android grants it without asking. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- To plan the next reminder again after the phone was restarted. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- To install its own updates. Android asks the user once. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

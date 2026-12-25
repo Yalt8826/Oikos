@@ -14,8 +14,8 @@ import org.json.JSONObject;
  * Only OIKOS itself can read this.
  */
 final class Copy {
-    /** What the widgets need of the app's data. */
-    private static final String[] PARTS = {"tasks", "done", "habits", "subtasks", "day_ends"};
+    /** What the widgets need of the app's data, and the reminders: the events. */
+    private static final String[] PARTS = {"tasks", "done", "habits", "subtasks", "day_ends", "events"};
 
     private Copy() {}
 
@@ -83,6 +83,12 @@ final class Copy {
         List<Tick> ticks = ticks(context);
         ticks.removeIf(tick -> !tick.is(Tick.WAITING));
         return Today.with(new JSONObject(state), ticks);
+    }
+
+    /** The data without what waits, also after the login ran out: events still take place. Null when nobody signed in. */
+    static synchronized JSONObject lastSeen(Context context) throws JSONException {
+        String state = kept(context).getString("state", null);
+        return state == null ? null : new JSONObject(state);
     }
 
     /** By the id of a task or habit: "queued" or "stuck", for a tick of this day that waits in the app. */

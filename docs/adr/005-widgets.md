@@ -20,7 +20,8 @@ React screens can be used there.
 - **A tick is the app's own request** (ADR-001, safe to send twice), sent by the widget. Without a connection it
   waits, and Android sends it as soon as there is one. When the app is opened it takes over what waits, so nothing
   is sent by both, and it stops the timer of a task that was ticked.
-- **News from elsewhere:** Android wakes the widgets about every 15 minutes when there is a connection. They ask for
+- **News from elsewhere:** Android wakes the widgets about every 15 minutes when there is a connection, since ADR-008 also
+  when there is no widget. They ask for
   the number of the last change, and fetch only when it is a new one. While the app itself has changes to send, they
   leave the data to the app.
 

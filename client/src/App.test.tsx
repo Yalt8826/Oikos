@@ -101,6 +101,24 @@ async function start(at = new Date(2026, 11, 23, 18, 10)) {
   const { App } = await import('./App')
   render(<App />)
 }
+/** What a PC was told to show, once it may. */
+function notifications() {
+  const shown: { title: string; body: string; onclick?: () => void }[] = []
+  class Shown {
+    static permission = 'granted'
+    static requestPermission = () => Promise.resolve('granted')
+    onclick?: () => void
+    title: string
+    body: string
+    constructor(title: string, { body }: { body: string }) {
+      this.title = title
+      this.body = body
+      shown.push(this)
+    }
+  }
+  vi.stubGlobal('Notification', Shown)
+  return shown
+}
 const button = (name: string | RegExp) => screen.findByRole('button', { name })
 /** With what the sheet offers. */
 async function begin() {
@@ -1065,6 +1083,7 @@ const sheet = (name: string) => within(screen.getByRole('dialog', { name }))
 
 test('the calendar: a day is chosen in the month, and an event is written for it', async () => {
   street = { ...street, events: [LAB] }
+  notifications()
   history.replaceState(null, '', '/calendar')
   await start()
   const today = await button('23 December, 1 event, 2 tasks')
@@ -1080,14 +1099,70 @@ test('the calendar: a day is chosen in the month, and an event is written for it
   type(sheet('Event').getByLabelText('From'), '11:30')
   expect(sheet('Event').getByLabelText<HTMLInputElement>('To').value).toBe('12:30') // as long as before
   type(sheet('Event').getByLabelText('To'), '12:15')
+  expect(sheet('Event').getByText('Rings Saturday at 11:20.')).toBeTruthy()
   fireEvent.click(sheet('Event').getByRole('button', { name: 'College' }))
   fireEvent.click(sheet('Event').getByRole('button', { name: 'Add event' }))
   expect(await button('26 December, 1 event, 1 task')).toBeTruthy()
   await waitFor(() => expect(wrote).toHaveLength(1))
   expect(wrote[0]?.body).toMatchObject({
     ...{ title: 'Dentist', day: '2026-12-26', last_day: '2026-12-26', starts_at: '11:30', ends_at: '12:15' },
-    ...{ repeat_days: null, until: null, label: 'College' },
+    ...{ repeat_days: null, until: null, label: 'College', remind: 10 },
   })
+})
+
+test('a reminder: the sheet says when it rings, and whole days have their own', async () => {
+  street = { ...street, events: [{ ...LAB, remind: 90 }] }
+  notifications()
+  await start()
+  fireEvent.click(await button('Open Database lab'))
+  const about = sheet('Event')
+  const pressed = () => about.getAllByRole('button', { pressed: true }).map(({ textContent }) => textContent)
+  expect(pressed()).toContain('90 min') // chosen by an agent
+  expect(about.getByText('Rings each time, next 30 December at 12:30.')).toBeTruthy() // today's is past
+  fireEvent.click(about.getByRole('button', { name: '1 day' }))
+  expect(about.getByText('Rings each time, next Tuesday at 14:00.')).toBeTruthy()
+  fireEvent.click(about.getByRole('button', { name: 'Never' }))
+  expect(about.getByText('That time has passed, so it will not ring.')).toBeTruthy()
+  type(about.getByLabelText('Day'), '2026-12-31')
+  expect(about.getByText('Rings 30 December at 14:00.')).toBeTruthy()
+
+  fireEvent.click(about.getByRole('button', { name: 'Whole days' }))
+  expect(about.queryByText(/^Rings/)).toBeNull()
+  fireEvent.click(about.getByRole('button', { name: 'That morning' }))
+  expect(about.getByText('Rings 31 December at 09:00.')).toBeTruthy()
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote).toHaveLength(1))
+  expect(wrote[0]?.body).toMatchObject({ day: '2026-12-31', starts_at: null, repeat_days: null, remind: 0 })
+})
+
+test('after midnight the sheet goes by the calendar: what rings in two minutes does not ring tomorrow', async () => {
+  street = { ...street, events: [event('event-bus', { title: 'Bus', day: '2026-12-24', last_day: '2026-12-24', starts_at: '00:45', ends_at: '01:15', remind: 10 })] }
+  notifications()
+  await start(new Date(2026, 11, 24, 0, 33))
+  fireEvent.click(await button('Open Bus'))
+  expect(sheet('Event').getByText('Rings today at 00:35.')).toBeTruthy()
+})
+
+test('where notifications are off, the sheet of an event says so', async () => {
+  street = { ...street, events: [{ ...LAB, remind: 10 }] }
+  await start() // there are none at all in a browser without them
+  fireEvent.click(await button('Open Database lab'))
+  expect(await screen.findByText(/^Notifications are off for OIKOS, so this device will not ring/)).toBeTruthy()
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'No' }))
+  expect(screen.queryByText(/^Notifications are off/)).toBeNull()
+})
+
+test('an event an agent adds in time for nothing but now rings on a PC, and leads to its day', async () => {
+  const shown = notifications()
+  await start()
+  await readToday()
+  street = { ...street, events: [event('event-train', { title: 'Night train', day: '2026-12-24', last_day: '2026-12-24', starts_at: '00:10', ends_at: '06:30', remind: 1440, actor: 'agent:noesis' })] }
+  fireEvent.focus(window)
+  await waitFor(() => expect(shown).toMatchObject([{ title: 'Night train', body: 'Tomorrow, 00:10 to 06:30' }]))
+  vi.stubGlobal('focus', () => undefined)
+  act(() => shown[0]?.onclick?.())
+  expect(await screen.findByRole('heading', { name: 'Tomorrow' })).toBeTruthy()
+  expect(location.pathname).toBe('/calendar')
 })
 
 test('an event is moved as one whole, and deleting it can be undone', async () => {

@@ -1,6 +1,7 @@
 import { registerPlugin } from '@capacitor/core'
 import { useEffect } from 'react'
 import { store } from './app'
+import { notify } from './notify'
 import { timeOf } from './screens/words'
 import { dayOf } from './street/days'
 import { cut, endOf, fateOf, goOn, isHome, turnsUntil, type Pomodoro } from './street/pomodoro'
@@ -71,7 +72,7 @@ type Allowed = { allowed: 'granted' | 'denied' | 'prompt' }
 export type FocusPlugin = {
   /** Whether the voyage is on the screen. The phone turns to landscape for it and stays lit. */
   stage(is: { on: boolean }): Promise<void>
-  /** Whether it may notify, without asking. */
+  /** Whether it may notify, without asking. Reminders need the same. */
   check(): Promise<Allowed>
   ask(): Promise<Allowed>
   /** Those still to ring, instead of all from before. */
@@ -132,12 +133,7 @@ class OnPC implements FocusPlugin {
   private ring({ at, title, text }: Bell) {
     if (this.watched && document.hasFocus()) return
     if (Date.now() - at > 2 * 60_000) return // the PC was asleep as well
-    if (!('Notification' in window) || Notification.permission !== 'granted') return
-    const shown = new Notification(title, { body: text, icon: '/icons/icon-512.png', tag: 'round' })
-    shown.onclick = () => {
-      if (location.protocol === 'app:') void fetch('/window/forward') // client/pc/main.js: Electron leaves focus() undone
-      else window.focus()
-    }
+    notify({ title, text, tag: 'round' })
   }
 }
 const allowed = (is: NotificationPermission): Allowed => ({ allowed: is === 'default' ? 'prompt' : is })

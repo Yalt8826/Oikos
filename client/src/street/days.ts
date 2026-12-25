@@ -21,7 +21,8 @@ export function dayToEnd(now: Date, ends: readonly DayEnd[]): Day | null {
   return day < dateOf(now) ? day : null
 }
 
-const dateOf = (at: Date) => format(at.getFullYear(), at.getMonth() + 1, at.getDate())
+/** The date on the calendar, also at 01:30. */
+export const dateOf = (at: Date) => format(at.getFullYear(), at.getMonth() + 1, at.getDate())
 
 export function addDays(day: Day, days: number): Day {
   const date = utc(day)
