@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMinutes } from '../app'
+import { ActivityRow } from '../parts/ActivityRow'
 import { EventRow } from '../parts/EventRow'
 import { Section } from '../parts/Section'
 import { ComingRow } from '../parts/TaskRow'
@@ -10,12 +11,12 @@ import { isOver, type Opens } from './CalendarDay'
 import { TickableTask } from './TickableTask'
 import { agentName, dayTitle, joinLines, taskLine } from './words'
 
-type Props = Pick<Opens, 'onEvent' | 'onTask'> & { view: View; today: Day }
+type Props = Pick<Opens, 'onEvent' | 'onActivity' | 'onTask'> & { view: View; today: Day }
 
 const TWO_WEEKS = 14
 
 /** The coming days one after the other, and a way to find anything in any of them. */
-export function CalendarList({ view, today, onEvent, onTask }: Props) {
+export function CalendarList({ view, today, onEvent, onActivity, onTask }: Props) {
   const { street } = view
   const now = useMinutes()
   const [words, setWords] = useState('')
@@ -31,6 +32,9 @@ export function CalendarList({ view, today, onEvent, onTask }: Props) {
       const over = item.day < today || (item.day === today && isOver(item.event, today, now))
       return <EventRow key={item.key} event={item.event} on={on} over={over} onOpen={() => onEvent(item.event, item.day)} />
     }
+    if ('activity' in item) {
+      return <ActivityRow key={item.key} activity={item.activity} on={on} onOpen={() => onActivity(item.activity)} />
+    }
     const { task, done, day } = item
     const line = joinLines(on, taskLine(task, street.habits))
     return day === today ? (
@@ -44,8 +48,8 @@ export function CalendarList({ view, today, onEvent, onTask }: Props) {
       <input
         type="search"
         className="find"
-        placeholder="Find an event or a task"
-        aria-label="Find an event or a task"
+        placeholder="Find anything by a word"
+        aria-label="Find anything by a word"
         value={words}
         enterKeyHint="search"
         autoComplete="off"

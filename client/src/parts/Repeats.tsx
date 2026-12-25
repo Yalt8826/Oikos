@@ -38,7 +38,7 @@ export function Repeats({ days, from, byDate = false, onChange }: Props) {
   const now = days === null ? 'never' : dated ? days : picking ? 'some' : 'daily'
   return (
     <>
-      <div className="repeats">
+      <div className="fitted">
         <Choices
           label="Repeats"
           options={byDate ? [...BY_WEEK, ...BY_DATE] : BY_WEEK}

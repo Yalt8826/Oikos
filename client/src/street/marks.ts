@@ -67,6 +67,9 @@ const WHAT: Record<Op['do'], string> = {
   'edit-event': 'This change',
   'delete-event': 'Deleting this event',
   'change-days': 'This change',
+  'add-activity': 'This activity',
+  'edit-activity': 'This change',
+  'delete-activity': 'Deleting this activity',
   'end-day': 'Starting the next day',
 }
 

@@ -84,10 +84,13 @@ in ~2–3 weekends.
   weekdays, by month or by year, until a day if wanted. Agents add and change them too.
 - **An event is on its date and at the hour on the wall.** 01:30 on Friday is Friday, not Thursday's evening as for a tick;
   an end before the start is the next morning.
+- **Activities** are what was done for its own sake: a film or a show, a game, the gym. A kind (watched, played, trained,
+  other), a name, from when to when or only the day, a place. Written down afterwards; they neither repeat nor ring
+  (ADR-010). Logging the gym does not tick the habit yet.
 - **Tasks, habits, sessions and meals are in it,** each still kept where it was. Planned and done are drawn differently.
 - **Reminders:** an event can ring 10 minutes, an hour or a day before, on the locked phone and on a PC with the app open.
   Whole days ring at 09:00, that morning or the day before. Each device works it out from its own copy (ADR-008).
-- Month, day and list. All events have one colour, the calendar's; labels tell them apart.
+- Month, day and list. Events and activities have one colour, the calendar's; labels tell them apart.
 - A repeating event is one entry. A change or a delete is for only one day, from that day on, or for all (ADR-009).
 - Left out: guests, sharing, video links, booking pages, several time zones.
 
@@ -127,7 +130,7 @@ email ingest · goals/projects boards · multi-user anything.
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
 | **Settings** | the quotes, sign out |
 
-Sheets: capture · log a meal · new/edit task · new/edit event · new/edit session · edit note · quote · new habit · switch screens.
+Sheets: capture · log a meal · new/edit task · new/edit event · new/edit activity · new/edit session · edit note · quote · new habit · switch screens.
 
 ## Data model sketch
 ```
@@ -141,6 +144,8 @@ event(id, title, day, last_day, starts_at, ends_at,               -- wall clock 
       repeat_days, until, skip, place, label, remind)            -- repeat_days as for a task, or month, or year;
                                                                  -- skip: the days it is left out on; label: one, can be empty;
                                                                  -- remind: minutes before it starts, null for none
+activity(id, kind[watched|played|trained|other], title, day,      -- done, not planned; the hours null: only the day is known
+      starts_at, ends_at, place)
 subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
 session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
 task_note(id, task_id, text, written_at)                         -- on a task, outside a session
@@ -353,7 +358,9 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
 4. Changing one day of a repeating event; repeating by month and year (ADR-009):
    `feat(server): one day of a repeating event, and events by month and year`,
    `feat(client): one day of a repeating event, and events by month and year`
-5. A week and three days by the clock, hours for a task, dragging on a PC
+5. Activities (ADR-010), asked for on 2026-12-26: `feat(server): activities, for a film, a game or the gym`,
+   `feat(client): activities in the calendar`
+6. A week and three days by the clock, hours for a task, dragging on a PC
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
 without a connection is saved once, and an agent can add one when asked.
@@ -363,6 +370,8 @@ Built 2026-12-26. On an emulator with Android 16, with the app killed and in for
 of a second, also after a restart without a connection. One deleted a minute before stayed silent, one an agent added too late
 rang once the phone heard of it, and another time zone moved the alarm. The PC app, hidden, rang within seconds, and a click
 opened the day. Open: how it runs on the Nothing phone.
+**Step 4 is done when** a cancelled lecture is gone from its day only and does not ring. **Step 5 is done when** a week of films,
+games and the gym is in the calendar without having been a chore. Both built 2026-12-26.
 **Open:** meals in the week, and set days for a habit. Reading Google Calendar may come later.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and

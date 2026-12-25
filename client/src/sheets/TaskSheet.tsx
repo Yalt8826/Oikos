@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { store } from '../app'
 import { Choices, Field, SheetActions } from '../parts/Form'
 import { Repeats } from '../parts/Repeats'
+import { WhatKind, type AsKind } from '../parts/WhatKind'
 import { addDays, dateName, type Day } from '../street/days'
 import type { Habit, Task, TaskChange } from '../street/ops'
-import { EventOrTask } from './EventSheet'
 
 type Props = {
   today: Day
@@ -16,11 +16,11 @@ type Props = {
   due?: Day | undefined
   onClose: () => void
   onDelete: (task: Task) => void
-  /** In the calendar, where a new one may turn out to be an event. */
-  onEvent?: ((title: string, day: Day) => void) | undefined
+  /** In the calendar, where a new one may turn out to be something else. */
+  onKind?: AsKind | undefined
 }
 
-export function TaskSheet({ today, habits, task, subject: written = '', due: firstDue, onClose, onDelete, onEvent }: Props) {
+export function TaskSheet({ today, habits, task, subject: written = '', due: firstDue, onClose, onDelete, onKind }: Props) {
   const tomorrow = addDays(today, 1)
   const [subject, setSubject] = useState(task?.subject ?? written)
   const [due, setDue] = useState(task?.due ?? firstDue ?? today)
@@ -60,7 +60,7 @@ export function TaskSheet({ today, habits, task, subject: written = '', due: fir
       }}
     >
       <h2>{task ? 'Edit task' : 'New task'}</h2>
-      {onEvent && <EventOrTask chosen="task" onChoose={() => onEvent(subject.trim(), due)} />}
+      {onKind && <WhatKind chosen="task" onChoose={(kind) => onKind(kind, subject.trim(), due)} />}
       <Field
         label="What needs doing?"
         value={subject}

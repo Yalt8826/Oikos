@@ -108,14 +108,14 @@
   border-radius: 2px;
 }
 .marks.of-calendar {
-  height: 3px;
-  margin-bottom: 1px;
+  align-items: center;
 }
-.marks.of-calendar i {
+.marks.of-calendar i:not([data-done]) {
   width: 11px;
   height: 3px;
   border: 0;
   border-radius: 1px;
+  background: var(--own);
 }
 :is(.marks, .whole-day) i[data-done] {
   background: var(--own);
@@ -169,6 +169,15 @@
   border: 1.4px solid var(--calendar);
   border-radius: 8px;
   color: var(--calendar);
+}
+.whole-day .logged {
+  flex: 1 0 100%;
+  min-height: 40px;
+  margin: 2px 0;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--calendar);
+  color: var(--ink);
 }
 .hours {
   --hour: 52px;

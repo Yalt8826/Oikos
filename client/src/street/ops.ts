@@ -124,6 +124,22 @@ export type CalendarEvent = {
   actor: string
 }
 
+export type ActivityKind = 'watched' | 'played' | 'trained' | 'other'
+/** What was done for its own sake, written down afterwards. Its day and hours are those on the wall, like an event's. */
+export type Activity = {
+  id: string
+  kind: ActivityKind
+  title: string
+  /** The one it began on. */
+  day: Day
+  /** '20:00'; null when only the day is known. */
+  starts_at: string | null
+  /** Before starts_at: the next morning. */
+  ends_at: string | null
+  place: string
+  actor: string
+}
+
 /** Something an agent did, in the server's words. Kept two weeks. */
 export type Change = {
   id: string
@@ -161,12 +177,15 @@ export type Street = {
   day_ends: readonly DayEnd[]
   /** All of them, those over long ago too. */
   events: readonly CalendarEvent[]
+  /** The same. */
+  activities: readonly Activity[]
 }
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
 export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
 export type EventValues = Omit<CalendarEvent, 'id' | 'actor' | 'skip'>
+export type ActivityValues = Omit<Activity, 'id' | 'actor'>
 export type SessionChange = Partial<{ ended_at: string; note: string; subtask_id: string | null }>
 
 /** Everything the app can change. Each one is safe to send twice. */
@@ -210,6 +229,9 @@ export type Op =
   | { do: 'delete-event'; id: string }
   /** To some days of a series. */
   | ({ do: 'change-days' } & DaysChange)
+  | { do: 'add-activity'; activity: { id: string } & ActivityValues }
+  | { do: 'edit-activity'; id: string; change: Partial<ActivityValues> }
+  | { do: 'delete-activity'; id: string }
   /** Never taken back. */
   | { do: 'end-day'; day: Day; at: string }
 
@@ -228,6 +250,7 @@ export const EMPTY: Street = {
   changes: [],
   day_ends: [],
   events: [],
+  activities: [],
 }
 
 export function request(op: Op): { method: string; path: string; body?: unknown } {
@@ -298,6 +321,12 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'DELETE', path: `/events/${op.id}` }
     case 'change-days':
       return { method: 'POST', path: `/events/${op.id}/days/${op.day}`, body: { later: op.later, instead: op.instead } }
+    case 'add-activity':
+      return { method: 'POST', path: '/activities', body: op.activity }
+    case 'edit-activity':
+      return { method: 'PATCH', path: `/activities/${op.id}`, body: op.change }
+    case 'delete-activity':
+      return { method: 'DELETE', path: `/activities/${op.id}` }
     case 'end-day':
       return { method: 'PUT', path: `/days/${op.day}/end`, body: { ended_at: op.at } }
   }
@@ -415,6 +444,13 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, events: without(street.events, op.id) }
     case 'change-days':
       return { ...street, events: changeDays(street.events, op) }
+    case 'add-activity':
+      if (street.activities.some(({ id }) => id === op.activity.id)) return street
+      return { ...street, activities: [...street.activities, { ...op.activity, actor: 'human' }] }
+    case 'edit-activity':
+      return { ...street, activities: changed(street.activities, op.id, op.change) }
+    case 'delete-activity':
+      return { ...street, activities: without(street.activities, op.id) }
     case 'end-day':
       if (street.day_ends.some(({ day }) => day === op.day)) return street
       return { ...street, day_ends: [...street.day_ends, { day: op.day, ended_at: op.at }] }

@@ -3,6 +3,11 @@ const SHAPES = {
   today: 'M3 21V6h16v8H8v-3.5h6',
   /** A sundial. */
   calendar: 'M4 17a8 8 0 0 1 16 0zM12 17V5.5M12 17l5-5.2M3 21h18',
+  /** The kinds of activities: a screen, a die, a dumbbell, and a spark for all the rest. */
+  watched: 'M3.5 5h17v12h-17zM10.5 8.5l4 2.500-4 2.500zM8 21h8',
+  played: 'M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01',
+  trained: 'M3 10v4M6.500 7v10M17.500 7v10M21 10v4M6.500 12h11',
+  other: 'M12 4v5M12 15v5M4 12h5M15 12h5M6.500 6.500l2.500 2.500M15 15l2.500 2.500M17.500 6.500L15 9M9 15l-2.500 2.500',
   tasks: 'M5 21V9M19 21V9M9.5 11v7M14.5 11v7M3 5h18v4H3zM3 21h18',
   habits:
     'M12 21c-5-3-8-6.5-8-10a6 6 0 0 1 3-5M12 21c5-3 8-6.5 8-10a6 6 0 0 0-3-5M12 21V9M12 9c-2-1.5-2-4 0-6 2 2 2 4.5 0 6z',

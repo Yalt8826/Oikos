@@ -4,6 +4,7 @@ import { Choices, Field, SheetActions } from '../parts/Form'
 import { Reminds } from '../parts/Reminds'
 import { Repeats } from '../parts/Repeats'
 import { TagField } from '../parts/Tags'
+import { WhatKind, type AsKind } from '../parts/WhatKind'
 import { clockAt, hoursOf, labelsIn } from '../street/calendar'
 import { addDays, dateName, dateOf, weekdayName, type Day } from '../street/days'
 import type { CalendarEvent, EventValues, Op } from '../street/ops'
@@ -21,8 +22,8 @@ type Props = {
   /** For a new one: what was already written, and the hour. */
   title?: string | undefined
   from?: string | undefined
-  /** In the calendar, where a new one may turn out to be a task. */
-  onTask?: ((subject: string, due: Day) => void) | undefined
+  /** In the calendar, where a new one may turn out to be something else. */
+  onKind?: AsKind | undefined
   /** With the day it takes place on, or first does. */
   onAdded: (day: Day) => void
   onClose: () => void
@@ -43,7 +44,7 @@ const ONCE = { repeat_days: null, until: null }
 const anHourAfter = (clock: string) => clockAt((hoursOf({ starts_at: clock, ends_at: clock })?.from ?? 0) + 60)
 
 export function EventSheet(props: Props) {
-  const { today, events, event, title: written = '', day: asked = today, onTask, onAdded, onClose, onDelete } = props
+  const { today, events, event, title: written = '', day: asked = today, onKind, onAdded, onClose, onDelete } = props
   const [title, setTitle] = useState(event?.title ?? written)
   const [suggested] = useState(props.from ? asked : usualDay(asked, today))
   const repeated = event !== undefined && event.repeat_days !== null
@@ -138,7 +139,7 @@ export function EventSheet(props: Props) {
         />
       )}
       {repeated && every && <p className="hint">Those gone by too. A day that was changed on its own stays as it is.</p>}
-      {onTask && <EventOrTask chosen="event" onChoose={() => onTask(title.trim(), day === suggested ? asked : day)} />}
+      {onKind && <WhatKind chosen="event" onChoose={(kind) => onKind(kind, title.trim(), day === suggested ? asked : day, props.from)} />}
       <Field
         label="What is it?"
         value={title}
@@ -226,21 +227,5 @@ export function EventSheet(props: Props) {
         }
       />
     </form>
-  )
-}
-
-/** At the top of both new ones: what was written so far moves over to the other. */
-export function EventOrTask({ chosen, onChoose }: { chosen: 'event' | 'task'; onChoose: () => void }) {
-  return (
-    <Choices
-      label="What kind"
-      hideLabel
-      options={[
-        { value: 'event', label: 'Event' },
-        { value: 'task', label: 'Task' },
-      ]}
-      chosen={(value) => value === chosen}
-      onChoose={(value) => value !== chosen && onChoose()}
-    />
   )
 }

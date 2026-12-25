@@ -1,6 +1,7 @@
 import { dayFrom, repeats, type TodayTask } from '../street/views'
 import { dateName, dayOf, type Day, type DayEnd } from '../street/days'
-import type { CalendarEvent, Change, Habit, Page, Session, Task } from '../street/ops'
+import { ACTIVITY_KINDS, timeIn } from '../street/activities'
+import type { Activity, CalendarEvent, Change, Habit, Page, Session, Task } from '../street/ops'
 import { endOf, isHome, type Pomodoro, type Work } from '../street/pomodoro'
 import { spell, totalOf } from '../street/sessions'
 
@@ -32,6 +33,14 @@ export const eventLine = ({ label, place, repeat_days, day, last_day }: Calendar
     label,
     place,
     repeat_days !== null ? repeats(repeat_days) : last_day > day ? `${dateName(day)} to ${dateName(last_day)}` : '',
+  )
+
+/** 'Watched. 2 h 30 min. PVR' */
+export const activityLine = (activity: Activity) =>
+  joinLines(
+    activity.kind === 'other' ? '' : (ACTIVITY_KINDS.find(({ kind }) => kind === activity.kind)?.word ?? ''),
+    timeIn([activity]),
+    activity.place,
   )
 
 export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)

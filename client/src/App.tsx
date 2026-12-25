@@ -20,6 +20,7 @@ import type { Owner } from './parts/GreekKey'
 import { TopRight } from './parts/Header'
 import { Places } from './parts/Places'
 import { Sheet } from './parts/Sheet'
+import type { AsKind } from './parts/WhatKind'
 import { useReminders } from './reminders'
 import { Focus, useRounds } from './rounds'
 import { Agents } from './screens/Agents'
@@ -37,6 +38,7 @@ import { TaskPage } from './screens/TaskPage'
 import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
 import { doneLine, pagesLine } from './screens/words'
+import { ActivitySheet } from './sheets/ActivitySheet'
 import { CaptureSheet } from './sheets/CaptureSheet'
 import { EndDaySheet } from './sheets/EndDaySheet'
 import { EventSheet } from './sheets/EventSheet'
@@ -52,7 +54,7 @@ import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { eventsLine } from './street/calendar'
 import { addDays, dateName, isDay, type Day } from './street/days'
-import type { CalendarEvent, Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
+import type { Activity, CalendarEvent, Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
 import { fateOf, isHome, workOf } from './street/pomodoro'
 import { UNDO_MS } from './street/store'
@@ -66,9 +68,10 @@ import './App.css'
 type Shown =
   | { sheet: 'places' }
   | { sheet: 'capture' }
-  /** OrEvent: a new one from the calendar, which may still become an event. */
-  | { sheet: 'task'; task?: Task; subject?: string; due?: Day; orEvent?: boolean }
-  | { sheet: 'event'; event?: CalendarEvent; title?: string; day?: Day; from?: string; orTask?: boolean }
+  /** AnyKind: a new one from the calendar, which may still turn out to be another kind. */
+  | { sheet: 'task'; task?: Task; subject?: string; due?: Day; anyKind?: boolean }
+  | { sheet: 'event'; event?: CalendarEvent; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
+  | { sheet: 'activity'; activity?: Activity; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'new-session'; task: Task; subtask: string | null }
   | { sheet: 'session'; session: Session; about: string }
@@ -86,6 +89,7 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   capture: { label: 'Capture', of: 'home' },
   task: { label: 'Task', of: 'tasks' },
   event: { label: 'Event', of: 'calendar' },
+  activity: { label: 'Activity', of: 'calendar' },
   habit: { label: 'Habit', of: 'habits' },
   'new-session': { label: 'New session', of: 'tasks' },
   session: { label: 'Session', of: 'tasks' },
@@ -209,7 +213,19 @@ function Street() {
     remove({ do: 'delete-session', id: session.id }, 'the session')
   }
   const capture = () => show({ sheet: 'capture' })
-  const newEvent = (on: Day, from?: string) => show({ sheet: 'event', day: on, orTask: true, ...(from ? { from } : {}) })
+  const newEvent = (day: Day, from?: string) => show({ sheet: 'event', day, from, anyKind: true })
+  const asKind: AsKind = (kind, title, day, from) =>
+    show(kind === 'task' ? { sheet: 'task', subject: title, due: day, anyKind: true } : { sheet: kind, title, day, from, anyKind: true })
+  /** A new event or activity is shown where it landed, or how to get there is said. */
+  const showAdded = (on: Day) => {
+    const look = () => setCalendarShows(({ view }) => ({ view, day: on === today ? null : on }))
+    if (place === 'calendar') return look()
+    const act = () => {
+      go({ place: 'calendar' })
+      look()
+    }
+    setSaid({ text: `In the calendar, ${on === today ? 'today' : dateName(on)}.`, label: 'Open', act, leadsTo: 'calendar' })
+  }
   /** The timer of the page that is open: on a step's page only its own. */
   const timer = running && (!subtask || running.session.subtask_id === subtask.id) ? running : undefined
   const startOrStop = (of: Task) => {
@@ -421,6 +437,7 @@ function Street() {
             onShow={setCalendarShows}
             onNew={newEvent}
             onEvent={(event, on) => show({ sheet: 'event', event, day: on })}
+            onActivity={(activity) => show({ sheet: 'activity', activity })}
             onTask={openTask}
             onMeal={(meal) => show({ sheet: 'meal', meal })}
           />
@@ -519,6 +536,7 @@ function Street() {
             key={number}
             onTask={(subject) => show({ sheet: 'task', subject })}
             onEvent={(title) => show({ sheet: 'event', title })}
+            onActivity={(title) => show({ sheet: 'activity', title })}
             onNote={(text, photo) => {
               addPage({ text, photo })
               setTag(null) // on Notes itself, so it is there to be seen
@@ -544,7 +562,7 @@ function Street() {
             task={what.task}
             subject={what.subject}
             due={what.due}
-            onEvent={what.orEvent ? (title, on) => show({ sheet: 'event', title, day: on, orTask: true }) : undefined}
+            onKind={what.anyKind ? asKind : undefined}
             onClose={close}
             onDelete={({ id, subject }) => {
               if (task) go({ place: from })
@@ -561,18 +579,25 @@ function Street() {
             title={what.title}
             day={what.day}
             from={what.from}
-            onTask={what.orTask ? (subject, due) => show({ sheet: 'task', subject, due, orEvent: true }) : undefined}
-            onAdded={(on) => {
-              const look = () => setCalendarShows(({ view }) => ({ view, day: on === today ? null : on }))
-              if (place === 'calendar') return look()
-              const act = () => {
-                go({ place: 'calendar' })
-                look()
-              }
-              setSaid({ text: `In the calendar, ${on === today ? 'today' : dateName(on)}.`, label: 'Open', act, leadsTo: 'calendar' })
-            }}
+            onKind={what.anyKind ? asKind : undefined}
+            onAdded={showAdded}
             onClose={close}
             onDelete={remove}
+          />
+        )}
+        {what.sheet === 'activity' && (
+          <ActivitySheet
+            key={number}
+            today={today}
+            activities={street.activities}
+            activity={what.activity}
+            title={what.title}
+            day={what.day}
+            from={what.from}
+            onKind={what.anyKind ? asKind : undefined}
+            onAdded={showAdded}
+            onClose={close}
+            onDelete={({ id, title }) => remove({ do: 'delete-activity', id }, title)}
           />
         )}
         {what.sheet === 'habit' && (

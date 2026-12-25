@@ -147,11 +147,11 @@ words, by whom and when, Undo at the right. Undone ones stay, struck through, wi
 **Worst moment:** between two classes, walking: which room, and is there time to eat → a tap on the day shows it below
 the month, hours and place first.
 **Structure:** the month or the day as the title, with arrows and Today beside it → three tabs:
-- **Month:** the weeks with their marks, then the chosen day in full: Events, Tasks, Habits, Food.
+- **Month:** the weeks with their marks, then the chosen day in full: Events, Activities with their time in all, Tasks, Habits, Food.
 - **Day:** its tasks and habits in a line, then the hours (03 §Events).
-- **List:** a field that finds an event or a task by its words, place or label, then the days that have something, two
+- **List:** a field that finds an event, an activity or a task by its words, place or label, then the days that have something, two
   weeks and then "Show two more weeks". Repeating tasks are left out: they would be on every day.
-**Which day a thing is on:** an event on its date, also at 01:30. A task that is done, on the day it was done; one that
+**Which day a thing is on:** an event or an activity on its date, also at 01:30. A task that is done, on the day it was done; one that
 is open, on the day it is due, or on today if that is over. Sessions, meals and habits on the app's day, which ends at 04:00.
 **The past is a record:** only today's boxes can be ticked.
 **What was done more than two weeks ago** is fetched for the month that is shown, and a sentence says so when there is no
@@ -173,7 +173,7 @@ third goes under the first.
 |---|---|
 | Login | the phone's, centered |
 | Today | three columns: tasks and tomorrow · habits, 26 weeks each · the quote, food, the three newest notes and capture. No tally: everything is in view |
-| Calendar | on the left New event, a small month and what to show: events, tasks, sessions, habits, meals. In the middle the month with names, the day by the clock with its lists beside it (below it under 1200px), or the list in two columns. A click on an empty hour starts an event there |
+| Calendar | on the left New event, a small month and what to show: events, activities, tasks, sessions, habits, meals. In the middle the month with names, the day by the clock with its lists beside it (below it under 1200px), or the list in two columns. A click on an empty hour starts an event there |
 | Agents | one column, as on the phone |
 | Settings | quotes on the left; agents and signing out on the right |
 | Tasks | to do and "Add a task" on the left; repeating and finished on the right |

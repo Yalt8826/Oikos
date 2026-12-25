@@ -23,10 +23,11 @@ const VIEWS = [
   { name: 'list', title: 'List' },
 ] as const
 
-export const KINDS = ['events', 'tasks', 'sessions', 'habits', 'meals'] as const
+export const KINDS = ['events', 'activities', 'tasks', 'sessions', 'habits', 'meals'] as const
 export type Kind = (typeof KINDS)[number]
 const KIND: Record<Kind, { title: string; of: string }> = {
   events: { title: 'Events', of: 'of-calendar' },
+  activities: { title: 'Activities', of: 'of-calendar' },
   tasks: { title: 'Tasks', of: 'of-tasks' },
   sessions: { title: 'Sessions', of: 'of-tasks' },
   habits: { title: 'Habits', of: 'of-habits' },
@@ -78,7 +79,7 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
   const panel =
     shows.view === 'month' ? (
       <>
-        <Month {...{ street, past, today, day, grid, hidden, wide }} onDay={(next) => showDay(next, wide ? 'day' : 'month')} onEvent={opens.onEvent} />
+        <Month {...{ street, past, today, day, grid, hidden, wide }} onDay={(next) => showDay(next, wide ? 'day' : 'month')} {...opens} />
         {missing}
         {!wide && (
           <>

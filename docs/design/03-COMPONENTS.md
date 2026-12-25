@@ -92,10 +92,14 @@ another brings the rest back. Back and `Esc` leave it; the timer runs on.
 ## Events
 An **event row** has its hours in front in the typewriter face, lilac until it is over, then grey; "All day" when it has
 none. Under the name: label, place, how it repeats. A tap opens Edit event.
-**By the clock** what is planned is an outline in lilac, and what was done is filled in gold: a session, from start to stop.
+An **activity row** is the same, with its kind, how long it was and the place under the name: "Watched. 2 h 45 min. PVR". Without
+hours the drawing of its kind stands in front: a screen, a die, a dumbbell, a spark for all the rest.
+**By the clock** what is planned is an outline in lilac, and what was done is filled: an activity in lilac, a session in gold,
+from start to stop.
 A meal is a cup with its kcal at the right, only the cup when something is under it. Things at the same time
 share the width. A line shows where now is. The day is drawn from 08:00 to 22:00, and further when something needs it.
-**In the month** an event is a short lilac line, a task a gold square, a habit an olive one: filled = done. On a PC they
+**In the month** an event is a short lilac line, an activity a filled lilac square beside it, a task a gold square, a habit an
+olive one: filled = done. On a PC they
 have names, four to a day and then "2 more".
 **Remind me before:** No, 10 min, 1 hour, 1 day; for whole days No, That morning, The day before. New ones start with 10 min,
 whole days with No. An agent's own choice, like 90 min, is one more button. Below it stands when: "Rings Saturday at
@@ -130,15 +134,17 @@ Black, an ivory line on top, the band in the colour of what is being changed, a 
 colour, one filled main button and a plain Close. Close by picking, tapping outside, or system back.
 | Sheet | Opens from | Contents |
 |---|---|---|
-| Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Event, Meal or Note files it. Task and Event go on to their own sheet with the text filled in, and are off with a photo. Meal needs a few words, Note takes a photo alone |
+| Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Event, Activity, Meal or Note files it. The first three go on to their own sheet with the text filled in, and are off with a photo. Meal needs a few words, Note takes a photo alone |
 | Switch screens | holding the action button | "Capture anything", which opens Capture; the places with icon, colour and one line of status |
 | Log a meal | the action button on Food | what you ate, optional photo (taken or chosen), Log meal |
 | Edit meal | a meal on Food | the words, the photo, kcal, protein and carbs, what the estimate assumed. Other words are estimated anew; typed numbers stay |
 | Note | the action button on Notes; a note there | the text, a photo, tags: a field for a new one, then those in use, the chosen ones filled. A photo opens over the whole screen; a tap there brings it closer |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
-| New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event or Task, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Belongs to: one label, new or in use |
+| New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event, Task or Activity, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Belongs to: one label, new or in use |
 | Edit event | an event, anywhere | the same; Save and Delete. For one that repeats, first which days both are for: Only this one, From this one on, All. It opens on the day that was tapped, with Only this one chosen |
+| New activity | New event → Activity; Capture → Activity | Watched, Played, Trained, Other; What did you watch?; the last four names of that kind, which bring their place along; From and to, or Only the day. It has just ended after an hour, unless a day before was open. Below the hours how long it was. One still to come cannot be saved |
+| Edit activity | an activity, anywhere | the same; Save and Delete |
 | New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |
 | Edit subtask | Edit on a subtask's page | the name; Save and Delete |
 | New session | the action button on Sessions; `Space` on PC | Normal or Pomodoro, which adds three steppers: focus, break, rounds; For; one line of what it comes to: "1 h 40 min of work in 1 h 55 min. Home at 13:55." The last choice is kept |

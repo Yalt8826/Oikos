@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PastDay } from './street/calendar'
-import { apply, EMPTY, type CalendarEvent, type EventValues, type Meal, type Op, type PageChange, type SessionChange, type Street } from './street/ops'
+import { apply, EMPTY, type Activity, type ActivityValues, type CalendarEvent, type EventValues, type Meal, type Op, type PageChange, type SessionChange, type Street } from './street/ops'
 import type { DaysChange } from './street/series'
 
 const WEDNESDAY = '2026-12-23'
@@ -25,6 +25,7 @@ const LIVED_IN: Street = {
   changes: [],
   day_ends: [],
   events: [],
+  activities: [],
 }
 
 let street: Street
@@ -77,11 +78,15 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
       notes: { do: 'add-page', page: made },
       meals: { do: 'add-meal', meal: made },
       events: { do: 'add-event', event: made },
+      activities: { do: 'add-activity', activity: made },
     }
     street = apply(street, ops[kind ?? ''] as Op)
   } else if (kind === 'events') {
     if (method === 'DELETE') street = apply(street, { do: 'delete-event', id })
     else street = apply(street, { do: 'edit-event', id, change: JSON.parse(String(body)) as Partial<EventValues> })
+  } else if (kind === 'activities') {
+    if (method === 'DELETE') street = apply(street, { do: 'delete-activity', id })
+    else street = apply(street, { do: 'edit-activity', id, change: JSON.parse(String(body)) as Partial<ActivityValues> })
   } else if (kind === 'notes' && method === 'PATCH') {
     street = apply(street, { do: 'edit-page', id, ...(JSON.parse(String(body)) as PageChange) })
   } else if (kind === 'meals' && method === 'PATCH') {
@@ -1397,4 +1402,104 @@ test('captured as an event: it goes on to its hours, then is one tap away in the
   fireEvent.click(await button('Open'))
   expect(location.pathname).toBe('/calendar')
   expect(await button('Open Movie night')).toBeTruthy()
+})
+
+const GYM: Activity = {
+  ...{ id: 'activity-gym', kind: 'trained', title: 'Gym', day: '2026-12-21', starts_at: '18:00', ends_at: '19:10' },
+  ...{ place: 'Cult', actor: 'human' },
+}
+const field = (of: string, name: string) => sheet(of).getByLabelText<HTMLInputElement>(name)
+
+test('an activity: it has just ended, and what was done before is two taps away', async () => {
+  street = { ...street, activities: [GYM] }
+  history.replaceState(null, '', '/calendar')
+  await start() // 18:10
+  fireEvent.click(await button(/^New event/))
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Activity' }))
+  expect(['Day', 'From', 'To'].map((name) => field('Activity', name).value)).toEqual([WEDNESDAY, '17:10', '18:10'])
+  expect(sheet('Activity').getByLabelText('What did you watch?')).toBeTruthy()
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Trained' }))
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Gym' }))
+  expect(field('Activity', 'Place').value).toBe('Cult')
+  type(field('Activity', 'From'), '16:40')
+  expect(field('Activity', 'To').value).toBe('18:10') // only the start was wrong
+  expect(sheet('Activity').getByText('1 h 30 min')).toBeTruthy()
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Log activity' }))
+
+  expect(await button('23 December, 1 activity, 2 tasks')).toBeTruthy()
+  const row = (await button('Open Gym')).textContent
+  expect(row).toBe('16:4018:10GymTrained. 1 h 30 min. Cult')
+  await waitFor(() => expect(wrote).toHaveLength(1))
+  expect(wrote[0]).toMatchObject({
+    path: '/activities',
+    body: { kind: 'trained', title: 'Gym', day: WEDNESDAY, starts_at: '16:40', ends_at: '18:10', place: 'Cult' },
+  })
+})
+
+test('an activity of the day before: past midnight, or only the day', async () => {
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button('22 December'))
+  fireEvent.click(await button(/^New event/))
+  type(field('Event', 'What is it?'), 'Dune')
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Activity' }))
+  expect([field('Activity', 'What did you watch?').value, field('Activity', 'Day').value]).toEqual(['Dune', '2026-12-22'])
+  type(field('Activity', 'From'), '23:00')
+  type(field('Activity', 'To'), '01:30')
+  expect(sheet('Activity').getByText('2 h 30 min, until Wednesday 23 December')).toBeTruthy()
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Only the day' }))
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Log activity' }))
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ title: 'Dune', day: '2026-12-22', starts_at: null, ends_at: null }))
+
+  fireEvent.click(await button('Open Dune'))
+  type(field('Activity', 'What did you watch?'), 'Dune 2')
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[1]).toMatchObject({ method: 'PATCH', body: { title: 'Dune 2' } }))
+  fireEvent.click(await button('Open Dune 2'))
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Delete' }))
+  expect(await screen.findByText('Deleted Dune 2.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Open Dune 2' })).toBeNull()
+})
+
+test('what is still to come cannot be logged', async () => {
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button('26 December, 1 task'))
+  fireEvent.click(await button(/^New event/))
+  type(field('Event', 'What is it?'), 'Dune')
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Activity' }))
+  expect(field('Activity', 'Day').value).toBe(WEDNESDAY)
+  const log = sheet('Activity').getByRole<HTMLButtonElement>('button', { name: 'Log activity' })
+  expect(log.disabled).toBe(false)
+  type(field('Activity', 'From'), '20:00')
+  expect(log.disabled).toBe(true)
+  expect(sheet('Activity').getByText('That is still to come. What is planned is an event.')).toBeTruthy()
+  type(field('Activity', 'Day'), '2026-12-22')
+  expect(log.disabled).toBe(false)
+})
+
+test('captured as an activity: a known name is of its own kind', async () => {
+  street = { ...street, activities: [GYM] }
+  await start()
+  fireEvent.click(await button(/^Capture\./))
+  type(sheet('Capture').getByLabelText('What is it?'), 'gym')
+  fireEvent.click(sheet('Capture').getByRole('button', { name: 'Activity' }))
+  expect(field('Activity', 'What did you train?').value).toBe('gym')
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Log activity' }))
+  fireEvent.click(await button('Open'))
+  expect(await button('23 December, 1 activity, 2 tasks')).toBeTruthy()
+})
+
+test('on a PC an activity has its name in the month, a filled block on its day, and can be left out', async () => {
+  wide = true
+  street = { ...street, activities: [GYM, { ...GYM, id: 'activity-walk', kind: 'other', title: 'Walk', starts_at: null, ends_at: null }] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  expect(await button('Gym')).toBeTruthy()
+  fireEvent.click(await button('Open 21 December, 2 activities'))
+  const block = await button('Gym, 18:00 to 19:10')
+  expect(block.className).toBe('block worked')
+  expect(screen.getAllByRole('button', { name: /Walk/ })).toHaveLength(2) // above the hours and in the lists
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Activities' }))
+  expect(screen.queryByRole('button', { name: /Gym|Walk/ })).toBeNull()
 })

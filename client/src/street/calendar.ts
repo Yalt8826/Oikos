@@ -1,5 +1,5 @@
 import { addDays, daysFrom, minutesOn, weekdayOf, type Day } from './days'
-import type { CalendarEvent, Session, Street, Task } from './ops'
+import type { Activity, CalendarEvent, Session, Street, Task } from './ops'
 import { lastOn, nextOn, takesPlace } from './series'
 import { secondsOf, spell } from './sessions'
 import { fallsOn, tasksToday, type TodayTask } from './views'
@@ -126,20 +126,28 @@ export type Block = Span & {
   title: string
   /** 'Hall 2', '1 h 25 min' */
   about: string
-} & ({ event: CalendarEvent } | { session: Worked })
+} & ({ event: CalendarEvent } | { activity: Activity } | { session: Worked })
 
-/** Everything with an hour on a day: what was planned, and the work that was done. */
-export function blocksOn(events: readonly CalendarEvent[], sessions: readonly Worked[], day: Day, now: Date) {
+type OnDay = { events: readonly CalendarEvent[]; activities: readonly Activity[]; sessions: readonly Worked[] }
+
+/** Everything with an hour on a day: what was planned, and what was done. */
+export function blocksOn({ events, activities, sessions }: OnDay, day: Day, now: Date) {
   const planned = events.flatMap((event): Block[] => {
     const hours = hoursOf(event)
     return hours ? [{ ...hours, key: event.id, title: event.title, about: event.place, event }] : []
+  })
+  const done = activities.flatMap((activity): Block[] => {
+    const hours = hoursOf(activity)
+    if (!hours) return []
+    const about = [spell((hours.to - hours.from) * 60), activity.place].filter(Boolean).join('. ')
+    return [{ ...hours, key: activity.id, title: activity.title, about, activity }]
   })
   const worked = sessions.map((session): Block => {
     const from = minutesOn(day, new Date(session.started_at))
     const to = Math.max(from, minutesOn(day, session.ended_at ? new Date(session.ended_at) : now))
     return { from, to, key: session.id, title: session.subject, about: spell((to - from) * 60), session }
   })
-  return sideBySide([...planned, ...worked])
+  return sideBySide([...planned, ...done, ...worked])
 }
 
 /** The hours to draw: the usual ones, and more only for what lies outside them. */
@@ -149,8 +157,8 @@ export function hoursShown(spans: readonly Span[]): { first: number; last: numbe
   return { first: Math.max(0, first), last: Math.min(30, last) }
 }
 
-/** An event or a one-time task, with the day it is found under. */
-export type Listed = { key: string; day: Day } & ({ event: CalendarEvent } | { task: Task; done: boolean })
+/** An event, a one-time task or an activity, with the day it is found under. */
+export type Listed = { key: string; day: Day } & ({ event: CalendarEvent } | { activity: Activity } | { task: Task; done: boolean })
 
 /** What comes up from today on, day by day. Repeating tasks would only repeat themselves. */
 export function comingUp(street: Street, today: Day, days: number): { day: Day; rows: Listed[] }[] {
@@ -165,7 +173,7 @@ export function comingUp(street: Street, today: Day, days: number): { day: Day; 
     .filter(({ rows }) => rows.length > 0)
 }
 
-/** Every event and task with these words in it, each one once: the next first, then the last of those over. */
+/** Every event, task and activity with these words in it, each one once: the next first, then the last of those over. */
 export function findIn(street: Street, words: string, today: Day): { coming: Listed[]; earlier: Listed[] } {
   const wanted = words.trim().toLowerCase()
   const has = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted))
@@ -179,7 +187,10 @@ export function findIn(street: Street, words: string, today: Day): { coming: Lis
       const due = task.due > today ? task.due : today // still open, so it is one of today's
       return { key: task.id, day: done ?? due, task, done: done !== undefined }
     })
-  const all = [...events, ...tasks].sort((a, b) => a.day.localeCompare(b.day))
+  const activities = street.activities
+    .filter(({ title, place }) => has(title, place))
+    .map((activity): Listed => ({ key: activity.id, day: activity.day, activity }))
+  const all = [...events, ...tasks, ...activities].sort((a, b) => a.day.localeCompare(b.day))
   return { coming: all.filter(({ day }) => day >= today), earlier: all.filter(({ day }) => day < today).reverse() }
 }
 
