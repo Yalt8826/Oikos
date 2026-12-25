@@ -5,7 +5,7 @@ import { Reminds } from '../parts/Reminds'
 import { Repeats } from '../parts/Repeats'
 import { TagField } from '../parts/Tags'
 import { clockAt, hoursOf, labelsIn, nextOn } from '../street/calendar'
-import { addDays, dateName, weekdayName, type Day } from '../street/days'
+import { addDays, dateName, dateOf, weekdayName, type Day } from '../street/days'
 import type { CalendarEvent, EventValues } from '../street/ops'
 import { withTag } from '../street/tags'
 import './EventSheet.css'
@@ -27,19 +27,22 @@ type Props = {
   onDelete: (event: CalendarEvent) => void
 }
 
-/** The next full hour today, the morning on any other day. */
-const usualStart = (day: Day, today: Day) => (day === today ? clockAt(Math.min(new Date().getHours() + 1, 22) * 60) : '09:00')
+/** After midnight the evening goes on, but no event can still be on its date: it is on the one that has begun. */
+const usualDay = (asked: Day, today: Day) => (asked === today ? dateOf(new Date()) : asked)
+/** The next full hour if it is on this date, the morning on any other. */
+const usualStart = (day: Day) => (day === dateOf(new Date()) ? clockAt(Math.min(new Date().getHours() + 1, 23) * 60) : '09:00')
 /** In minutes. Whole days are quiet unless asked. */
 const USUAL_REMINDER: number | null = 10
 const anHourAfter = (clock: string) => clockAt((hoursOf({ starts_at: clock, ends_at: clock })?.from ?? 0) + 60)
 
 export function EventSheet(props: Props) {
-  const { today, events, event, title: written = '', day: firstDay = today, onTask, onAdded, onClose, onDelete } = props
+  const { today, events, event, title: written = '', day: asked = today, onTask, onAdded, onClose, onDelete } = props
   const [title, setTitle] = useState(event?.title ?? written)
-  const [day, setDay] = useState(event?.day ?? firstDay)
+  const [suggested] = useState(props.from ? asked : usualDay(asked, today))
+  const [day, setDay] = useState(event?.day ?? suggested)
   const [last_day, setLast] = useState(event?.last_day ?? day)
   const [whole, setWhole] = useState(event ? event.starts_at === null : false)
-  const [from, setFrom] = useState(event?.starts_at ?? props.from ?? usualStart(day, today))
+  const [from, setFrom] = useState(event?.starts_at ?? props.from ?? usualStart(day))
   const [to, setTo] = useState(event?.ends_at ?? anHourAfter(from))
   const [repeats, setRepeats] = useState(event?.repeat_days ?? null)
   const [until, setUntil] = useState(event?.until ?? '')
@@ -93,7 +96,7 @@ export function EventSheet(props: Props) {
       }}
     >
       <h2>{event ? 'Edit event' : 'New event'}</h2>
-      {onTask && <EventOrTask chosen="event" onChoose={() => onTask(title.trim(), day)} />}
+      {onTask && <EventOrTask chosen="event" onChoose={() => onTask(title.trim(), day === suggested ? asked : day)} />}
       <Field
         label="What is it?"
         value={title}

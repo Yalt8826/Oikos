@@ -1143,6 +1143,18 @@ test('after midnight the sheet goes by the calendar: what rings in two minutes d
   expect(sheet('Event').getByText('Rings today at 00:35.')).toBeTruthy()
 })
 
+test.each([
+  [new Date(2026, 11, 24, 0, 31), ['2026-12-24', '01:00', '02:00']], // still Wednesday in the app
+  [new Date(2026, 11, 23, 22, 30), ['2026-12-23', '23:00', '00:00']],
+])('a new event at %s is suggested for an hour that is still to come', async (now, when) => {
+  history.replaceState(null, '', '/calendar')
+  await start(now)
+  fireEvent.click(await button(/^New event/))
+  expect(['Day', 'From', 'To'].map((name) => sheet('Event').getByLabelText<HTMLInputElement>(name).value)).toEqual(when)
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Task' })) // for a task it is still the evening before
+  expect(sheet('Task').getByRole('button', { name: 'Today' }).getAttribute('aria-pressed')).toBe('true')
+})
+
 test('where notifications are off, the sheet of an event says so', async () => {
   street = { ...street, events: [{ ...LAB, remind: 10 }] }
   await start() // there are none at all in a browser without them
