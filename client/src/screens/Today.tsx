@@ -32,7 +32,7 @@ type Props = {
   view: View
   today: Day
   onTask: (task: Task) => void
-  onEvent: (event: CalendarEvent) => void
+  onEvent: (event: CalendarEvent, day: Day) => void
   onAddTomorrow: () => void
   onNewHabit: () => void
   onTasks: () => void
@@ -131,7 +131,7 @@ export function Today(props: Props) {
     <Section of="calendar" icon="calendar" title="Events" label="Events today">
       <ul className="card">
         {events.map((event) => (
-          <EventRow key={event.id} event={event} over={isOver(event, today, now)} onOpen={() => onEvent(event)} />
+          <EventRow key={event.id} event={event} over={isOver(event, today, now)} onOpen={() => onEvent(event, today)} />
         ))}
       </ul>
     </Section>
@@ -213,7 +213,7 @@ export function Today(props: Props) {
         {tomorrow.length + eventsTomorrow.length > 0 && (
           <ul className="card">
             {eventsTomorrow.map((event) => (
-              <EventRow key={event.id} event={event} onOpen={() => onEvent(event)} />
+              <EventRow key={event.id} event={event} onOpen={() => onEvent(event, addDays(today, 1))} />
             ))}
             {tomorrow.map((task) => (
               <ComingRow

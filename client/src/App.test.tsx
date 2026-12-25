@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PastDay } from './street/calendar'
 import { apply, EMPTY, type CalendarEvent, type EventValues, type Meal, type Op, type PageChange, type SessionChange, type Street } from './street/ops'
+import type { DaysChange } from './street/series'
 
 const WEDNESDAY = '2026-12-23'
 const READ = { id: 'task-read', subject: 'Read 30 pages', due: '2026-12-01', repeat_days: '0123456', actor: 'human' }
@@ -57,7 +58,9 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
     const { ended_at } = JSON.parse(String(body)) as { ended_at: string }
     street = apply(street, { do: 'end-day', day: id, at: ended_at })
   } else if (path.includes('/done/')) street = apply(street, { do: 'tick-task', id, day, on: method === 'PUT' })
-  else if (path.includes('/ticks/')) street = apply(street, { do: 'tick-habit', id, day, on: method === 'PUT' })
+  else if (path.includes('/days/') && kind === 'events') {
+    street = apply(street, { do: 'change-days', id, day, ...(JSON.parse(String(body)) as Pick<DaysChange, 'later' | 'instead'>) })
+  } else if (path.includes('/ticks/')) street = apply(street, { do: 'tick-habit', id, day, on: method === 'PUT' })
   else if (path.endsWith('/ask')) street = apply(street, { do: 'ask-meal', id, at: new Date().toISOString() })
   else if (path.endsWith('/count')) {
     const count = JSON.parse(String(body)) as Pick<Meal, 'kcal' | 'protein' | 'carbs' | 'fat'>
@@ -1116,6 +1119,7 @@ test('a reminder: the sheet says when it rings, and whole days have their own', 
   await start()
   fireEvent.click(await button('Open Database lab'))
   const about = sheet('Event')
+  fireEvent.click(about.getByRole('button', { name: 'All' }))
   const pressed = () => about.getAllByRole('button', { pressed: true }).map(({ textContent }) => textContent)
   expect(pressed()).toContain('90 min') // chosen by an agent
   expect(about.getByText('Rings each time, next 30 December at 12:30.')).toBeTruthy() // today's is past
@@ -1159,6 +1163,7 @@ test('where notifications are off, the sheet of an event says so', async () => {
   street = { ...street, events: [{ ...LAB, remind: 10 }] }
   await start() // there are none at all in a browser without them
   fireEvent.click(await button('Open Database lab'))
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'All' }))
   expect(await screen.findByText(/^Notifications are off for OIKOS, so this device will not ring/)).toBeTruthy()
   fireEvent.click(sheet('Event').getByRole('button', { name: 'No' }))
   expect(screen.queryByText(/^Notifications are off/)).toBeNull()
@@ -1195,6 +1200,82 @@ test('an event is moved as one whole, and deleting it can be undone', async () =
   expect(wrote).toHaveLength(1)
 })
 
+/** The lab is every Wednesday. This opens the one a week from today, in the calendar. */
+async function openNextLab() {
+  street = { ...street, events: [LAB] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button('30 December, 1 event, 1 task'))
+  fireEvent.click(await button('Open Database lab'))
+  return sheet('Event')
+}
+
+test('one day of a repeating event is changed, and the others stay', async () => {
+  const about = await openNextLab()
+  expect(about.getByLabelText<HTMLInputElement>('Day').value).toBe('2026-12-30')
+  expect(about.queryByText('Repeats')).toBeNull() // it is about one of them
+  type(about.getByLabelText('Day'), '2026-12-31')
+  type(about.getByLabelText('Place'), 'Lab 7')
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  expect(await button('31 December, 1 event, 1 task')).toBeTruthy()
+  expect(await button('30 December, 1 task')).toBeTruthy()
+  expect(await button('23 December, 1 event, 2 tasks')).toBeTruthy()
+  await waitFor(() => expect(wrote).toHaveLength(1))
+  expect(wrote[0]).toMatchObject({
+    path: '/events/event-lab/days/2026-12-30',
+    body: { later: false, instead: { title: 'Database lab', day: '2026-12-31', last_day: '2026-12-31', repeat_days: null, place: 'Lab 7' } },
+  })
+})
+
+test('one day of it is cancelled, which can be undone; nothing changed is nothing sent', async () => {
+  const about = await openNextLab()
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  fireEvent.click(await button('Open Database lab'))
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Delete' }))
+  expect(await screen.findByText('Deleted 30 December of Database lab.')).toBeTruthy()
+  expect(await button('30 December, 1 task')).toBeTruthy()
+  expect(await button('23 December, 1 event, 2 tasks')).toBeTruthy()
+  fireEvent.click(await button('Undo'))
+  expect(await button('30 December, 1 event, 1 task')).toBeTruthy()
+  expect(wrote).toHaveLength(0)
+})
+
+test('it changes from a day on, and those before stay', async () => {
+  const about = await openNextLab()
+  fireEvent.click(about.getByRole('button', { name: 'From this one on' }))
+  expect(about.getByLabelText<HTMLInputElement>('From this day on').value).toBe('2026-12-30')
+  fireEvent.click(about.getByRole('button', { name: 'Thursday' }))
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  expect(await button('31 December, 1 event, 1 task')).toBeTruthy()
+  expect(await button('24 December, 1 task')).toBeTruthy()
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ later: true, instead: { day: '2026-12-30', repeat_days: '23' } }))
+})
+
+test('all of them are changed at once, from the first one', async () => {
+  const about = await openNextLab()
+  fireEvent.click(about.getByRole('button', { name: 'All' }))
+  expect(about.getByLabelText<HTMLInputElement>('From this day on').value).toBe(WEDNESDAY)
+  type(about.getByLabelText('Place'), 'Lab 7')
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[0]).toMatchObject({ path: '/events/event-lab', body: { place: 'Lab 7' } }))
+})
+
+test('an event by month: on its date, or on the last day of a shorter one', async () => {
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button('31 December, 1 task'))
+  fireEvent.click(await button(/^New event/))
+  const about = sheet('Event')
+  type(about.getByLabelText('What is it?'), 'Rent')
+  fireEvent.click(about.getByRole('button', { name: 'Whole days' }))
+  fireEvent.click(about.getByRole('button', { name: 'Every month' }))
+  expect(about.getByText('In a shorter month it is on the last day.')).toBeTruthy()
+  fireEvent.click(about.getByRole('button', { name: 'Add event' }))
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ day: '2026-12-31', repeat_days: 'month', starts_at: null }))
+  fireEvent.click(await button('The next month'))
+  expect(await button('31 January, 1 event, 1 task')).toBeTruthy()
+})
+
 test('what an event cannot be is said, and cannot be saved', async () => {
   history.replaceState(null, '', '/calendar')
   await start()
@@ -1216,7 +1297,7 @@ test('what an event cannot be is said, and cannot be saved', async () => {
   expect(add.disabled).toBe(false)
   type(about.getByLabelText('Until, if it ends some day'), '2026-12-25')
   expect(add.disabled).toBe(true)
-  expect(about.getByText('None of its weekdays comes before it ends.')).toBeTruthy()
+  expect(about.getByText('None of its days comes before it ends.')).toBeTruthy()
 })
 
 test('in the calendar a new event may turn out to be a task, with its words and its day', async () => {

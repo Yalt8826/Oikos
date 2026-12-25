@@ -99,8 +99,9 @@ function daysByTask(street: Street) {
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-/** 'Every day', 'Weekdays', 'Every Sunday', 'Mon, Wed, Fri' */
+/** 'Every day', 'Weekdays', 'Every Sunday', 'Mon, Wed, Fri', 'Every month' */
 export function repeats(days: string): string {
+  if (days === 'month' || days === 'year') return `Every ${days}`
   if (days.length === 7) return 'Every day'
   if (days === '01234') return 'Weekdays'
   const names = [...days].map((digit) => WEEKDAYS[Number(digit)] ?? '')

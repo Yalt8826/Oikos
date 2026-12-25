@@ -420,7 +420,7 @@ function Street() {
             shows={calendarShows}
             onShow={setCalendarShows}
             onNew={newEvent}
-            onEvent={(event) => show({ sheet: 'event', event })}
+            onEvent={(event, on) => show({ sheet: 'event', event, day: on })}
             onTask={openTask}
             onMeal={(meal) => show({ sheet: 'meal', meal })}
           />
@@ -446,7 +446,7 @@ function Street() {
             view={view}
             today={today}
             onTask={openTask}
-            onEvent={(event) => show({ sheet: 'event', event })}
+            onEvent={(event, on) => show({ sheet: 'event', event, day: on })}
             onAddTomorrow={() => show({ sheet: 'task', due: addDays(today, 1) })}
             onNewHabit={() => show({ sheet: 'habit' })}
             onTasks={() => go({ place: 'tasks' })}
@@ -572,7 +572,7 @@ function Street() {
               setSaid({ text: `In the calendar, ${on === today ? 'today' : dateName(on)}.`, label: 'Open', act, leadsTo: 'calendar' })
             }}
             onClose={close}
-            onDelete={({ id, title }) => remove({ do: 'delete-event', id }, title)}
+            onDelete={remove}
           />
         )}
         {what.sheet === 'habit' && (

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { onPhone, store, useView } from './app'
 import { notify } from './notify'
 import { Focus } from './rounds'
-import { remindersDue, type Due } from './street/reminders'
+import { eventIn, remindersDue, type Due } from './street/reminders'
 import type { Store } from './street/store'
 import { openAt } from './widgets'
 
@@ -23,9 +23,7 @@ export function keepReminders(of: Store, ring: (due: Due) => void) {
       known = undefined
       return
     }
-    const written = queue.flatMap(({ key, op }) =>
-      seen.has(key) ? [] : op.do === 'add-event' ? [op.event.id] : op.do === 'edit-event' ? [op.id] : [],
-    )
+    const written = queue.map(({ key, op }) => (seen.has(key) ? undefined : eventIn(op)))
     seen = new Set(queue.map(({ key }) => key))
     const due = remindersDue(street.events, Date.now())
     const before = known

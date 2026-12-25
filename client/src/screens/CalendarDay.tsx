@@ -19,7 +19,8 @@ import { TickableTask } from './TickableTask'
 import { agentName, joinLines, taskLine, todayLine } from './words'
 
 export type Opens = {
-  onEvent: (event: CalendarEvent) => void
+  /** With the day it was tapped on: one that repeats has many. */
+  onEvent: (event: CalendarEvent, day: Day) => void
   onTask: (task: Task) => void
   onMeal: (meal: Meal) => void
 }
@@ -50,7 +51,7 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onTask, on
         <Section of="calendar" icon="calendar" title="Events">
           <ul className="card">
             {events.map((event) => (
-              <EventRow key={event.id} event={event} over={day === today && isOver(event, day, now)} onOpen={() => onEvent(event)} />
+              <EventRow key={event.id} event={event} over={day === today && isOver(event, day, now)} onOpen={() => onEvent(event, day)} />
             ))}
           </ul>
         </Section>
@@ -164,7 +165,7 @@ export function Hours({ view, day, today, hidden, onEvent, onTask, onMeal, onNew
           {blocks.map((block) => {
             const { key, title, about, from, to, lane, lanes } = block
             const task = 'session' in block ? taskOf(block.session.task_id) : undefined
-            const open = 'event' in block ? () => onEvent(block.event) : task && (() => onTask(task))
+            const open = 'event' in block ? () => onEvent(block.event, day) : task && (() => onTask(task))
             const end = Math.min(to, last * 60)
             return (
               <button
@@ -223,7 +224,7 @@ function WholeDay({ view, day, today, events, onlyEvents, onEvent, onTask }: Who
   return (
     <div className="whole-day" role="group" aria-label={`${dateName(day)}, without an hour`}>
       {events.map((event) => (
-        <button key={event.id} type="button" className="planned" onClick={() => onEvent(event)}>
+        <button key={event.id} type="button" className="planned" onClick={() => onEvent(event, day)}>
           {event.title}
         </button>
       ))}

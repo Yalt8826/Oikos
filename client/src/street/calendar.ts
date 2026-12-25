@@ -1,5 +1,6 @@
 import { addDays, daysFrom, minutesOn, weekdayOf, type Day } from './days'
 import type { CalendarEvent, Session, Street, Task } from './ops'
+import { lastOn, nextOn, takesPlace } from './series'
 import { secondsOf, spell } from './sessions'
 import { fallsOn, tasksToday, type TodayTask } from './views'
 
@@ -20,26 +21,11 @@ export function monthGrid(day: Day): Day[] {
   return daysFrom(addDays(first, -before), weeks * 7)
 }
 
-export function takesPlace(event: CalendarEvent, day: Day): boolean {
-  if (event.repeat_days === null) return event.day <= day && day <= event.last_day
-  return event.day <= day && (event.until === null || day <= event.until) && event.repeat_days.includes(String(weekdayOf(day)))
-}
-
 /** Whole days first, then by the clock. */
 export const eventsOn = (street: Pick<Street, 'events'>, day: Day): CalendarEvent[] =>
   street.events
     .filter((event) => takesPlace(event, day))
     .sort((a, b) => (a.starts_at ?? '').localeCompare(b.starts_at ?? ''))
-
-/** The first day it takes place on from then on, if there is one. */
-export function nextOn(event: CalendarEvent, from: Day): Day | undefined {
-  const first = event.day > from ? event.day : from
-  return daysFrom(first, 7).find((day) => takesPlace(event, day))
-}
-
-/** The last day of one that is over. */
-const lastOn = (event: CalendarEvent): Day =>
-  daysFrom(addDays(event.until ?? event.last_day, -6), 7).findLast((day) => takesPlace(event, day)) ?? event.day
 
 /** Minutes since midnight. One that ends the next morning goes on beyond 24 hours. */
 export function hoursOf({ starts_at, ends_at }: Pick<CalendarEvent, 'starts_at' | 'ends_at'>) {

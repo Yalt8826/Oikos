@@ -29,7 +29,7 @@ export function CalendarList({ view, today, onEvent, onTask }: Props) {
     const on = year ? dayName(item.day, today) : ''
     if ('event' in item) {
       const over = item.day < today || (item.day === today && isOver(item.event, today, now))
-      return <EventRow key={item.key} event={item.event} on={on} over={over} onOpen={() => onEvent(item.event)} />
+      return <EventRow key={item.key} event={item.event} on={on} over={over} onOpen={() => onEvent(item.event, item.day)} />
     }
     const { task, done, day } = item
     const line = joinLines(on, taskLine(task, street.habits))

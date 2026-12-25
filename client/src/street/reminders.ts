@@ -1,6 +1,7 @@
-import { clockAt, hoursOf, takesPlace } from './calendar'
+import { clockAt, hoursOf } from './calendar'
 import { addDays, dateName, dateOf, daysFrom, type Day } from './days'
-import type { CalendarEvent } from './ops'
+import type { CalendarEvent, Op } from './ops'
+import { nextOn, takesPlace } from './series'
 import { dayFrom } from './views'
 
 /** Whole days have no hour, so theirs counts from this one on the first day. */
@@ -35,10 +36,21 @@ export function remindersDue(events: readonly CalendarEvent[], now: number): Due
 /** When it rings next, if it ever does. */
 export function nextReminder(event: CalendarEvent, now: number): number | null {
   if (event.remind == null) return null
-  const from = dateOf(new Date(now + event.remind * 60_000))
-  const first = event.day > from ? event.day : from
-  const moments = daysOf(event, first, 8).map((day) => momentOf(event, day) ?? 0)
-  return moments.find((at) => at > now) ?? null
+  const rings = (day: Day | undefined) => {
+    const at = day === undefined ? null : momentOf(event, day)
+    return at !== null && at > now ? at : null
+  }
+  if (event.repeat_days === null) return rings(event.day)
+  const day = nextOn(event, dateOf(new Date(now + event.remind * 60_000)))
+  // The hour of that day may be past, and then it is the one after.
+  return rings(day) ?? rings(day && nextOn(event, addDays(day, 1)))
+}
+
+/** The event that was just written here. One whose reminder is past already stays silent. */
+export function eventIn(op: Op): string | undefined {
+  if (op.do === 'add-event') return op.event.id
+  if (op.do === 'edit-event') return op.id
+  return op.do === 'change-days' ? op.instead?.id : undefined
 }
 
 /** The days it begins on, of so many. One that does not repeat has only its own. */

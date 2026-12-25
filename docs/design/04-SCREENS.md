@@ -157,7 +157,8 @@ is open, on the day it is due, or on today if that is over. Sessions, meals and 
 **What was done more than two weeks ago** is fetched for the month that is shown, and a sentence says so when there is no
 connection. Events are always there.
 **A reminder** is chosen in the event's sheet, which says when it will ring. A tap on the notification opens that day here.
-**Still to come:** changing one day of a repeating event, a week, hours for a task, dragging (PLAN §Phase 8).
+**One cancelled lecture:** a tap on that day's lecture, Delete. The line with Undo says which day it was.
+**Still to come:** a week, hours for a task, dragging (PLAN §Phase 8).
 **Not on this screen:** guests, sharing, video links, other time zones.
 
 ---

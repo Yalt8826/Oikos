@@ -43,27 +43,54 @@ record Reminder(String key, String id, LocalDate day, String title, String text)
         ZonedDateTime next = null;
         for (JSONObject event : Today.objects(state, "events")) {
             if (event.isNull("remind")) continue;
-            LocalDate from = now.plusMinutes(event.getInt("remind")).toLocalDate(), first = date(event, "day");
-            for (LocalDate day : days(event, first.isAfter(from) ? first : from, 8)) {
-                ZonedDateTime at = moment(event, day, now);
-                if (at.isAfter(now) && (next == null || at.isBefore(next))) next = at;
-            }
+            LocalDate day = nextOn(event, now.plusMinutes(event.getInt("remind")).toLocalDate());
+            // The hour of that day may be past, and then it is the one after.
+            if (day != null && !moment(event, day, now).isAfter(now)) day = nextOn(event, day.plusDays(1));
+            if (day == null) continue;
+            ZonedDateTime at = moment(event, day, now);
+            if (at.isAfter(now) && (next == null || at.isBefore(next))) next = at;
         }
         return next;
     }
 
     /** The days it begins on, of so many. One that does not repeat has only its own. */
     private static List<LocalDate> days(JSONObject event, LocalDate from, int count) throws JSONException {
-        LocalDate first = date(event, "day");
-        if (event.isNull("repeat_days")) return List.of(first);
-        LocalDate until = event.isNull("until") ? LocalDate.MAX : date(event, "until");
-        String repeat = event.getString("repeat_days");
+        if (event.isNull("repeat_days")) return List.of(date(event, "day"));
         List<LocalDate> days = new ArrayList<>();
         for (int n = 0; n < count; n++) {
-            LocalDate day = from.plusDays(n);
-            if (Today.falls(day, first, repeat) && !day.isAfter(until)) days.add(day);
+            if (takesPlace(event, from.plusDays(n))) days.add(from.plusDays(n));
         }
         return days;
+    }
+
+    /** The first day it begins on from this one on, or null. One that does not repeat has only its own. */
+    private static LocalDate nextOn(JSONObject event, LocalDate from) throws JSONException {
+        LocalDate first = date(event, "day");
+        if (event.isNull("repeat_days")) return first;
+        // One of so many days in a row is one of its days, whatever is left out.
+        int longest = switch (event.getString("repeat_days")) {
+            case "month" -> 31;
+            case "year" -> 366;
+            default -> 7;
+        };
+        int left = longest * (event.isNull("skip") ? 1 : event.getString("skip").split(" ").length + 1);
+        for (LocalDate day = first.isAfter(from) ? first : from; left > 0; left--, day = day.plusDays(1)) {
+            if (takesPlace(event, day)) return day;
+        }
+        return null;
+    }
+
+    /** For one that repeats. The same as in the app's street/series.ts. */
+    private static boolean takesPlace(JSONObject event, LocalDate day) throws JSONException {
+        LocalDate first = date(event, "day");
+        if (day.isBefore(first) || !event.isNull("until") && day.isAfter(date(event, "until"))) return false;
+        if (!event.isNull("skip") && event.getString("skip").contains(day.toString())) return false;
+        String repeat = event.getString("repeat_days");
+        boolean yearly = repeat.equals("year");
+        if (!yearly && !repeat.equals("month")) return Today.falls(day, first, repeat);
+        // A month that is too short has it on its last day.
+        return day.getDayOfMonth() == Math.min(first.getDayOfMonth(), day.lengthOfMonth())
+            && (!yearly || day.getMonth() == first.getMonth());
     }
 
     private static ZonedDateTime moment(JSONObject event, LocalDate day, ZonedDateTime now) throws JSONException {

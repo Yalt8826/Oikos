@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import * as calendar from './calendar'
 import { addMonths, minutesOn, monthTitle } from './days'
 import { EMPTY, type CalendarEvent, type Street } from './ops'
+import { nextOn } from './series'
 
 const TODAY = '2026-12-23' // a Wednesday
 const event = (id: string, more: Partial<CalendarEvent> = {}): CalendarEvent => ({
@@ -49,11 +50,11 @@ describe('events', () => {
     expect(calendar.eventsOn(street, day).map(({ id }) => id)).toEqual(names)
   })
   test('the next time one takes place', () => {
-    expect(calendar.nextOn(lecture, '2026-12-01')).toBe(TODAY)
-    expect(calendar.nextOn(lecture, '2026-12-24')).toBe('2026-12-25')
-    expect(calendar.nextOn(lecture, '2027-01-30')).toBeUndefined()
-    expect(calendar.nextOn(trip, '2027-01-01')).toBe('2027-01-01') // it goes on
-    expect(calendar.nextOn(trip, '2027-01-03')).toBeUndefined()
+    expect(nextOn(lecture, '2026-12-01')).toBe(TODAY)
+    expect(nextOn(lecture, '2026-12-24')).toBe('2026-12-25')
+    expect(nextOn(lecture, '2027-01-30')).toBeUndefined()
+    expect(nextOn(trip, '2027-01-01')).toBe('2027-01-01') // it goes on
+    expect(nextOn(trip, '2027-01-03')).toBeUndefined()
   })
   test('found once each: the next first, then the last of those over', () => {
     const over = event('Old lecture', { day: '2026-08-03', repeat_days: '02', until: '2026-11-26' })

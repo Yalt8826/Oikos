@@ -10,7 +10,8 @@ app and any browser use the same home server.
   [phone app](docs/adr/003-phone-app.md), [PC app](docs/adr/004-pc-app.md),
   [phone widgets](docs/adr/005-widgets.md),
   [ending the day](docs/adr/006-ending-the-day.md), [pomodoro sessions](docs/adr/007-pomodoro.md),
-  [reminders](docs/adr/008-reminders.md)
+  [reminders](docs/adr/008-reminders.md),
+  [one day of a repeating event](docs/adr/009-days-of-a-series.md)
 
 ## Work on it
 Needs [uv](https://docs.astral.sh/uv/), Node 24 or newer, and pnpm.

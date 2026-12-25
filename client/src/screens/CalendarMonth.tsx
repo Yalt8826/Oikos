@@ -11,7 +11,7 @@ type Props = Days & {
   past: Past
   hidden: ReadonlySet<Kind>
   wide: boolean
-  onEvent: (event: CalendarEvent) => void
+  onEvent: (event: CalendarEvent, day: Day) => void
 }
 
 /** So many lines fit into a day on a PC. */
@@ -62,7 +62,7 @@ export function Month({ street, past, day, grid, today, hidden, wide, onDay, onE
               <b>{Number(date.slice(8))}</b>
             </button>
             {events.slice(0, room).map((event) => (
-              <button key={event.id} type="button" className="line" data-whole={event.starts_at === null || undefined} onClick={() => onEvent(event)}>
+              <button key={event.id} type="button" className="line" data-whole={event.starts_at === null || undefined} onClick={() => onEvent(event, date)}>
                 {event.starts_at && <time>{event.starts_at}</time>}
                 <span>{event.title}</span>
               </button>

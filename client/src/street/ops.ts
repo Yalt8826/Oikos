@@ -1,4 +1,5 @@
 import type { Day, DayEnd } from './days'
+import { changeDays, type DaysChange } from './series'
 
 export type Task = {
   id: string
@@ -109,10 +110,12 @@ export type CalendarEvent = {
   starts_at: string | null
   /** Before starts_at: the next morning. */
   ends_at: string | null
-  /** Weekdays as digits, Monday 0; null for once. */
+  /** Weekdays as digits, Monday 0; 'month' or 'year' for the date of the first day; null for once. */
   repeat_days: string | null
   /** The last day it can fall on; null while it goes on. */
   until: Day | null
+  /** The days a series is left out on, with a space between. Missing from a copy kept before there were any. */
+  skip?: string | null
   place: string
   /** What it belongs to, in a word: 'College'. */
   label: string
@@ -163,7 +166,7 @@ export type Street = {
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
 export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
-export type EventValues = Omit<CalendarEvent, 'id' | 'actor'>
+export type EventValues = Omit<CalendarEvent, 'id' | 'actor' | 'skip'>
 export type SessionChange = Partial<{ ended_at: string; note: string; subtask_id: string | null }>
 
 /** Everything the app can change. Each one is safe to send twice. */
@@ -205,6 +208,8 @@ export type Op =
   | { do: 'add-event'; event: { id: string } & EventValues }
   | { do: 'edit-event'; id: string; change: Partial<EventValues> }
   | { do: 'delete-event'; id: string }
+  /** To some days of a series. */
+  | ({ do: 'change-days' } & DaysChange)
   /** Never taken back. */
   | { do: 'end-day'; day: Day; at: string }
 
@@ -291,6 +296,8 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'PATCH', path: `/events/${op.id}`, body: op.change }
     case 'delete-event':
       return { method: 'DELETE', path: `/events/${op.id}` }
+    case 'change-days':
+      return { method: 'POST', path: `/events/${op.id}/days/${op.day}`, body: { later: op.later, instead: op.instead } }
     case 'end-day':
       return { method: 'PUT', path: `/days/${op.day}/end`, body: { ended_at: op.at } }
   }
@@ -402,9 +409,12 @@ export function apply(street: Street, op: Op): Street {
       if (street.events.some(({ id }) => id === op.event.id)) return street
       return { ...street, events: [...street.events, { ...op.event, actor: 'human' }] }
     case 'edit-event':
-      return { ...street, events: changed(street.events, op.id, op.change) }
+      // Once it no longer repeats there is nothing to leave out.
+      return { ...street, events: changed(street.events, op.id, op.change.repeat_days === null ? { ...op.change, skip: null } : op.change) }
     case 'delete-event':
       return { ...street, events: without(street.events, op.id) }
+    case 'change-days':
+      return { ...street, events: changeDays(street.events, op) }
     case 'end-day':
       if (street.day_ends.some(({ day }) => day === op.day)) return street
       return { ...street, day_ends: [...street.day_ends, { day: op.day, ended_at: op.at }] }

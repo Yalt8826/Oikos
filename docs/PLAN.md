@@ -81,14 +81,14 @@ in ~2–3 weekends.
 
 ### 5. Calendar (since `v1.3`)
 - **Events:** a name, and a time or whole days, one or several; a place; one label, like College. They repeat on chosen
-  weekdays, until a day if wanted. Agents add and change them too.
+  weekdays, by month or by year, until a day if wanted. Agents add and change them too.
 - **An event is on its date and at the hour on the wall.** 01:30 on Friday is Friday, not Thursday's evening as for a tick;
   an end before the start is the next morning.
 - **Tasks, habits, sessions and meals are in it,** each still kept where it was. Planned and done are drawn differently.
 - **Reminders:** an event can ring 10 minutes, an hour or a day before, on the locked phone and on a PC with the app open.
   Whole days ring at 09:00, that morning or the day before. Each device works it out from its own copy (ADR-008).
 - Month, day and list. All events have one colour, the calendar's; labels tell them apart.
-- A repeating event is one entry: changing or deleting it is for all its days, until Phase 8 step 4.
+- A repeating event is one entry. A change or a delete is for only one day, from that day on, or for all (ADR-009).
 - Left out: guests, sharing, video links, booking pages, several time zones.
 
 ### Infrastructure (v1 IN)
@@ -138,7 +138,8 @@ day_end(day, ended_at)                                           -- ended by han
 task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
 event(id, title, day, last_day, starts_at, ends_at,               -- wall clock 'HH:MM', both null: whole days
-      repeat_days, until, place, label, remind)                  -- repeat_days as for a task; label: one, can be empty;
+      repeat_days, until, skip, place, label, remind)            -- repeat_days as for a task, or month, or year;
+                                                                 -- skip: the days it is left out on; label: one, can be empty;
                                                                  -- remind: minutes before it starts, null for none
 subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
 session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
@@ -349,7 +350,9 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
    `feat(client): a calendar, by month, by day and as a list`
 3. Reminders on the phone and the PC (ADR-008): `feat(server): events can have a reminder`,
    `feat: reminders on the phone and the PC`
-4. Changing one day of a repeating event; repeating by month and year
+4. Changing one day of a repeating event; repeating by month and year (ADR-009):
+   `feat(server): one day of a repeating event, and events by month and year`,
+   `feat(client): one day of a repeating event, and events by month and year`
 5. A week and three days by the clock, hours for a task, dragging on a PC
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made

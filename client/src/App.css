@@ -83,6 +83,11 @@
 .weekdays {
   margin-top: 8px;
 }
+/* Up to five: as many in a line as fit with their words whole. */
+.repeats .options button {
+  flex: 1 1 auto;
+  padding: 4px 10px;
+}
 .which-task {
   margin-top: 6px;
 }

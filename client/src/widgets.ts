@@ -6,6 +6,7 @@ import { dayOf, type Day } from './street/days'
 import { markOf, tickInQueue } from './street/marks'
 import type { Op, Street } from './street/ops'
 import { cut } from './street/pomodoro'
+import { eventIn } from './street/reminders'
 import { runningSession } from './street/sessions'
 import type { Store, View } from './street/store'
 
@@ -137,8 +138,8 @@ export function keepWidgets(of: Store, widgets: WidgetsPlugin) {
     if (of.view.phase === 'signed-out') taken = false
     if (!taken) void takeOver()
     for (const { op } of of.view.queue) {
-      if (op.do === 'add-event') written.add(op.event.id)
-      if (op.do === 'edit-event') written.add(op.id)
+      const id = eventIn(op)
+      if (id) written.add(id)
     }
     plan()
   }
