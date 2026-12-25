@@ -1406,7 +1406,7 @@ test('captured as an event: it goes on to its hours, then is one tap away in the
 
 const GYM: Activity = {
   ...{ id: 'activity-gym', kind: 'trained', title: 'Gym', day: '2026-12-21', starts_at: '18:00', ends_at: '19:10' },
-  ...{ place: 'Cult', actor: 'human' },
+  ...{ place: 'Cult', habit_id: null, actor: 'human' },
 }
 const field = (of: string, name: string) => sheet(of).getByLabelText<HTMLInputElement>(name)
 
@@ -1419,7 +1419,7 @@ test('an activity: it has just ended, and what was done before is two taps away'
   expect(['Day', 'From', 'To'].map((name) => field('Activity', name).value)).toEqual([WEDNESDAY, '17:10', '18:10'])
   expect(sheet('Activity').getByLabelText('What did you watch?')).toBeTruthy()
   fireEvent.click(sheet('Activity').getByRole('button', { name: 'Trained' }))
-  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Gym' }))
+  fireEvent.click(within(sheet('Activity').getByRole('group', { name: 'The same as before' })).getByRole('button', { name: 'Gym' }))
   expect(field('Activity', 'Place').value).toBe('Cult')
   type(field('Activity', 'From'), '16:40')
   expect(field('Activity', 'To').value).toBe('18:10') // only the start was wrong
@@ -1432,8 +1432,9 @@ test('an activity: it has just ended, and what was done before is two taps away'
   await waitFor(() => expect(wrote).toHaveLength(1))
   expect(wrote[0]).toMatchObject({
     path: '/activities',
-    body: { kind: 'trained', title: 'Gym', day: WEDNESDAY, starts_at: '16:40', ends_at: '18:10', place: 'Cult' },
+    body: { kind: 'trained', title: 'Gym', day: WEDNESDAY, starts_at: '16:40', ends_at: '18:10', place: 'Cult', habit_id: 'habit-gym' },
   })
+  expect(street.habits[0]?.days).toEqual([WEDNESDAY]) // the habit of the same name
 })
 
 test('an activity of the day before: past midnight, or only the day', async () => {
@@ -1502,4 +1503,34 @@ test('on a PC an activity has its name in the month, a filled block on its day, 
   expect(screen.getAllByRole('button', { name: /Walk/ })).toHaveLength(2) // above the hours and in the lists
   fireEvent.click(screen.getByRole('checkbox', { name: 'Activities' }))
   expect(screen.queryByRole('button', { name: /Gym|Walk/ })).toBeNull()
+})
+
+test('which habit an activity counts for goes by its name, until one is chosen', async () => {
+  street = { ...street, activities: [{ ...GYM, id: 'activity-run', title: 'Run', habit_id: 'habit-read' }] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button(/^New event/))
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Activity' }))
+  const chosen = () => within(sheet('Activity').getByRole('group', { name: 'Counts for a habit' })).getByRole('button', { pressed: true }).textContent
+  expect(chosen()).toBe('None')
+  type(field('Activity', 'What did you watch?'), 'gym')
+  expect(chosen()).toBe('Gym')
+  type(field('Activity', 'What did you watch?'), 'Run')
+  expect(chosen()).toBe('Reading')
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'None' }))
+  type(field('Activity', 'What did you watch?'), 'Gym')
+  expect(chosen()).toBe('None')
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Log activity' }))
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ title: 'Gym', habit_id: null }))
+  expect(street.habits[0]?.days).toEqual([])
+})
+
+test('after midnight, with only the day, it was still the evening before', async () => {
+  history.replaceState(null, '', '/calendar')
+  await start(new Date(2026, 11, 24, 1, 30))
+  fireEvent.click(await button(/^New event/))
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Activity' }))
+  expect(field('Activity', 'Day').value).toBe('2026-12-24') // from 00:30
+  fireEvent.click(sheet('Activity').getByRole('button', { name: 'Only the day' }))
+  expect(field('Activity', 'Day').value).toBe(WEDNESDAY)
 })

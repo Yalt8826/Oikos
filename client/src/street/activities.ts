@@ -1,6 +1,6 @@
 import { hoursOf } from './calendar'
 import type { Day } from './days'
-import type { Activity, ActivityKind, Street } from './ops'
+import type { Activity, ActivityKind, Habit, Street } from './ops'
 import { spell } from './sessions'
 
 export const ACTIVITY_KINDS: readonly { kind: ActivityKind; word: string; ask: string }[] = [
@@ -39,3 +39,9 @@ export function lastOf(activities: readonly Activity[], kind: ActivityKind): Act
 /** What something of this name was before. */
 export const kindOf = (activities: readonly Activity[], title: string): ActivityKind | undefined =>
   activities.findLast((activity) => same(activity.title, title.trim()))?.kind
+
+/** The habit something of this name counts for: the same as last time, or its namesake. The agents' command does the same. */
+export function habitFor(activities: readonly Activity[], habits: readonly Habit[], title: string): string | null {
+  const last = activities.findLast((activity) => same(activity.title, title.trim()))?.habit_id
+  return habits.find(({ id }) => id === last)?.id ?? habits.find(({ name }) => same(name, title.trim()))?.id ?? null
+}

@@ -495,6 +495,24 @@ def test_activities_from_the_command(run: Run, data: sqlite3.Connection) -> None
     assert "trained on 23 December, 16:50 to 18:00" in just_now
 
 
+def test_an_activity_ticks_a_habit_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    run("add-habit", "Gym", "--per-week", "4")
+    run("add-habit", "Moving", "--per-week", "7")
+    [gym, moving] = [row["id"] for row in rows(data, "select id from habit order by position")]
+    ticks = lambda: rows(data, "select habit_id, day from habit_tick order by day")  # noqa: E731
+    assert "for the habit “Gym”. To take it back" in run(
+        "log-activity", "gym", "--day", "yesterday"
+    )
+    assert ticks() == [{"habit_id": gym, "day": "2026-12-22"}]
+    assert "| for the habit Gym |" in run("activities")
+    assert "habit" not in run("log-activity", "Gym", "--habit", "nothing")
+    run("log-activity", "Walk", "--day", "yesterday", "--habit", moving)
+    assert "for the habit “Moving”" in run("log-activity", "Walk")  # as last time
+    [walk, _] = [r["id"] for r in rows(data, "select id from activity where title = 'Walk'")]
+    run("edit-activity", walk, "--habit", "nothing")
+    assert {"habit_id": moving, "day": "2026-12-22"} not in ticks()
+
+
 def test_an_activity_is_changed_from_the_command(run: Run, data: sqlite3.Connection) -> None:
     game = ("log-activity", "Elden", "Ring", "--kind", "played", "--day", "yesterday")
     run(*game, "--at", "00:20", "--to", "01:00")

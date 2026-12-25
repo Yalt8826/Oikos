@@ -86,7 +86,7 @@ in ~2–3 weekends.
   an end before the start is the next morning.
 - **Activities** are what was done for its own sake: a film or a show, a game, the gym. A kind (watched, played, trained,
   other), a name, from when to when or only the day, a place. Written down afterwards; they neither repeat nor ring
-  (ADR-010). Logging the gym does not tick the habit yet.
+  (ADR-010). One can count for a habit, which it ticks: the gym is written down once.
 - **Tasks, habits, sessions and meals are in it,** each still kept where it was. Planned and done are drawn differently.
 - **Reminders:** an event can ring 10 minutes, an hour or a day before, on the locked phone and on a PC with the app open.
   Whole days ring at 09:00, that morning or the day before. Each device works it out from its own copy (ADR-008).
@@ -145,7 +145,7 @@ event(id, title, day, last_day, starts_at, ends_at,               -- wall clock 
                                                                  -- skip: the days it is left out on; label: one, can be empty;
                                                                  -- remind: minutes before it starts, null for none
 activity(id, kind[watched|played|trained|other], title, day,      -- done, not planned; the hours null: only the day is known
-      starts_at, ends_at, place)
+      starts_at, ends_at, place, habit_id?)                        -- habit_id: the habit it ticks
 subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
 session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
 task_note(id, task_id, text, written_at)                         -- on a task, outside a session
@@ -359,7 +359,7 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
    `feat(server): one day of a repeating event, and events by month and year`,
    `feat(client): one day of a repeating event, and events by month and year`
 5. Activities (ADR-010), asked for on 2026-12-26: `feat(server): activities, for a film, a game or the gym`,
-   `feat(client): activities in the calendar`
+   `feat(client): activities in the calendar`, `feat: an activity ticks its habit`
 6. A week and three days by the clock, hours for a task, dragging on a PC
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made

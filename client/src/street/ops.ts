@@ -1,4 +1,4 @@
-import type { Day, DayEnd } from './days'
+import { dayOf, type Day, type DayEnd } from './days'
 import { changeDays, type DaysChange } from './series'
 
 export type Task = {
@@ -137,6 +137,8 @@ export type Activity = {
   /** Before starts_at: the next morning. */
   ends_at: string | null
   place: string
+  /** The one it ticks. */
+  habit_id: string | null
   actor: string
 }
 
@@ -374,11 +376,8 @@ export function apply(street: Street, op: Op): Street {
       }
     case 'delete-habit':
       return { ...street, habits: street.habits.filter(({ id }) => id !== op.id) }
-    case 'tick-habit': {
-      const habit = street.habits.find(({ id }) => id === op.id)
-      if (habit?.task_id) return tickTask(street, habit.task_id, op.day, op.on)
-      return { ...street, habits: setLit(street.habits, (h) => h.id === op.id, op.day, op.on) }
-    }
+    case 'tick-habit':
+      return tickHabit(street, op.id, op.day, op.on)
     case 'add-subtask':
       if (street.subtasks.some(({ id }) => id === op.subtask.id)) return street
       return { ...street, subtasks: [...street.subtasks, { ...op.subtask, done_on: null, actor: 'human' }] }
@@ -446,11 +445,11 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, events: changeDays(street.events, op) }
     case 'add-activity':
       if (street.activities.some(({ id }) => id === op.activity.id)) return street
-      return { ...street, activities: [...street.activities, { ...op.activity, actor: 'human' }] }
+      return withActivities(street, op.activity.id, [...street.activities, { ...op.activity, actor: 'human' }])
     case 'edit-activity':
-      return { ...street, activities: changed(street.activities, op.id, op.change) }
+      return withActivities(street, op.id, changed(street.activities, op.id, op.change))
     case 'delete-activity':
-      return { ...street, activities: without(street.activities, op.id) }
+      return withActivities(street, op.id, without(street.activities, op.id))
     case 'end-day':
       if (street.day_ends.some(({ day }) => day === op.day)) return street
       return { ...street, day_ends: [...street.day_ends, { day: op.day, ended_at: op.at }] }
@@ -500,6 +499,29 @@ function tickTask(street: Street, taskId: string, day: Day, on: boolean): Street
     habits: setLit(street.habits, (habit) => habit.task_id === taskId, day, on),
   }
 }
+
+function tickHabit(street: Street, habitId: string, day: Day, on: boolean): Street {
+  const habit = street.habits.find(({ id }) => id === habitId)
+  if (habit?.task_id) return tickTask(street, habit.task_id, day, on)
+  return { ...street, habits: setLit(street.habits, ({ id }) => id === habitId, day, on) }
+}
+
+/** After one of them changed: its habit's tick goes along, unless another one counts for that day too. */
+function withActivities(street: Street, id: string, activities: readonly Activity[]): Street {
+  const ticks = (activity: Activity | undefined) =>
+    activity?.habit_id ? { habit: activity.habit_id, day: habitDay(activity, street.day_ends) } : null
+  const find = (all: readonly Activity[]) => ticks(all.find((activity) => activity.id === id))
+  const [was, now] = [find(street.activities), find(activities)]
+  const same = (one: typeof was, other: typeof was) => one?.habit === other?.habit && one?.day === other?.day
+  let after: Street = { ...street, activities }
+  if (same(was, now)) return after
+  if (was && !activities.some((other) => same(was, ticks(other)))) after = tickHabit(after, was.habit, was.day, false)
+  return now ? tickHabit(after, now.habit, now.day, true) : after
+}
+
+/** An activity goes by the calendar, a habit by the app's day: the gym at 00:30 counts for the evening before. */
+const habitDay = ({ day, starts_at }: Activity, ends: readonly DayEnd[]): Day =>
+  starts_at === null ? day : dayOf(new Date(`${day}T${starts_at}`), ends)
 
 function setLit(
   habits: readonly Habit[],

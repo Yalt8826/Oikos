@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { store, useMinutes } from '../app'
+import { CountsFor } from '../parts/CountsFor'
 import { Choices, Field, SheetActions } from '../parts/Form'
 import { WhatKind, type AsKind } from '../parts/WhatKind'
-import { ACTIVITY_KINDS, kindOf, lastOf, timeIn } from '../street/activities'
+import { ACTIVITY_KINDS, habitFor, kindOf, lastOf, timeIn } from '../street/activities'
 import { clockAt, hoursOf } from '../street/calendar'
 import { addDays, dateName, dateOf, weekdayName, type Day } from '../street/days'
-import type { Activity, ActivityValues } from '../street/ops'
+import type { Activity, ActivityValues, Habit } from '../street/ops'
 import './EventSheet.css'
 
 type Props = {
   today: Day
   activities: readonly Activity[]
+  habits: readonly Habit[]
   /** Nothing: a new one. */
   activity?: Activity | undefined
   /** For a new one: what was already written, and the day and hour it was asked for. */
@@ -41,7 +43,7 @@ function usual(asked: Day, today: Day, from: string | undefined) {
 }
 
 export function ActivitySheet(props: Props) {
-  const { today, activities, activity, title: written = '', day: asked = today, onKind, onAdded, onClose, onDelete } = props
+  const { today, activities, habits, activity, title: written = '', day: asked = today, onKind, onAdded, onClose, onDelete } = props
   const [first] = useState(() => usual(asked, today, props.from))
   const [kind, setKind] = useState(activity?.kind ?? kindOf(activities, written) ?? 'watched')
   const [title, setTitle] = useState(activity?.title ?? written)
@@ -50,10 +52,13 @@ export function ActivitySheet(props: Props) {
   const [from, setFrom] = useState(activity?.starts_at ?? first.starts_at)
   const [to, setTo] = useState(activity?.ends_at ?? first.ends_at)
   const [place, setPlace] = useState(activity?.place ?? '')
+  // Until one is chosen by hand it goes by the name.
+  const [chosenHabit, chooseHabit] = useState(activity?.habit_id)
   const now = new Date(useMinutes())
 
   const values: ActivityValues = {
     ...{ kind, title: title.trim(), day, place: place.trim() },
+    habit_id: chosenHabit === undefined ? habitFor(activities, habits, title) : chosenHabit,
     starts_at: timed ? from : null,
     ends_at: timed ? to : null,
   }
@@ -122,7 +127,11 @@ export function ActivitySheet(props: Props) {
           { value: 'day', label: 'Only the day' },
         ]}
         chosen={(value) => (value === 'hours') === timed}
-        onChoose={(value) => setTimed(value === 'hours')}
+        onChoose={(value) => {
+          setTimed(value === 'hours')
+          // After midnight, without an hour, it was still the evening before.
+          if (!activity && asked === today && (day === first.day || day === today)) setDay(value === 'hours' ? first.day : today)
+        }}
       />
       <Field label="Day" type="date" value={day} max={dateOf(now)} onChange={setDay} required />
       {timed && (
@@ -134,6 +143,7 @@ export function ActivitySheet(props: Props) {
       {timed && whole && <p className="hint">{lengthOf(values)}</p>}
       {ahead && <p className="hint">That is still to come. What is planned is an event.</p>}
       <Field label="Place" value={place} onChange={setPlace} maxLength={100} autoComplete="off" enterKeyHint="done" />
+      <CountsFor habits={habits} chosen={values.habit_id} onChoose={chooseHabit} />
       <SheetActions
         quiet={
           activity ? (

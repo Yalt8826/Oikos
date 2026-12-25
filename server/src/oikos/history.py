@@ -249,13 +249,17 @@ def _event(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
     return f"{verb} the event {name}"
 
 
-def _activity(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+def _activity(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
     row = after or before
     verb, name = _verb(op, before, after).replace("Added", "Logged"), _quoted(row["title"])
+    habit = _habit_name(db, row.get("habit_id"))
     if verb == "Logged":
         did = "" if row["kind"] == "other" else f"{row['kind']} on "
         hours = f", {row['starts_at']} to {row['ends_at']}" if row["starts_at"] else ""
-        return f"Logged the activity {name}, {did}{_date(row['day'])}{hours}"
+        counts = f", for the habit {habit}" if habit else ""
+        return f"Logged the activity {name}, {did}{_date(row['day'])}{hours}{counts}"
+    if verb == "Changed" and before.get("habit_id") != row.get("habit_id"):
+        return f"Made the activity {name} count for {f'the habit {habit}' if habit else 'no habit'}"
     return f"{verb} the activity {name}"
 
 
@@ -350,6 +354,11 @@ def _date(day: str) -> str:
 def _quoted(text: str) -> str:
     line = " ".join(text.split())
     return f"“{line if len(line) <= 80 else line[:79].rstrip() + '…'}”"
+
+
+def _habit_name(db: sqlite3.Connection, habit_id: str | None) -> str:
+    named = db.execute("select name from habit where id = ?", (habit_id,)).fetchone()
+    return _quoted(named[0]) if named else ""
 
 
 def _task_name(db: sqlite3.Connection, task_id: str) -> str:

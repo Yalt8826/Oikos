@@ -143,7 +143,7 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event, Task or Activity, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Belongs to: one label, new or in use |
 | Edit event | an event, anywhere | the same; Save and Delete. For one that repeats, first which days both are for: Only this one, From this one on, All. It opens on the day that was tapped, with Only this one chosen |
-| New activity | New event → Activity; Capture → Activity | Watched, Played, Trained, Other; What did you watch?; the last four names of that kind, which bring their place along; From and to, or Only the day. It has just ended after an hour, unless a day before was open. Below the hours how long it was. One still to come cannot be saved |
+| New activity | New event → Activity; Capture → Activity | Watched, Played, Trained, Other; What did you watch?; the last four names of that kind, which bring their place along; From and to, or Only the day; the habit it counts for, already chosen for a name that had one or is the habit's own. It has just ended after an hour, unless a day before was open. Below the hours how long it was. One still to come cannot be saved |
 | Edit activity | an activity, anywhere | the same; Save and Delete |
 | New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |
 | Edit subtask | Edit on a subtask's page | the name; Save and Delete |

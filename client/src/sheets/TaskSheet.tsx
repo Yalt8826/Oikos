@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { store } from '../app'
+import { CountsFor } from '../parts/CountsFor'
 import { Choices, Field, SheetActions } from '../parts/Form'
 import { Repeats } from '../parts/Repeats'
 import { WhatKind, type AsKind } from '../parts/WhatKind'
@@ -91,14 +92,7 @@ export function TaskSheet({ today, habits, task, subject: written = '', due: fir
         </>
       )}
       <Repeats days={repeat_days} from={due || today} onChange={setRepeat} />
-      {task && repeat_days !== null && habits.length > 0 && (
-        <Choices
-          label="Counts for a habit"
-          options={[{ value: null, label: 'None' }, ...habits.map(({ id, name }) => ({ value: id, label: name }))]}
-          chosen={(id) => id === countsFor}
-          onChoose={setCountsFor}
-        />
-      )}
+      {task && repeat_days !== null && <CountsFor habits={habits} chosen={countsFor} onChoose={setCountsFor} />}
       <SheetActions
         quiet={
           task ? (

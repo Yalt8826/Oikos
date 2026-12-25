@@ -13,6 +13,10 @@ planned and rings. A task is something that has to get done. A habit says that i
 - **It goes by the date on the calendar,** as an event does: a film from 23:00 to 01:30 is on the day it began.
 - **It is drawn filled,** like all that was done, in the calendar's colour. An event stays an outline.
 - **The names from before are offered again,** with their place. The gym is two taps.
+- **It can count for a habit,** which it then ticks: the gym is written down once. The app and the agents' command suggest the
+  habit it counted for last time, or the one with its name. As with a task there is one tick: it moves with the activity
+  and goes when that is deleted, unless another activity counts for the same day. A tick taken away by hand stays away.
+- **A habit goes by the app's day,** so the gym at 00:30 ticks the evening before, though it is in the calendar on the next date.
 - **All of them are in the app's copy,** so any film can be found again, also without a connection.
 
 ## Alternatives rejected
@@ -23,4 +27,5 @@ planned and rings. A task is something that has to get done. A habit says that i
 
 ## Consequences
 + How long a game was played can be added up: agents do it with `activities --find`.
-− The gym is a habit as well. Logging it as an activity does not tick the habit yet.
+− A habit ticked by hand first and then logged as an activity too loses its tick when that activity is deleted.
+− Ticking the habit writes no activity: nobody said when it was or how long.

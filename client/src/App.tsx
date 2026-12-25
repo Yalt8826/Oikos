@@ -590,6 +590,7 @@ function Street() {
             key={number}
             today={today}
             activities={street.activities}
+            habits={street.habits}
             activity={what.activity}
             title={what.title}
             day={what.day}

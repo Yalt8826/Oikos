@@ -154,8 +154,10 @@ The phone rings before an event, also when it is locked, and so does the PC whil
   afterwards. What is still to come is an event, and work on a task is a session. Kinds: `watched`,
   `played`, `trained`, `other`. Spell a name as `activities` already has it, so its time adds up.
 - Take the hours from what was said. If only "yesterday" is known, log only the day; do not make up a time.
-- There may be a habit for it too, like Gym. "I went to the gym" is `tick` for the habit; log the activity as
-  well when Yashas says when or how long it was. One does not do the other.
+- An activity ticks the habit it counts for: the one it counted for last time, or the one with its name. So
+  "I went to the gym" is one command, `log-activity Gym --kind trained`, and never a `tick` as well. The answer
+  names the habit. For another one use `--habit ID`, for none `--habit nothing`. Deleting it takes the tick away.
+- Only `tick` when it is just the habit that was mentioned: "tick gym".
 - An event that repeats is one event: changing or deleting it does so on every day it falls on, those
   gone by too. For one cancelled or moved class always use `--only`, and `--from` when it changes for good. If
   Yashas did not say which of these, ask. A day changed with `--only` is an event of its own after that.

@@ -406,7 +406,10 @@ def _activity_line(data: Data, activity: dict) -> str:
     hours = f"{timed}-{activity['ends_at']}" if timed else "no hours"
     kind = "" if activity["kind"] == "other" else activity["kind"]
     place = f"at {activity['place']}" if activity["place"] else ""
-    about = (activity["title"], kind, _spell(_minutes(activity)) if timed else "", place)
+    habits = {habit["id"]: habit["name"] for habit in data.state["habits"]}
+    habit = habits.get(activity["habit_id"])
+    counts = f"for the habit {habit}" if habit else ""
+    about = (activity["title"], kind, _spell(_minutes(activity)) if timed else "", place, counts)
     return _line("-", hours, *about, _by(activity), data.short(activity["id"]))
 
 
@@ -652,11 +655,24 @@ def _until(given: argparse.Namespace, start: str, minutes: int = 0) -> str:
     return _later(start, given.minutes or minutes)
 
 
+def _counts_for(data: Data, said: str | None, title: str) -> str | None:
+    """The habit an activity ticks: the one said, the one it ticked last time, or its namesake."""
+    if said:
+        return None if said == "nothing" else data.find(said, "habits")["id"]
+    habits = data.state["habits"]
+    name = title.casefold()
+    before = [a["habit_id"] for a in data.state["activities"] if a["title"].casefold() == name]
+    if before and any(habit["id"] == before[-1] for habit in habits):
+        return before[-1]
+    return next((habit["id"] for habit in habits if habit["name"].casefold() == name), None)
+
+
 def log_activity(given: argparse.Namespace) -> None:
     """From a time on, or the last so many minutes. With neither, only the day is known."""
     data = Data()
-    day = data.day(given.day)
-    body = {"kind": given.kind, "title": words(given.title), "place": given.place or ""}
+    day, title = data.day(given.day), words(given.title)
+    body: dict[str, object] = {"kind": given.kind, "title": title, "place": given.place or ""}
+    body["habit_id"] = _counts_for(data, given.habit, title)
     if given.at or given.to or given.minutes:
         if not given.at and (given.to or given.day):
             raise Problem("Say when it started too, with --at.")
@@ -674,7 +690,9 @@ def edit_activity(given: argparse.Namespace) -> None:
     data = Data()
     activity = data.find(given.activity, "activities")
     said = {"kind": given.kind, "title": given.title, "place": given.place}
-    body = {name: text for name, text in said.items() if text is not None}
+    body: dict[str, object] = {name: text for name, text in said.items() if text is not None}
+    if given.habit:
+        body["habit_id"] = _counts_for(data, given.habit, "")
     if given.day:
         body["day"] = data.day(given.day).isoformat()
     if given.at or given.to or given.minutes:
@@ -949,6 +967,10 @@ def _parser() -> argparse.ArgumentParser:
         about = "how long it was; without --at it has just ended"
         each.add_argument("--minutes", type=int, help=about)
         each.add_argument("--place")
+    about = "the habit it ticks, or nothing"
+    editing.add_argument("--habit", metavar="HABIT", help=about)
+    about += "; if left out, the same as last time, or the one of its name"
+    logging.add_argument("--habit", metavar="HABIT", help=about)
 
     adding = command("add-task", add_task, "write a task")
     adding.add_argument("subject", nargs="+")
