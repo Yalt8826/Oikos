@@ -14,12 +14,13 @@ type Props = {
   onOpen: () => void
   /** At the right: the running timer, or Retry for a tick that didn't save. */
   action?: ReactNode
+  held?: string | undefined
 }
 
-export const TaskRow = memo(function TaskRow({ subject, meta, by, mark, onTick, onOpen, action }: Props) {
+export const TaskRow = memo(function TaskRow({ subject, meta, by, mark, onTick, onOpen, action, held }: Props) {
   const ticked = mark === 'done' || mark === 'queued'
   return (
-    <li className="task-row">
+    <li className="task-row" data-held={held}>
       <button
         type="button"
         className="tick"
@@ -42,7 +43,7 @@ export const TaskRow = memo(function TaskRow({ subject, meta, by, mark, onTick, 
   )
 })
 
-type OtherDay = Pick<Props, 'subject' | 'meta'> & {
+type OtherDay = Pick<Props, 'subject' | 'meta' | 'held'> & {
   by?: string
   /** On a day that is over: it was done then. */
   done?: boolean
@@ -51,9 +52,9 @@ type OtherDay = Pick<Props, 'subject' | 'meta'> & {
 }
 
 /** A task on a day that has not come, or is over: it can be opened, not ticked. */
-export function ComingRow({ subject, meta, by = '', done = false, onOpen }: OtherDay) {
+export function ComingRow({ subject, meta, by = '', done = false, onOpen, held }: OtherDay) {
   return (
-    <li className="task-row coming" data-done={done || undefined}>
+    <li className="task-row coming" data-done={done || undefined} data-held={held}>
       {done ? (
         <span className="done-box">
           <TickBox mark="done" />

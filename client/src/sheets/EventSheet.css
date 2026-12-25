@@ -1,8 +1,0 @@
-.two-fields {
-  display: flex;
-  gap: 10px;
-}
-.two-fields > * {
-  flex: 1;
-  min-width: 0;
-}

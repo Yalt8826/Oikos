@@ -6,6 +6,7 @@ import { Tabs } from '../parts/Tabs'
 import { monthGrid, recentFrom, sessionsOn, workedOn } from '../street/calendar'
 import { addDays, addMonths, dateName, daysFrom, mondayOf, monthTitle, spanName, wholeMonth, weekdayName, type Day } from '../street/days'
 import { waiting } from '../street/marks'
+import { heldOne, type Held, type Place } from '../street/moving'
 import type { View } from '../street/store'
 import { DayLists, WholeDay, type Opens } from './CalendarDay'
 import { Hours } from './CalendarHours'
@@ -13,6 +14,7 @@ import { useMealsOf } from './FoodDayPage'
 import { CalendarList } from './CalendarList'
 import { MiniMonth, Month } from './CalendarMonth'
 import { Week } from './CalendarWeek'
+import { useDragging } from './dragging'
 import { dayTitle, lostLine } from './words'
 import './Calendar.css'
 
@@ -46,10 +48,12 @@ type Props = {
   onShow: (shows: CalendarShows) => void
   /** From: the hour that was tapped. */
   onNew: (day: Day, from?: string) => void
+  /** What was planned was put somewhere else. */
+  onMove: (held: Held, to: Place) => void
 } & Opens
 
 /** Everything with a day or an hour: what is planned, and what was done. */
-export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props) {
+export function Calendar({ view, today, shows, onShow, onNew, onMove, ...opens }: Props) {
   const wide = useWide()
   const [hidden, setHidden] = useHidden()
   const { street, past, queue, lostSince, loaded } = view
@@ -59,6 +63,7 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
   // Three days can go on beyond the weeks of the month.
   const lost = usePast(shows.view === 'week' ? days : grid, today, view)
   const coming = useMealsOf(day, street) === 'coming'
+  const { moving, ground } = useDragging({ longOf: (held) => heldOne(street, held)?.long, onDrop: onMove })
   const showDay = (next: Day, name = shows.view) => onShow({ view: name, day: next === today ? null : next })
   const turn = (by: 1 | -1) => {
     if (shows.view === 'day') return showDay(addDays(day, by))
@@ -87,7 +92,7 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
   const hours = (
     <>
       <WholeDay {...{ view, day, today, hidden }} {...opens} />
-      <Hours {...{ view, today, hidden, onNew }} days={[day]} {...opens} />
+      <Hours {...{ view, today, hidden, onNew, moving }} days={[day]} {...opens} />
     </>
   )
   const panel =
@@ -105,7 +110,7 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
     ) : shows.view === 'week' ? (
       <>
         {missing}
-        <Week {...{ view, days, today, hidden, onNew }} onDay={(next) => showDay(next, 'day')} {...opens} />
+        <Week {...{ view, days, today, hidden, onNew, moving }} onDay={(next) => showDay(next, 'day')} {...opens} />
       </>
     ) : shows.view === 'day' ? (
       wide ? (
@@ -132,7 +137,7 @@ export function Calendar({ view, today, shows, onShow, onNew, ...opens }: Props)
 
   const tabs = (
     <Tabs label="What to show" tabs={views(wide)} chosen={shows.view} onChoose={(name) => onShow({ ...shows, view: name })}>
-      {loaded && panel}
+      {loaded && (wide ? <div {...ground}>{panel}</div> : panel)}
     </Tabs>
   )
   const trouble = lostSince ? lostLine(lostSince, waiting(queue)) : ''

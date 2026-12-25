@@ -186,6 +186,20 @@ test('a delete can be taken back for eight seconds, then it is sent', async () =
   expect(server.wrote).toEqual(['DELETE /tasks/task-eggs'])
 })
 
+test('what was moved waits for its undo, and what is changed after it waits behind it', async () => {
+  const store = await startSignedIn()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  const later = { due: '2026-12-26', starts_at: '17:00', ends_at: '18:00' }
+  await store.change({ do: 'edit-task', id: 'task-eggs', change: later }, 'Buy eggs', UNDO_MS)
+  await store.change({ do: 'edit-task', id: 'task-eggs', change: { due: '2026-12-27' } }, 'Buy eggs')
+  await store.sync()
+  expect(store.view.street.tasks[0]).toMatchObject({ due: '2026-12-27', starts_at: '17:00' })
+  expect(server.wrote).toEqual([])
+  await vi.advanceTimersByTimeAsync(UNDO_MS + 100)
+  await vi.waitFor(() => expect(store.view.queue).toEqual([]))
+  expect(server.wrote).toEqual(['PATCH /tasks/task-eggs', 'PATCH /tasks/task-eggs'])
+})
+
 test('when the login ends, changes wait until after signing in again', async () => {
   const store = await startSignedIn()
   server.mode = 'signed out'

@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { store } from '../app'
 import { Choices, Field, SheetActions } from '../parts/Form'
+import { FromTo } from '../parts/FromTo'
 import { Reminds } from '../parts/Reminds'
 import { Repeats } from '../parts/Repeats'
 import { TagField } from '../parts/Tags'
 import { WhatKind, type AsKind } from '../parts/WhatKind'
-import { clockAt, hoursOf, labelsIn } from '../street/calendar'
+import { clockAfter, clockAt, labelsIn } from '../street/calendar'
 import { addDays, dateName, dateOf, weekdayName, type Day } from '../street/days'
 import type { CalendarEvent, EventValues, Op } from '../street/ops'
 import { nextOn } from '../street/series'
 import { withTag } from '../street/tags'
-import './EventSheet.css'
 
 type Props = {
   today: Day
@@ -41,7 +41,6 @@ const usualStart = (day: Day) => (day === dateOf(new Date()) ? clockAt(Math.min(
 /** In minutes. Whole days are quiet unless asked. */
 const USUAL_REMINDER: number | null = 10
 const ONCE = { repeat_days: null, until: null }
-const anHourAfter = (clock: string) => clockAt((hoursOf({ starts_at: clock, ends_at: clock })?.from ?? 0) + 60)
 
 export function EventSheet(props: Props) {
   const { today, events, event, title: written = '', day: asked = today, onKind, onAdded, onClose, onDelete } = props
@@ -60,7 +59,7 @@ export function EventSheet(props: Props) {
   const setDays = (to: { day?: Day; last_day?: Day }) => setDates({ ...dates, [every ? 'all' : 'part']: { day, last_day, ...to } })
   const [whole, setWhole] = useState(event ? event.starts_at === null : false)
   const [from, setFrom] = useState(event?.starts_at ?? props.from ?? usualStart(suggested))
-  const [to, setTo] = useState(event?.ends_at ?? anHourAfter(from))
+  const [to, setTo] = useState(event?.ends_at ?? clockAfter(from, 60))
   const [repeats, setRepeats] = useState(event?.repeat_days ?? null)
   const [until, setUntil] = useState(event?.until ?? '')
   const [place, setPlace] = useState(event?.place ?? '')
@@ -85,7 +84,6 @@ export function EventSheet(props: Props) {
     label: withTag([], typed, labels)[0] ?? label,
     remind: whole ? remindDays : remindHours,
   }
-  const hours = hoursOf(values)
   const inOrder = whole ? last_day >= day : from !== '' && to !== '' && from !== to
   const never = day !== '' && !!repeat_days && !nextOn({ id: '', actor: '', ...values }, day)
   const ready = values.title !== '' && day !== '' && inOrder && repeat_days !== '' && !never
@@ -170,23 +168,15 @@ export function EventSheet(props: Props) {
         {whole && <Field label="Last day" type="date" value={last_day} min={day} onChange={(next) => setDays({ last_day: next })} required />}
       </div>
       {!whole && (
-        <div className="two-fields">
-          <Field
-            label="From"
-            type="time"
-            value={from}
-            onChange={(next) => {
-              // Moved to another hour, it stays as long as it was.
-              const moved = hoursOf({ starts_at: next || null, ends_at: next || null })
-              if (hours && moved) setTo(clockAt(moved.from + hours.to - hours.from))
-              setFrom(next)
-            }}
-            required
-          />
-          <Field label="To" type="time" value={to} onChange={setTo} required />
-        </div>
+        <FromTo
+          from={from}
+          to={to}
+          onChange={(start, end) => {
+            setFrom(start)
+            setTo(end)
+          }}
+        />
       )}
-      {!whole && from !== '' && from === to && <p className="hint">It cannot end when it starts.</p>}
       {!whole && day !== '' && to !== '' && to < from && (
         <p className="hint">
           It ends the next morning{repeat_days === null ? `, ${weekdayName(addDays(day, 1))} ${dateName(addDays(day, 1))}` : ''}.

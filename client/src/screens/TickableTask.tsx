@@ -17,10 +17,12 @@ type Props = {
   done: boolean
   line: string
   onOpen: () => void
+  /** In the calendar, where a mouse can take it to an hour. */
+  held?: string | undefined
 }
 
 /** A task with everything its row can show: its tick, a tick that waits or failed, a running timer. */
-export function TickableTask({ view, task, day, done, line, onOpen }: Props) {
+export function TickableTask({ view, task, day, done, line, onOpen, held }: Props) {
   const unsent = tickInQueue(view.queue, { task: task.id }, day)
   const mark = markOf(done, unsent, view)
   const stuck = mark === 'stuck' && unsent
@@ -33,6 +35,7 @@ export function TickableTask({ view, task, day, done, line, onOpen }: Props) {
       mark={mark}
       onTick={() => tickTask(view, task, done, day)}
       onOpen={onOpen}
+      held={held}
       action={
         stuck ? (
           <StuckButtons item={unsent} />

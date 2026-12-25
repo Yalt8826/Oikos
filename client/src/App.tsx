@@ -52,10 +52,11 @@ import { SessionSheet } from './sheets/SessionSheet'
 import { NewSubtasksSheet, SubtaskSheet } from './sheets/SubtaskSheet'
 import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
-import { eventsLine } from './street/calendar'
+import { clockAt, eventsLine, isNight } from './street/calendar'
 import { addDays, dateName, isDay, type Day } from './street/days'
 import type { Activity, CalendarEvent, Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
+import { heldOne, landsOn, moveOp, type Held, type Place as Spot } from './street/moving'
 import { fateOf, isHome, workOf } from './street/pomodoro'
 import { UNDO_MS } from './street/store'
 import { subtasksOf } from './street/subtasks'
@@ -69,7 +70,7 @@ type Shown =
   | { sheet: 'places' }
   | { sheet: 'capture' }
   /** AnyKind: a new one from the calendar, which may still turn out to be another kind. */
-  | { sheet: 'task'; task?: Task; subject?: string; due?: Day; anyKind?: boolean }
+  | { sheet: 'task'; task?: Task; subject?: string; due?: Day; from?: string | undefined; anyKind?: boolean }
   | { sheet: 'event'; event?: CalendarEvent; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
   | { sheet: 'activity'; activity?: Activity; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
   | { sheet: 'habit'; habit?: Habit }
@@ -156,23 +157,26 @@ function Street() {
   const [calendarShows, setCalendarShows] = useState<CalendarShows>(THIS_MONTH)
   if (place !== 'calendar' && place !== 'task' && calendarShows !== THIS_MONTH) setCalendarShows(THIS_MONTH)
 
+  /** A line above the action button for a few seconds, with one thing to do about it. */
+  const [said, setSaid] = useState<{ text: string; label: string; act: () => void; leadsTo?: Place; isMove?: true } | null>(null)
+  useEffect(() => {
+    if (!said) return
+    const timer = window.setTimeout(() => setSaid(null), UNDO_MS)
+    return () => window.clearTimeout(timer)
+  }, [said])
+
   const [open, setOpen] = useState(false)
   // What the sheet holds. Kept while it slides away, and numbered so every opening starts fresh.
   const [shown, setShown] = useState<{ number: number; what: Shown }>({ number: 0, what: { sheet: 'places' } })
   const show = useCallback((what: Shown) => {
     setShown(({ number }) => ({ number: number + 1, what }))
     setOpen(true)
+    // What was moved may be changed in there, and then the move can't be taken back on its own.
+    setSaid((said) => (said?.isMove ? null : said))
   }, [])
   const { number, what } = shown
   const close = useCallback(() => setOpen(false), [])
 
-  /** A line above the action button for a few seconds, with one thing to do about it. */
-  const [said, setSaid] = useState<{ text: string; label: string; act: () => void; leadsTo?: Place } | null>(null)
-  useEffect(() => {
-    if (!said) return
-    const timer = window.setTimeout(() => setSaid(null), UNDO_MS)
-    return () => window.clearTimeout(timer)
-  }, [said])
   const remove = (op: Op, name: string) => {
     close()
     void store
@@ -215,7 +219,11 @@ function Street() {
   const capture = () => show({ sheet: 'capture' })
   const newEvent = (day: Day, from?: string) => show({ sheet: 'event', day, from, anyKind: true })
   const asKind: AsKind = (kind, title, day, from) =>
-    show(kind === 'task' ? { sheet: 'task', subject: title, due: day, anyKind: true } : { sheet: kind, title, day, from, anyKind: true })
+    show(
+      kind === 'task'
+        ? { sheet: 'task', subject: title, due: from && isNight(from) ? addDays(day, -1) : day, from, anyKind: true }
+        : { sheet: kind, title, day, from, anyKind: true },
+    )
   /** A new event or activity is shown where it landed, or how to get there is said. */
   const showAdded = (on: Day) => {
     const look = () => setCalendarShows(({ view }) => ({ view, day: on === today ? null : on }))
@@ -225,6 +233,17 @@ function Street() {
       look()
     }
     setSaid({ text: `In the calendar, ${on === today ? 'today' : dateName(on)}.`, label: 'Open', act, leadsTo: 'calendar' })
+  }
+  const move = (held: Held, to: Spot) => {
+    const one = heldOne(street, held)
+    const op = moveOp(street, held, to, today, crypto.randomUUID())
+    if (!one || !op) return
+    const on = landsOn(held, to)
+    // The day first: a long name is cut off at the end.
+    const text = `Moved to ${on === today ? 'today' : dateName(on)}, ${clockAt(to.from)}: ${one.title}.`
+    void store
+      .change(op, one.title, UNDO_MS)
+      .then((key) => setSaid({ text, label: 'Undo', act: () => void store.drop(key), isMove: true }))
   }
   /** The timer of the page that is open: on a step's page only its own. */
   const timer = running && (!subtask || running.session.subtask_id === subtask.id) ? running : undefined
@@ -436,6 +455,7 @@ function Street() {
             shows={calendarShows}
             onShow={setCalendarShows}
             onNew={newEvent}
+            onMove={move}
             onEvent={(event, on) => show({ sheet: 'event', event, day: on })}
             onActivity={(activity) => show({ sheet: 'activity', activity })}
             onTask={openTask}
@@ -562,6 +582,7 @@ function Street() {
             task={what.task}
             subject={what.subject}
             due={what.due}
+            from={what.from}
             onKind={what.anyKind ? asKind : undefined}
             onClose={close}
             onDelete={({ id, subject }) => {

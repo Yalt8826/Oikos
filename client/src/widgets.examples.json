@@ -17,16 +17,16 @@
   "state": {
     "tasks": [
       {"id": "read", "subject": "Read 30 pages", "due": "2026-12-01", "repeat_days": "0123456", "actor": "human"},
-      {"id": "eggs", "subject": "Buy eggs", "due": "2026-12-22", "repeat_days": null, "actor": "human"},
+      {"id": "eggs", "subject": "Buy eggs", "due": "2026-12-22", "repeat_days": null, "starts_at": "09:00", "ends_at": "09:30", "actor": "human"},
       {"id": "call", "subject": "Call the bank", "due": "2026-12-18", "repeat_days": null, "actor": "human"},
       {"id": "tax", "subject": "Tax papers", "due": "2026-12-02", "repeat_days": null, "actor": "human"},
-      {"id": "swim", "subject": "Swim", "due": "2026-12-01", "repeat_days": "024", "actor": "human"},
+      {"id": "swim", "subject": "Swim", "due": "2026-12-01", "repeat_days": "024", "starts_at": "18:00", "ends_at": "19:00", "actor": "human"},
       {"id": "bins", "subject": "Bins out", "due": "2026-12-01", "repeat_days": "6", "actor": "human"},
       {"id": "later", "subject": "Later", "due": "2026-12-24", "repeat_days": null, "actor": "human"},
       {"id": "gone", "subject": "Done before", "due": "2026-12-20", "repeat_days": null, "actor": "human"},
       {"id": "soon", "subject": "Starts tomorrow", "due": "2026-12-24", "repeat_days": "0123456", "actor": "human"},
       {"id": "work", "subject": "Stand-up", "due": "2026-12-01", "repeat_days": "01234", "actor": "human"},
-      {"id": "new", "subject": "New one", "due": "2026-12-23", "repeat_days": null, "actor": "human"}
+      {"id": "new", "subject": "New one", "due": "2026-12-23", "repeat_days": null, "starts_at": "17:00", "ends_at": "18:30", "actor": "human"}
     ],
     "done": [
       {"task_id": "gone", "day": "2026-12-22"},
@@ -107,9 +107,9 @@
       "shown": {
         "tasks": [
           {"id": "read", "line": "Every day. Counts for Reading and Pages. 0 of 1 subtask", "done": false},
-          {"id": "swim", "line": "Mon, Wed, Fri", "done": false},
+          {"id": "swim", "line": "18:00 to 19:00. Mon, Wed, Fri", "done": false},
           {"id": "work", "line": "Weekdays", "done": false},
-          {"id": "new", "line": "", "done": false},
+          {"id": "new", "line": "17:00 to 18:30", "done": false},
           {"id": "eggs", "line": "From yesterday. 0 of 1 subtask", "done": false},
           {"id": "call", "line": "From Friday", "done": false},
           {"id": "tax", "line": "From 2 December. 1 of 2 subtasks", "done": false}
@@ -137,9 +137,9 @@
       "shown": {
         "tasks": [
           {"id": "read", "line": "Every day. Counts for Reading and Pages. 0 of 1 subtask", "done": true},
-          {"id": "swim", "line": "Mon, Wed, Fri", "done": false},
+          {"id": "swim", "line": "18:00 to 19:00. Mon, Wed, Fri", "done": false},
           {"id": "work", "line": "Weekdays", "done": false},
-          {"id": "new", "line": "", "done": false},
+          {"id": "new", "line": "17:00 to 18:30", "done": false},
           {"id": "eggs", "line": "From yesterday. 0 of 1 subtask", "done": true},
           {"id": "call", "line": "From Friday", "done": false},
           {"id": "tax", "line": "From 2 December. 1 of 2 subtasks", "done": false}
@@ -166,9 +166,9 @@
       "shown": {
         "tasks": [
           {"id": "read", "line": "Every day. Counts for Reading and Pages. 0 of 1 subtask", "done": false},
-          {"id": "swim", "line": "Mon, Wed, Fri", "done": false},
+          {"id": "swim", "line": "18:00 to 19:00. Mon, Wed, Fri", "done": false},
           {"id": "work", "line": "Weekdays", "done": false},
-          {"id": "new", "line": "", "done": false},
+          {"id": "new", "line": "17:00 to 18:30", "done": false},
           {"id": "eggs", "line": "From yesterday. 0 of 1 subtask", "done": false},
           {"id": "call", "line": "From Friday", "done": false},
           {"id": "tax", "line": "From 2 December. 1 of 2 subtasks", "done": false}
@@ -242,7 +242,7 @@
       "shown": {
         "tasks": [
           {"id": "read", "line": "Every day. Counts for Reading and Pages. 0 of 1 subtask", "done": false},
-          {"id": "swim", "line": "Mon, Wed, Fri", "done": false},
+          {"id": "swim", "line": "18:00 to 19:00. Mon, Wed, Fri", "done": false},
           {"id": "soon", "line": "Every day", "done": false},
           {"id": "work", "line": "Weekdays", "done": false},
           {"id": "eggs", "line": "From Tuesday. 0 of 1 subtask", "done": false},
@@ -269,7 +269,7 @@
       "shown": {
         "tasks": [
           {"id": "read", "line": "Every day. Counts for Reading and Pages. 0 of 1 subtask", "done": false},
-          {"id": "swim", "line": "Mon, Wed, Fri", "done": false},
+          {"id": "swim", "line": "18:00 to 19:00. Mon, Wed, Fri", "done": false},
           {"id": "soon", "line": "Every day", "done": false},
           {"id": "work", "line": "Weekdays", "done": false},
           {"id": "eggs", "line": "From 22 December. 0 of 1 subtask", "done": false},

@@ -285,3 +285,13 @@ ul.said li + li {
   font-size: 15px;
   color: var(--text-quiet);
 }
+
+/* From and to, side by side. */
+.two-fields {
+  display: flex;
+  gap: 10px;
+}
+.two-fields > * {
+  flex: 1;
+  min-width: 0;
+}

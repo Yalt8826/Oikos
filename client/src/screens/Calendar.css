@@ -253,6 +253,18 @@
 .hours .worked span {
   color: var(--ink);
 }
+.hours .planned[data-done],
+.hours .planned[data-done] span {
+  color: var(--text-quiet);
+}
+/* What the mouse has hold of, and where it was. */
+.hours .moving {
+  z-index: 1;
+  pointer-events: none;
+}
+.hours [data-left] {
+  opacity: 0.45;
+}
 .hours .eaten {
   position: absolute;
   right: 0;
@@ -442,8 +454,11 @@ button.line {
   white-space: nowrap;
 }
 /* A short one has only room for its name. */
-.hours[data-narrow] .block[data-short] span {
+.hours[data-narrow] .block[data-short]:not(.moving) span {
   display: none;
+}
+.hours .moving[data-short] span {
+  flex: none;
 }
 
 .habit-row {
@@ -724,6 +739,16 @@ button.line {
   }
 }
 @media (hover: hover) {
+  .calendar-main [data-held],
+  .calendar-main [data-held] .words {
+    cursor: grab;
+    user-select: none;
+  }
+  .calendar-main [data-moving],
+  .calendar-main [data-moving] * {
+    cursor: grabbing;
+    user-select: none;
+  }
   .calendar :is(.turning, .mini-month) button:not([aria-pressed='true']):hover {
     background: var(--rule);
   }

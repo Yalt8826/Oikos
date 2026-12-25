@@ -5,7 +5,8 @@ import type { View } from '../street/store'
 import type { Kind } from './Calendar'
 import type { Opens } from './CalendarDay'
 import { Hours } from './CalendarHours'
-import { Lines, thingsOn } from './CalendarLines'
+import { hasHour, Lines, thingsOn } from './CalendarLines'
+import type { Moving } from './dragging'
 import { useMealsOf } from './FoodDayPage'
 
 type Props = Opens & {
@@ -15,10 +16,11 @@ type Props = Opens & {
   hidden: ReadonlySet<Kind>
   onDay: (day: Day) => void
   onNew: (day: Day, from: string) => void
+  moving: Moving | null
 }
 
 /** Several days side by side: a week on a PC, three days on a phone. */
-export function Week({ view, days, today, hidden, onDay, onNew, ...opens }: Props) {
+export function Week({ view, days, today, hidden, onDay, onNew, moving, ...opens }: Props) {
   const wide = useWide()
   const { street, past } = view
   const without = days.map((day) => {
@@ -27,7 +29,7 @@ export function Week({ view, days, today, hidden, onDay, onNew, ...opens }: Prop
       day,
       events: events.filter(({ starts_at }) => starts_at === null),
       activities: activities.filter(({ starts_at }) => starts_at === null),
-      tasks: tasks.filter((task) => !isDaily(task)),
+      tasks: tasks.filter((task) => !isDaily(task) && !hasHour(task, day)),
       habits,
     }
   })
@@ -46,6 +48,7 @@ export function Week({ view, days, today, hidden, onDay, onNew, ...opens }: Prop
             <div key={day} className="cell" onClick={({ target }) => (target as Element).closest('button') || onDay(day)}>
               <Lines
                 {...lines}
+                dragFrom={wide ? day : undefined}
                 onEvent={wide ? (event) => opens.onEvent(event, day) : undefined}
                 onActivity={wide ? opens.onActivity : undefined}
               />
@@ -63,7 +66,7 @@ export function Week({ view, days, today, hidden, onDay, onNew, ...opens }: Prop
           ))}
         </div>
       )}
-      <Hours {...{ view, days, today, hidden, onNew }} {...opens} />
+      <Hours {...{ view, days, today, hidden, onNew, moving }} {...opens} />
     </div>
   )
 }

@@ -144,10 +144,10 @@ function DoneLine({ view, task, today }: Pick<Props, 'view' | 'task' | 'today'>)
   const isThis = (item: { task: Task }) => item.task.id === task.id
   const listed = tasksToday(street, today).find(isThis)
   const past = listed ? undefined : allTasks(street, today).finished.find(isThis)
-  const line = taskLine(task, street.habits)
+  const line = taskLine(task, street.habits, listed ? today : task.due)
   if (!listed && !past) {
     const later = tasksLater(street, today).find(isThis)
-    const when = later ? laterLine(task, later.day, street.habits, today) : line || 'Tomorrow'
+    const when = later ? laterLine(task, later.day, street.habits, today) : task.repeat_days === null ? joinLines('Tomorrow', line) : line
     return (
       <p className="done-line">
         <By name={agentName(task.actor)} after={when} />

@@ -288,7 +288,10 @@ export class Store {
       const item = this.queue.find((queued) => queued.key === key)
       if (!item) continue // taken back meanwhile
       if (item.refused !== undefined) continue
-      if (item.holdUntil && item.holdUntil > this.now()) continue
+      if (item.holdUntil && item.holdUntil > this.now()) {
+        if (item.op.do.startsWith('delete-')) continue
+        return // what was moved may have been changed again since, and that has to come after
+      }
       try {
         const { method, path, body } = request(item.op)
         await this.ask(method, path, body)

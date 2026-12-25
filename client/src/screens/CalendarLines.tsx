@@ -1,8 +1,9 @@
 import { Icon } from '../parts/Icon'
 import { TickBox } from '../parts/TickBox'
 import { activitiesOn } from '../street/activities'
-import { eventsOn, habitsOn, tasksOn, type DayTask, type Past } from '../street/calendar'
+import { eventsOn, habitsOn, planOf, tasksOn, type DayTask, type Past } from '../street/calendar'
 import type { Day } from '../street/days'
+import { canMove, heldName } from '../street/moving'
 import type { Activity, CalendarEvent, Street } from '../street/ops'
 import type { Kind } from './Calendar'
 
@@ -17,6 +18,10 @@ export const thingsOn = ({ street, past, today, hidden }: Seen, day: Day) => ({
   habits: hidden.has('habits') ? [] : habitsOn(street, day, today),
 })
 
+export const hasHour = ({ task }: DayTask, day: Day) => task !== undefined && planOf(task, day) !== null
+/** What a mouse takes hold of, to plan it for an hour. */
+export const heldTask = (item: DayTask, day: Day) => (canMove(item) ? heldName({ kind: 'task', id: item.id, day }) : undefined)
+
 /** So many lines fit into a day. */
 export const LINES = 4
 
@@ -27,10 +32,12 @@ type Props = {
   /** Left out on a phone, where a tap anywhere opens the day. */
   onEvent?: ((event: CalendarEvent) => void) | undefined
   onActivity?: ((activity: Activity) => void) | undefined
+  /** The day, where its tasks can be dragged onto an hour. */
+  dragFrom?: Day | undefined
 }
 
 /** A day's things by name, a line for each, and then how many more there are. */
-export function Lines({ events, activities, tasks, onEvent, onActivity }: Props) {
+export function Lines({ events, activities, tasks, onEvent, onActivity, dragFrom }: Props) {
   const named = events.length + activities.length
   const lines = named + tasks.length
   const room = lines > LINES ? LINES - 1 : LINES
@@ -48,10 +55,10 @@ export function Lines({ events, activities, tasks, onEvent, onActivity }: Props)
           <span>{activity.title}</span>
         </Line>
       ))}
-      {tasks.slice(0, Math.max(0, room - named)).map(({ id, subject, done }) => (
-        <span key={id} className="line of-tasks" data-done={done || undefined}>
-          <TickBox mark={done ? 'done' : 'open'} />
-          <span>{subject}</span>
+      {tasks.slice(0, Math.max(0, room - named)).map((item) => (
+        <span key={item.id} className="line of-tasks" data-done={item.done || undefined} data-held={dragFrom && heldTask(item, dragFrom)}>
+          <TickBox mark={item.done ? 'done' : 'open'} />
+          <span>{item.subject}</span>
         </span>
       ))}
       {lines > room && <span className="line rest">{lines - room} more</span>}

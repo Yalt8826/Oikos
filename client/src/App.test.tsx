@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PastDay } from './street/calendar'
-import { apply, EMPTY, type Activity, type ActivityValues, type CalendarEvent, type EventValues, type Meal, type Op, type PageChange, type SessionChange, type Street } from './street/ops'
+import { apply, EMPTY, type Activity, type ActivityValues, type CalendarEvent, type EventValues, type Meal, type Op, type PageChange, type SessionChange, type Street, type TaskChange } from './street/ops'
 import type { DaysChange } from './street/series'
 
 const WEDNESDAY = '2026-12-23'
@@ -81,6 +81,8 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
       activities: { do: 'add-activity', activity: made },
     }
     street = apply(street, ops[kind ?? ''] as Op)
+  } else if (kind === 'tasks' && method === 'PATCH') {
+    street = apply(street, { do: 'edit-task', id, change: JSON.parse(String(body)) as TaskChange })
   } else if (kind === 'events') {
     if (method === 'DELETE') street = apply(street, { do: 'delete-event', id })
     else street = apply(street, { do: 'edit-event', id, change: JSON.parse(String(body)) as Partial<EventValues> })
@@ -1598,4 +1600,113 @@ test('three days that go on beyond the weeks of their month are asked for whole'
   fireEvent.click(await button(/^28 February/))
   fireEvent.click(await screen.findByRole('tab', { name: '3 days' }))
   await waitFor(() => expect(asked.filter((url) => url.includes('/past')).at(-1)).toMatch(/first=2027-02-28&last=2027-03-02/))
+})
+
+const SET = { id: 'task-set', subject: 'Problem set', due: WEDNESDAY, repeat_days: null, starts_at: '19:00', ends_at: '20:30', actor: 'human' }
+
+test('a task is planned for an hour, and says so', async () => {
+  await start()
+  fireEvent.click(await button('Open Buy eggs'))
+  fireEvent.click(await button('Edit'))
+  const about = sheet('Task')
+  expect(about.queryByLabelText('From')).toBeNull()
+  fireEvent.click(about.getByRole('button', { name: 'Today' }))
+  fireEvent.click(about.getByRole('button', { name: 'From and to' }))
+  type(about.getByLabelText('From'), '19:30')
+  expect(about.getByLabelText<HTMLInputElement>('To').value).toBe('20:30') // as long as before
+  type(about.getByLabelText('To'), '19:30')
+  expect(about.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true)
+  type(about.getByLabelText('To'), '20:15')
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[0]?.body).toEqual({ due: WEDNESDAY, starts_at: '19:30', ends_at: '20:15' }))
+  expect(await screen.findByText(/19:30 to 20:15/)).toBeTruthy()
+  fireEvent.click(await button('Edit'))
+  fireEvent.click(sheet('Task').getByRole('button', { name: 'Any time' }))
+  fireEvent.click(sheet('Task').getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[1]?.body).toEqual({ starts_at: null, ends_at: null }))
+})
+
+test('a clicked hour goes along when a new event turns out to be a task; after midnight it is late the day before', async () => {
+  wide = true
+  street = { ...street, tasks: [SET, { ...SET, id: 'task-late', subject: 'Read on', starts_at: '00:30', ends_at: '01:00' }] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Week' }))
+  expect(byTheClock('Wednesday, 23 December').getAllByRole('button').map((one) => one.getAttribute('aria-label'))).toEqual([
+    'Problem set, 19:00 to 20:30',
+    'Read on, 00:30 to 01:00',
+  ])
+  const friday = screen.getByRole('group', { name: 'Friday, 25 December, by the clock' })
+  friday.getBoundingClientRect = () => ({ top: 0, height: 1700 }) as DOMRect // 08:00 to 01:00
+  fireEvent.click(friday, { clientY: 1650 })
+  expect([field('Event', 'Day').value, field('Event', 'From').value]).toEqual(['2026-12-26', '00:30'])
+  type(field('Event', 'What is it?'), 'Tidy up')
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Task' }))
+  expect([field('Task', 'Date').value, field('Task', 'From').value, field('Task', 'To').value]).toEqual(['2026-12-25', '00:30', '01:30'])
+  fireEvent.click(sheet('Task').getByRole('button', { name: 'Event' }))
+  expect(field('Event', 'Day').value).toBe('2026-12-26')
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Task' }))
+  fireEvent.click(sheet('Task').getByRole('button', { name: 'Add task' }))
+  await waitFor(() => expect(wrote[0]?.body).toMatchObject({ subject: 'Tidy up', due: '2026-12-25', starts_at: '00:30', ends_at: '01:30' }))
+})
+
+/** The week on a PC, where every column is 100 wide, and an hour 100 high from 08:00 on. */
+async function weekToDragIn() {
+  wide = true
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Week' }))
+  screen.getAllByRole('group', { name: /by the clock$/ }).forEach((column, n) => {
+    column.getBoundingClientRect = () => {
+      const height = (Number(column.dataset.last) - Number(column.dataset.first)) * 100
+      return { left: n * 100, right: n * 100 + 100, top: 0, bottom: height, height } as DOMRect
+    }
+  })
+}
+/** Pressed at its top edge, moved, and let go there. */
+function drag(block: HTMLElement, x: number, y: number, pointerType = 'mouse') {
+  fireEvent.pointerDown(block, { pointerType, button: 0, clientX: 0, clientY: 0 })
+  fireEvent.pointerMove(window, { clientX: x, clientY: y })
+  return () => {
+    fireEvent.pointerUp(window, { clientX: x, clientY: y })
+    fireEvent.click(block)
+  }
+}
+
+test('with a mouse an event is dragged to another day and hour, of a series only that one, and it can be undone', async () => {
+  street = { ...street, events: [lecture()] }
+  await weekToDragIn()
+  const monday = byTheClock('Monday, 21 December')
+  const drop = drag(monday.getByRole('button', { name: /^DSA/ }), 350, 608)
+  const thursday = byTheClock('Thursday, 24 December')
+  expect(thursday.getByText('14:00 to 15:00')).toBeTruthy()
+  const column = screen.getByRole('group', { name: 'Thursday, 24 December, by the clock' })
+  const { left, right, height } = column.getBoundingClientRect()
+  column.getBoundingClientRect = () => ({ left, right, top: -200, bottom: height - 200, height }) as DOMRect
+  fireEvent.scroll(window) // two hours further
+  expect(thursday.getByText('16:00 to 17:00')).toBeTruthy()
+  drop()
+  expect(screen.queryByRole('heading', { name: 'Edit event' })).toBeNull() // letting go is not a click
+  expect(byTheClock('Thursday, 24 December').getByRole('button', { name: 'DSA lecture, 16:00 to 17:00' })).toBeTruthy()
+  expect(monday.queryByRole('button', { name: /^DSA/ })).toBeNull()
+  expect(await screen.findByText('Moved to 24 December, 16:00: DSA lecture.')).toBeTruthy()
+  fireEvent.click(await button('Undo'))
+  expect(await monday.findByRole('button', { name: 'DSA lecture, 10:00 to 11:00' })).toBeTruthy()
+  expect(byTheClock('Wednesday, 23 December').getByRole('button', { name: /^DSA/ })).toBeTruthy()
+  expect(wrote).toEqual([])
+})
+
+test('a task of the day is dropped onto an hour; a finger, Esc and a day that is over leave it where it is', async () => {
+  await weekToDragIn()
+  const eggs = () => screen.getByText('Buy eggs')
+  drag(eggs(), 450, 100, 'touch')
+  expect(screen.queryByText('09:00 to 10:00')).toBeNull()
+  const drop = drag(eggs(), 450, 100)
+  fireEvent.keyDown(window, { key: 'Escape' })
+  drop()
+  drag(eggs(), 50, 100)()
+  expect(screen.queryByText(/^Moved to/)).toBeNull()
+  drag(eggs(), 450, 100)()
+  expect(byTheClock('Friday, 25 December').getByRole('button', { name: 'Buy eggs, 09:00 to 10:00' })).toBeTruthy()
+  expect(await screen.findByText('Moved to 25 December, 09:00: Buy eggs.')).toBeTruthy()
 })

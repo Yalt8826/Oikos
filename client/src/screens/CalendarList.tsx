@@ -36,7 +36,7 @@ export function CalendarList({ view, today, onEvent, onActivity, onTask }: Props
       return <ActivityRow key={item.key} activity={item.activity} on={on} onOpen={() => onActivity(item.activity)} />
     }
     const { task, done, day } = item
-    const line = joinLines(on, taskLine(task, street.habits))
+    const line = joinLines(on, taskLine(task, street.habits, day))
     return day === today ? (
       <TickableTask key={item.key} {...{ view, task, day, done, line }} onOpen={() => onTask(task)} />
     ) : (

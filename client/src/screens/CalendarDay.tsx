@@ -15,7 +15,7 @@ import type { Activity, CalendarEvent, Habit, Meal, Task } from '../street/ops'
 import type { View } from '../street/store'
 import { tickHabit, tickTask } from '../timer'
 import type { Kind } from './Calendar'
-import { thingsOn } from './CalendarLines'
+import { hasHour, heldTask, thingsOn } from './CalendarLines'
 import { Meals } from './Food'
 import { TickableTask } from './TickableTask'
 import { agentName, joinLines, taskLine, todayLine } from './words'
@@ -70,14 +70,15 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity
         <Section of="tasks" icon="tasks" title="Tasks" note={worked && `${worked} worked`}>
           <ul className="card">
             {tasks.map(({ id, subject, done, task, today: item }) => {
-              const line = item ? todayLine(item, street.habits, today) : task ? taskLine(task, street.habits) : ''
+              const line = item ? todayLine(item, street.habits, today) : task ? taskLine(task, street.habits, day) : ''
               const meta = joinLines(line, workedOn(sessions, id))
               return task && day === today ? (
-                <TickableTask key={id} {...{ view, task, day, done }} line={meta} onOpen={() => onTask(task)} />
+                <TickableTask key={id} {...{ view, task, day, done }} held={heldTask({ id, subject, done, task }, day)} line={meta} onOpen={() => onTask(task)} />
               ) : (
                 <ComingRow
                   key={id}
                   {...{ subject, meta, done }}
+                  held={heldTask({ id, subject, done, task }, day)}
                   by={task ? agentName(task.actor) : ''}
                   onOpen={task && (() => onTask(task))}
                 />
@@ -138,7 +139,6 @@ function HabitRow({ view, habit, done, today }: { view: View; habit: Habit; done
   )
 }
 
-
 type WholeDayProps = Pick<Props, 'view' | 'day' | 'today' | 'hidden' | 'onEvent' | 'onActivity' | 'onTask'>
 
 /** What has a day but no hour. On today a tap ticks it. On a PC tasks and habits are listed beside the hours instead. */
@@ -148,7 +148,7 @@ export function WholeDay({ view, day, today, hidden, onEvent, onActivity, onTask
   const all = thingsOn({ street, past, today, hidden }, day)
   const events = all.events.filter(({ starts_at }) => starts_at === null)
   const activities = all.activities.filter(({ starts_at }) => starts_at === null)
-  const [tasks, habits] = wide ? [[], []] : [all.tasks, all.habits]
+  const [tasks, habits] = wide ? [[], []] : [all.tasks.filter((task) => !hasHour(task, day)), all.habits]
   if (events.length + activities.length + tasks.length + habits.length === 0) return null
   const tap = ({ task, done }: DayTask) => {
     if (!task) return undefined

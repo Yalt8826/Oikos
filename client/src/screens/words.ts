@@ -5,24 +5,28 @@ import type { Activity, CalendarEvent, Change, Habit, Page, Session, Task } from
 import { endOf, isHome, type Pomodoro, type Work } from '../street/pomodoro'
 import { spell, totalOf } from '../street/sessions'
 
-/** 'Every day. Counts for Reading' */
-export function taskLine(task: Task, habits: readonly Habit[]): string {
-  if (task.repeat_days === null) return ''
+/** '17:00 to 18:30'. One that was carried over to another day has lost its hour. */
+const hoursLine = ({ repeat_days, due, starts_at, ends_at }: Task, day: Day) =>
+  starts_at && ends_at && (repeat_days !== null || due === day) ? `${starts_at} to ${ends_at}` : ''
+
+/** '21:30 to 22:15. Every day. Counts for Reading', on its own day or on another. */
+export function taskLine(task: Task, habits: readonly Habit[], day = task.due): string {
+  if (task.repeat_days === null) return hoursLine(task, day)
   const linked = habits.filter(({ task_id }) => task_id === task.id).map(({ name }) => name)
-  return repeats(task.repeat_days) + (linked.length ? `. Counts for ${linked.join(' and ')}` : '')
+  return joinLines(hoursLine(task, day), repeats(task.repeat_days), linked.length ? `Counts for ${linked.join(' and ')}` : '')
 }
 
 export function todayLine({ task, carriedFrom }: TodayTask, habits: readonly Habit[], today: Day): string {
-  return carriedFrom ? `From ${dayFrom(carriedFrom, today)}` : taskLine(task, habits)
+  return carriedFrom ? `From ${dayFrom(carriedFrom, today)}` : taskLine(task, habits, today)
 }
 
-/** When a one-time task is due: 'From yesterday', 'Today', 'Friday', '1 January' */
-export const dueLine = ({ due }: Task, today: Day) =>
-  due < today ? `From ${dayFrom(due, today)}` : dayTitle(due, today)
+/** When a one-time task is due: 'From yesterday', 'Today. 17:00 to 18:30', 'Friday', '1 January' */
+export const dueLine = (task: Task, today: Day) =>
+  task.due < today ? `From ${dayFrom(task.due, today)}` : joinLines(dayTitle(task.due, today), hoursLine(task, task.due))
 
 /** For a task that is neither today nor tomorrow: 'Friday', '1 January', 'Every Sunday' */
 export function laterLine(task: Task, day: Day, habits: readonly Habit[], today: Day): string {
-  if (task.repeat_days === null) return capital(dayFrom(day, today))
+  if (task.repeat_days === null) return joinLines(capital(dayFrom(day, today)), hoursLine(task, day))
   // Repeating tasks that have begun come up within a week, which their weekdays already say.
   return joinLines(task.due > today ? `From ${dayFrom(day, today)}` : '', taskLine(task, habits))
 }

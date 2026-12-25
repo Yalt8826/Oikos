@@ -4,10 +4,9 @@ import { CountsFor } from '../parts/CountsFor'
 import { Choices, Field, SheetActions } from '../parts/Form'
 import { WhatKind, type AsKind } from '../parts/WhatKind'
 import { ACTIVITY_KINDS, habitFor, kindOf, lastOf, timeIn } from '../street/activities'
-import { clockAt, hoursOf } from '../street/calendar'
+import { clockAfter, clockAt } from '../street/calendar'
 import { addDays, dateName, dateOf, weekdayName, type Day } from '../street/days'
 import type { Activity, ActivityValues, Habit } from '../street/ops'
-import './EventSheet.css'
 
 type Props = {
   today: Day
@@ -28,7 +27,6 @@ type Props = {
 }
 
 const clockOf = (at: Date) => clockAt(at.getHours() * 60 + at.getMinutes())
-const anHourAfter = (clock: string) => clockAt((hoursOf({ starts_at: clock, ends_at: clock })?.from ?? 0) + 60)
 
 /** It has just ended, unless it is asked for on a day before: that was in the evening, most likely. */
 function usual(asked: Day, today: Day, from: string | undefined) {
@@ -36,7 +34,7 @@ function usual(asked: Day, today: Day, from: string | undefined) {
   now.setMinutes(Math.floor(now.getMinutes() / 5) * 5)
   if (asked < today || (from && asked === today)) {
     const starts_at = from ?? '20:00'
-    return { day: asked, starts_at, ends_at: anHourAfter(starts_at) }
+    return { day: asked, starts_at, ends_at: clockAfter(starts_at, 60) }
   }
   const began = new Date(now.getTime() - 60 * 60_000)
   return { day: dateOf(began), starts_at: clockOf(began), ends_at: clockOf(now) }

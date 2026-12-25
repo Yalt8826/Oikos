@@ -3,11 +3,13 @@ import { Icon } from '../parts/Icon'
 import { blocksOn, clockAt, hoursShown, sessionsOn } from '../street/calendar'
 import { addDays, dateName, minutesOn, weekdayName, type Day } from '../street/days'
 import { figure, mealsOf } from '../street/meals'
+import { canMove, heldName, heldOne } from '../street/moving'
 import type { View } from '../street/store'
 import { firstWords } from '../writing'
 import type { Kind } from './Calendar'
 import type { Opens } from './CalendarDay'
 import { thingsOn } from './CalendarLines'
+import type { Moving } from './dragging'
 
 type Props = Opens & {
   view: View
@@ -16,30 +18,34 @@ type Props = Opens & {
   today: Day
   hidden: ReadonlySet<Kind>
   onNew: (day: Day, from: string) => void
+  /** What a mouse has hold of. */
+  moving: Moving | null
 }
 
+const MIDNIGHT = 24 * 60
+
 /** Days by the clock: what was planned is an outline, what was done is filled. */
-export function Hours({ view, days, today, hidden, onNew, ...opens }: Props) {
+export function Hours({ view, days, today, hidden, onNew, moving, ...opens }: Props) {
   const { street, past } = view
   const now = useMinutes()
   const columns = days.map((day) => {
-    const { events, activities } = thingsOn({ street, past, today, hidden }, day)
+    const { events, activities, tasks } = thingsOn({ street, past, today, hidden }, day)
     const sessions = hidden.has('sessions') ? [] : sessionsOn(street, past, day, today)
     const meals = hidden.has('meals') ? [] : mealsOf(street, day)
     return {
       day,
-      blocks: blocksOn({ events, activities, sessions }, day, new Date(now)),
+      blocks: blocksOn({ events, activities, tasks, sessions }, day, new Date(now)),
       meals: meals.map((meal) => ({ meal, at: minutesOn(day, new Date(meal.eaten_at)) })),
       current: day === today ? minutesOn(day, new Date(now)) : null,
     }
   })
   // All of them show the same hours, so what is side by side is at the same time.
-  const { first, last } = hoursShown(
-    columns.flatMap(({ blocks, meals, current }) => {
-      const points = [...meals.map(({ at }) => at), ...(current === null ? [] : [current])]
-      return [...blocks, ...points.map((at) => ({ from: at, to: at }))]
-    }),
-  )
+  const spans = columns.flatMap(({ blocks, meals, current }) => {
+    const points = [...meals.map(({ at }) => at), ...(current === null ? [] : [current])]
+    return [...blocks, ...points.map((at) => ({ from: at, to: at }))]
+  })
+  // While something is moved the whole evening is there to put it.
+  const { first, last } = hoursShown(moving ? [...spans, { from: MIDNIGHT, to: MIDNIGHT }] : spans)
   return (
     <div className="hours" data-narrow={days.length > 1 || undefined} style={{ height: `calc(var(--hour) * ${last - first})` }}>
       {Array.from({ length: last - first - 1 }, (_, n) => (
@@ -48,7 +54,7 @@ export function Hours({ view, days, today, hidden, onNew, ...opens }: Props) {
         </span>
       ))}
       {columns.map((column) => (
-        <Column key={column.day} {...column} {...{ view, first, last, onNew }} {...opens} withFigures={days.length === 1} />
+        <Column key={column.day} {...column} {...{ view, today, first, last, onNew, moving }} {...opens} withFigures={days.length === 1} />
       ))}
     </div>
   )
@@ -56,6 +62,7 @@ export function Hours({ view, days, today, hidden, onNew, ...opens }: Props) {
 
 type ColumnProps = Opens & {
   view: View
+  today: Day
   day: Day
   blocks: ReturnType<typeof blocksOn>
   meals: readonly { meal: Parameters<Opens['onMeal']>[0]; at: number }[]
@@ -66,14 +73,23 @@ type ColumnProps = Opens & {
   /** There is room for what a meal had. */
   withFigures: boolean
   onNew: Props['onNew']
+  moving: Moving | null
 }
 
-function Column({ view, day, blocks, meals, current, first, last, withFigures, onNew, onEvent, onActivity, onTask, onMeal }: ColumnProps) {
+function Column({ view, today, day, moving, blocks, meals, current, first, last, withFigures, onNew, onEvent, onActivity, onTask, onMeal }: ColumnProps) {
   const down = (minute: number) => `calc(var(--hour) * ${(minute - first * 60) / 60})`
   const taskOf = (id: string) => view.street.tasks.find((task) => task.id === id)
+  const height = (from: number, to: number) => `calc(var(--hour) * ${(to - from) / 60})`
+  const left = moving && heldName(moving.held)
+  const isTask = moving?.held.kind === 'task'
+  // Nothing can be planned to be done on a day that is over.
+  const there = moving?.to?.day === day && !(isTask && day < today) ? moving.to : null
   return (
     <div
       className="column"
+      data-day={day}
+      data-first={first}
+      data-last={last}
       role="group"
       aria-label={`${weekdayName(day)}, ${dateName(day)}, by the clock`}
       onClick={({ target, currentTarget, clientY }) => {
@@ -84,28 +100,41 @@ function Column({ view, day, blocks, meals, current, first, last, withFigures, o
       }}
     >
       {blocks.map((block) => {
-        const { key, title, about, from, to, lane, lanes } = block
+        const { key, title, about, from, to, lane, lanes, isInside, isCovered } = block
         const task = 'session' in block ? taskOf(block.session.task_id) : undefined
         const open =
           'event' in block
             ? () => onEvent(block.event, day)
             : 'activity' in block
               ? () => onActivity(block.activity)
-              : task && (() => onTask(task))
+              : 'task' in block
+                ? () => onTask(block.task)
+                : task && (() => onTask(task))
+        const kind = 'event' in block ? 'event' : 'task'
+        const held = ('event' in block || 'task' in block) && canMove(block) ? heldName({ kind, id: key, day }) : undefined
         const end = Math.min(to, last * 60)
+        const inset = isInside ? 4 : 0
         return (
           <button
             key={key}
             type="button"
-            className={`block ${'event' in block ? 'planned' : 'activity' in block ? 'worked' : 'worked of-tasks'}`}
+            className={`block ${'event' in block || 'task' in block ? 'planned' : 'worked'} ${'task' in block || 'session' in block ? 'of-tasks' : ''}`.trim()}
             data-short={end - from < 50 || undefined}
-            style={{ top: down(from), height: `calc(var(--hour) * ${(end - from) / 60})`, left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}
+            data-held={held}
+            data-left={(held !== undefined && held === left) || undefined}
+            data-done={('done' in block && block.done) || undefined}
+            style={{
+              top: down(from),
+              height: height(from, end),
+              left: `calc(${(lane / lanes) * 100}% + ${inset}px)`,
+              width: `calc(${100 / lanes}% - ${2 * inset}px)`,
+            }}
             aria-label={`${title}, ${clockAt(from)} to ${clockAt(to)}`}
             disabled={!open}
             onClick={open}
           >
-            <strong>{title}</strong>
-            {about && <span>{about}</span>}
+            {!isCovered && <strong>{title}</strong>}
+            {!isCovered && about && <span>{about}</span>}
           </button>
         )
       })}
@@ -125,6 +154,19 @@ function Column({ view, day, blocks, meals, current, first, last, withFigures, o
           <Icon name="food" size={15} weight={2.2} />
         </button>
       ))}
+      {moving && there && (
+        <div
+          className={`block planned moving ${isTask ? 'of-tasks' : ''}`}
+          data-short={moving.long < 50 || undefined}
+          style={{ top: down(there.from), height: height(there.from, there.from + moving.long), left: 0, width: '100%' }}
+        >
+          <strong>{heldOne(view.street, moving.held)?.title}</strong>
+          <span>
+            {clockAt(there.from)}
+            {moving.long >= 50 && ` to ${clockAt(there.from + moving.long)}`}
+          </span>
+        </div>
+      )}
       {current !== null && <span className="now" style={{ top: down(current) }} />}
     </div>
   )

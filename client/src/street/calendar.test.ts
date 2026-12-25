@@ -111,4 +111,33 @@ describe('by the clock', () => {
     expect(calendar.hoursShown([{ from: 350, to: 400 }, { from: 1470, to: 1515 }])).toEqual({ first: 5, last: 26 })
     expect(calendar.hoursShown([{ from: 1320, to: 2800 }])).toEqual({ first: 8, last: 30 })
   })
+
+  const task = { id: 'set', subject: 'Problem set', due: TODAY, repeat_days: null, starts_at: '17:00', ends_at: '18:30', actor: 'human' }
+  const daily = { ...task, id: 'read', repeat_days: '0123456', due: '2026-12-01', starts_at: '00:30', ends_at: '01:00' }
+  test('a task is planned on its own day, and has no hour once it is carried over', () => {
+    expect(calendar.planOf(task, TODAY)).toEqual({ from: 1020, to: 1110 })
+    expect(calendar.planOf(task, '2026-12-24')).toBeNull()
+    expect(calendar.planOf({ ...task, starts_at: null, ends_at: null }, TODAY)).toBeNull()
+    expect(calendar.planOf({ id: 'old', subject: 'Kept before', due: TODAY, repeat_days: null, actor: 'human' }, TODAY)).toBeNull()
+  })
+  test('one after midnight is late that night', () => {
+    expect(calendar.planOf(daily, TODAY)).toEqual({ from: 1470, to: 1500 })
+    expect(calendar.planOf(daily, '2026-11-30')).toBeNull() // before it began
+  })
+  test('work on a planned task lies inside its plan, and other work beside it', () => {
+    const session = (id: string, task_id: string, from: number, to: number): calendar.Worked => ({
+      ...{ id, task_id, day: TODAY, subject: task_id },
+      started_at: new Date(2026, 11, 23, 0, from).toISOString(),
+      ended_at: new Date(2026, 11, 23, 0, to).toISOString(),
+    })
+    const sessions = [session('in time', 'set', 1025, 1120), session('at noon', 'set', 720, 750), session('else', 'read', 1030, 1060)]
+    const tasks = [{ id: 'set', subject: 'Problem set', done: false, task }]
+    const blocks = calendar.blocksOn({ events: [], activities: [], tasks, sessions }, TODAY, new Date())
+    expect(blocks.map(({ key, lane, lanes, isInside, isCovered }) => [key, `${lane + 1}/${lanes}`, isInside ?? isCovered])).toEqual([
+      ['at noon', '1/1', false],
+      ['set', '1/2', true],
+      ['in time', '1/2', true],
+      ['else', '2/2', false],
+    ])
+  })
 })

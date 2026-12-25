@@ -42,6 +42,20 @@ export function clockAt(minute: number): string {
   return `${two(Math.floor(minute / 60) % 24)}:${two(minute % 60)}`
 }
 
+/** '10:30' and 45 minutes: '11:15' */
+export const clockAfter = (clock: string, minute: number) => clockAt(minutes(clock) + minute)
+
+/** Until 04:00 the day before goes on for a task, so one at 00:30 is late that night. */
+export const NIGHT = 4 * 60
+export const isNight = (clock: string) => minutes(clock) < NIGHT
+
+/** When a task is planned on a day. One that was carried over is not: that hour is gone. */
+export function planOf(task: Task, day: Day): Span | null {
+  const isItsDay = task.repeat_days === null ? task.due === day : fallsOn(task, day)
+  const hours = isItsDay ? hoursOf({ starts_at: task.starts_at ?? null, ends_at: task.ends_at ?? null }) : null
+  return hours && hours.from < NIGHT ? { from: hours.from + DAY, to: hours.to + DAY } : hours
+}
+
 /** A task on a day of the calendar. */
 export type DayTask = {
   id: string
@@ -101,9 +115,10 @@ type Span = { from: number; to: number }
 /** So short that its name would not fit any more. */
 const SHORTEST = 24
 
+type Lane = { lane: number; lanes: number }
 /** Puts what overlaps side by side: in which lane each goes, and of how many. */
-export function sideBySide<T extends Span>(spans: readonly T[]): (T & { lane: number; lanes: number })[] {
-  const placed: (T & { lane: number; lanes: number })[] = []
+export function sideBySide<T extends Span>(spans: readonly T[]): (T & Lane)[] {
+  const placed: (T & Lane)[] = []
   let group: typeof placed = []
   let over = 0
   const end = ({ from, to }: Span) => Math.max(to, from + SHORTEST)
@@ -126,12 +141,20 @@ export type Block = Span & {
   title: string
   /** 'Hall 2', '1 h 25 min' */
   about: string
-} & ({ event: CalendarEvent } | { activity: Activity } | { session: Worked })
+  /** Work on a planned task lies inside its plan, which then needs no name. */
+  isInside?: boolean
+  isCovered?: boolean
+} & ({ event: CalendarEvent } | { activity: Activity } | { task: Task; done: boolean } | { session: Worked })
 
-type OnDay = { events: readonly CalendarEvent[]; activities: readonly Activity[]; sessions: readonly Worked[] }
+type OnDay = {
+  events: readonly CalendarEvent[]
+  activities: readonly Activity[]
+  tasks: readonly DayTask[]
+  sessions: readonly Worked[]
+}
 
 /** Everything with an hour on a day: what was planned, and what was done. */
-export function blocksOn({ events, activities, sessions }: OnDay, day: Day, now: Date) {
+export function blocksOn({ events, activities, tasks, sessions }: OnDay, day: Day, now: Date): (Block & Lane)[] {
   const planned = events.flatMap((event): Block[] => {
     const hours = hoursOf(event)
     return hours ? [{ ...hours, key: event.id, title: event.title, about: event.place, event }] : []
@@ -147,7 +170,23 @@ export function blocksOn({ events, activities, sessions }: OnDay, day: Day, now:
     const to = Math.max(from, minutesOn(day, session.ended_at ? new Date(session.ended_at) : now))
     return { from, to, key: session.id, title: session.subject, about: spell((to - from) * 60), session }
   })
-  return sideBySide([...planned, ...done, ...worked])
+  const isInside = (session: Block, plan: Block) =>
+    'session' in session && 'task' in plan && session.session.task_id === plan.task.id && session.from < plan.to && session.to > plan.from
+  const plans = tasks.flatMap(({ task, done }): Block[] => {
+    const plan = task && planOf(task, day)
+    return plan ? [{ ...plan, key: task.id, title: task.subject, about: done ? 'Done' : '', task, done }] : []
+  })
+  const alone = worked.filter((session) => !plans.some((plan) => isInside(session, plan)))
+  // A plan and the work inside it are placed as one, as long as both together.
+  const placed = [...planned, ...done, ...plans, ...alone].map((block) => {
+    const inside = worked.filter((session) => isInside(session, block))
+    const all = [block, ...inside]
+    return { block, inside, from: Math.min(...all.map(({ from }) => from)), to: Math.max(...all.map(({ to }) => to)) }
+  })
+  return sideBySide(placed).flatMap(({ block, inside, lane, lanes }) => [
+    { ...block, lane, lanes, isCovered: inside.length > 0 },
+    ...inside.map((session) => ({ ...session, lane, lanes, isInside: true })),
+  ])
 }
 
 /** The hours to draw: the usual ones, and more only for what lies outside them. */

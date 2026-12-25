@@ -79,12 +79,12 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
                 String repeat = task.getString("repeat_days");
                 if (falls(next, from, repeat)) tomorrow++;
                 if (!falls(day, from, repeat) && !done) continue;
-                line = repeats(repeat) + countsFor(id, habits);
+                line = join(hours(task), repeats(repeat) + countsFor(id, habits));
             } else {
                 if (days.isEmpty() && from.equals(next)) tomorrow++;
                 if (!done && !(days.isEmpty() && !from.isAfter(day))) continue;
                 late = from.isBefore(day);
-                line = late ? "From " + dayFrom(from, day) : "";
+                line = late ? "From " + dayFrom(from, day) : from.equals(day) ? hours(task) : "";
             }
             line = join(line, subtasks(id, objects(state, "subtasks")));
             (late ? carried : own).add(new Task(id, task.getString("subject"), line, done));
@@ -175,6 +175,12 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
         int count = 0;
         for (int n = 0; n < 7; n++) if (days.contains(monday.plusDays(n).toString())) count++;
         return count;
+    }
+
+    /** "17:00 to 18:30". Data from before there were any does not have them. */
+    private static String hours(JSONObject task) throws JSONException {
+        boolean has = !task.isNull("starts_at") && !task.isNull("ends_at");
+        return has ? task.getString("starts_at") + " to " + task.getString("ends_at") : "";
     }
 
     private static String countsFor(String task, List<JSONObject> habits) throws JSONException {

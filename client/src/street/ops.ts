@@ -8,6 +8,9 @@ export type Task = {
   due: Day
   /** Weekdays as digits, Monday 0; null for a one-time task. */
   repeat_days: string | null
+  /** '17:00', when it is meant to be done on its day; null: at any time. Missing from a copy kept before there were any. */
+  starts_at?: string | null
+  ends_at?: string | null
   actor: string
 }
 /** A step of a task. Its tick stays when the task repeats: it tracks the work, not the day. */
@@ -183,7 +186,7 @@ export type Street = {
   activities: readonly Activity[]
 }
 
-export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days'>>
+export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days' | 'starts_at' | 'ends_at'>>
 export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
 export type EventValues = Omit<CalendarEvent, 'id' | 'actor' | 'skip'>
@@ -194,7 +197,7 @@ export type SessionChange = Partial<{ ended_at: string; note: string; subtask_id
 type Started = Pick<Session, 'id' | 'task_id' | 'subtask_id' | 'day' | 'started_at'>
 
 export type Op =
-  | { do: 'add-task'; task: Pick<Task, 'id' | 'subject' | 'due' | 'repeat_days'> }
+  | { do: 'add-task'; task: Omit<Task, 'actor'> }
   | { do: 'edit-task'; id: string; change: TaskChange }
   | { do: 'delete-task'; id: string }
   | { do: 'tick-task'; id: string; day: Day; on: boolean }
