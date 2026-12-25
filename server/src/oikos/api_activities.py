@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Request
 
 from . import activities
-from .api_events import Clock, Place
-from .api_street import Body, Id, Subject, Today, Write, not_ahead
+from .api_events import Place
+from .api_street import Body, Clock, Id, Subject, Today, Write, not_ahead
 
 router = APIRouter()
 

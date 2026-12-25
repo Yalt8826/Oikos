@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's calendar, activities, tasks, habits, notes, meals."
-version: 1.8.0
+version: 1.9.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -64,6 +64,7 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | see one task with its subtasks, sessions and notes | `task ID` |
 | write a task | `add-task Buy eggs --for tomorrow` (`--for friday`, `--for 2027-01-04`; today if left out) |
 | write a repeating task | `add-task Water the plants --every sunday` (`day`, `weekdays`, `mon,wed,fri`) |
+| plan a task for an hour | `add-task Problem set 3 --for friday --at 17:00 --to 18:30`, `edit-task ID --at 17:00` (`--at never` takes the hour off) |
 | change a task | `edit-task ID --subject "…" --for DAY --every DAYS` |
 | tick a task, or take the tick away | `done ID`, `not-done ID` (`--day yesterday`) |
 | split a task into steps | `add-subtask TASK Question 3`, once for each step |
@@ -150,6 +151,9 @@ The phone rings before an event, also when it is locked, and so does the PC whil
   when that was: the time work stopped, not the time of falling asleep. You cannot end a day.
 - **An event or a task?** What takes place at an hour, whether Yashas does anything about it or not, is an
   event: a lecture, an exam, a trip. What has to get done is a task. Never write both for one thing.
+- **A task can have hours,** for when Yashas means to do it: "Problem set 3 on Friday from 5 to half past 6". Only write
+  them when they were said or asked for. They do not ring; if it should, it is an event with `--remind`. Not done on its
+  day, the task is carried over without its hours. One at 00:30 is late that night, not the next morning.
 - **An activity** is what Yashas did for its own sake: a film or a show, a game, the gym, a walk. It is logged
   afterwards. What is still to come is an event, and work on a task is a session. Kinds: `watched`,
   `played`, `trained`, `other`. Spell a name as `activities` already has it, so its time adds up.

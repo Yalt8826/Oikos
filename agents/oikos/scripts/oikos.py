@@ -221,11 +221,17 @@ def _date(day: date) -> str:
 
 
 def _repeats(days: str) -> str:
+    if not days:
+        return ""
     if days == "0123456":
         return "every day"
     if days in ("month", "year"):
         return f"every {days}"
     return "every " + ", ".join(WEEKDAYS[int(day)][:3].capitalize() for day in days)
+
+
+def _planned(task: dict) -> str:
+    return f"{task['starts_at']}-{task['ends_at']}" if task["starts_at"] else ""
 
 
 def _falls_on(event: dict, day: date) -> bool:
@@ -311,7 +317,7 @@ def show_day(given: argparse.Namespace) -> None:
     done = sum(task["done"] for task in found["tasks"])
     print(f"\nTasks, {done} of {len(found['tasks'])} done")
     for task in found["tasks"]:
-        when = _repeats(task["repeat_days"]) if task["repeat_days"] else ""
+        when = " ".join(filter(None, (_repeats(task["repeat_days"] or ""), _planned(task))))
         late = f"since {task['due']}" if task["carried_over"] else ""
         about = (task["subject"], when, late, _steps(task["subtasks"]), _by(task))
         print(_line(_box(task["done"]), *about, data.short(task["id"])))
@@ -455,7 +461,11 @@ def show_tasks(_: argparse.Namespace) -> None:
         if task["id"] not in finished:
             print(
                 _line(
-                    "[ ]", task["subject"], f"due {task['due']}", _by(task), data.short(task["id"])
+                    "[ ]",
+                    task["subject"],
+                    f"due {task['due']} {_planned(task)}".strip(),
+                    _by(task),
+                    data.short(task["id"]),
                 )
             )
     print("\nRepeating")
@@ -465,7 +475,7 @@ def show_tasks(_: argparse.Namespace) -> None:
                 _line(
                     "-",
                     task["subject"],
-                    _repeats(task["repeat_days"]),
+                    f"{_repeats(task['repeat_days'])} {_planned(task)}".strip(),
                     _by(task),
                     data.short(task["id"]),
                 )
@@ -481,6 +491,7 @@ def show_task(given: argparse.Namespace) -> None:
     data = Data()
     task = data.find(given.task, "tasks")
     when = _repeats(task["repeat_days"]) if task["repeat_days"] else f"due {task['due']}"
+    when = f"{when} {_planned(task)}".strip()
     print(_line("-", task["subject"], when, _by(task), data.short(task["id"])))
     days = [row["day"] for row in data.state["done"] if row["task_id"] == task["id"]]
     print(f"Done in the last two weeks: {', '.join(days) or 'not once'}")
@@ -539,7 +550,7 @@ def add_task(given: argparse.Namespace) -> None:
     body = {"id": str(uuid.uuid4()), "subject": words(given.subject), "due": day.isoformat()}
     if given.every:
         body["repeat_days"] = repeat(given.every)
-    change("POST", "/tasks", body)
+    change("POST", "/tasks", body | _hours_said(given))
 
 
 def edit_task(given: argparse.Namespace) -> None:
@@ -552,8 +563,9 @@ def edit_task(given: argparse.Namespace) -> None:
         body["due"] = data.day(given.day, coming=True).isoformat()
     if given.every:
         body["repeat_days"] = None if given.every == "never" else repeat(given.every)
+    body |= _hours_said(given, task, none="never")
     if not body:
-        raise Problem("Say what to change: --subject, --for or --every.")
+        raise Problem("Say what to change: --subject, --for, --every or --at.")
     change("PATCH", f"/tasks/{task['id']}", body)
 
 
@@ -566,6 +578,22 @@ def _hour(text: str) -> str:
 
 def _later(clock: str, minutes: int) -> str:
     return f"{datetime.strptime(clock, '%H:%M') + timedelta(minutes=minutes):%H:%M}"
+
+
+def _hours_said(given: argparse.Namespace, was: dict | None = None, none: str = "") -> dict:
+    """What --at and --to say. Moved to another hour, it stays as long as it was."""
+    if none and given.at == none:
+        return {"starts_at": None, "ends_at": None}
+    has_hours = was is not None and was["starts_at"] is not None
+    if given.at:
+        start, long = _hour(given.at), _minutes(was) if was and has_hours else 60
+        return {
+            "starts_at": start,
+            "ends_at": _hour(given.to) if given.to else _later(start, long),
+        }
+    if given.to and not has_hours:
+        raise Problem("Say when it starts too, with --at.")
+    return {"ends_at": _hour(given.to)} if given.to else {}
 
 
 def _event_body(data: Data, given: argparse.Namespace) -> dict:
@@ -591,12 +619,8 @@ def _event_body(data: Data, given: argparse.Namespace) -> dict:
 def add_event(given: argparse.Namespace) -> None:
     """With the reminder the app suggests too, unless another was asked for, or none."""
     data = Data()
-    body = {"day": data.today.isoformat(), **_event_body(data, given)}
-    if given.to and not given.at:
-        raise Problem("Say when it starts too, with --at.")
+    body = {"day": data.today.isoformat(), **_event_body(data, given), **_hours_said(given)}
     if given.at:
-        body["starts_at"] = _hour(given.at)
-        body["ends_at"] = _hour(given.to) if given.to else _later(body["starts_at"], 60)
         body.setdefault("remind", 10)
     change("POST", "/events", {"id": str(uuid.uuid4()), "title": words(given.title), **body})
 
@@ -608,17 +632,7 @@ def edit_event(given: argparse.Namespace) -> None:
     body = _event_body(data, given)
     if given.title:
         body["title"] = given.title
-    if given.at == "all-day":
-        body |= {"starts_at": None, "ends_at": None}
-    elif given.at:
-        body["starts_at"] = _hour(given.at)
-        if event["starts_at"]:
-            was, end = (datetime.strptime(event[n], "%H:%M") for n in ("starts_at", "ends_at"))
-            body["ends_at"] = _later(body["starts_at"], (end - was).seconds // 60)
-        else:
-            body["ends_at"] = _later(body["starts_at"], 60)
-    if given.to:
-        body["ends_at"] = _hour(given.to)
+    body |= _hours_said(given, event, none="all-day")
     if not body:
         raise Problem("Say what to change, like --at 11:00 or --for friday.")
     if not (day := _some_days(data, event, given)):
@@ -979,6 +993,9 @@ def _parser() -> argparse.ArgumentParser:
     for each, never in ((adding, ""), (editing, ", or never for a one-time task")):
         each.add_argument("--for", dest="day", metavar="DAY", help="tomorrow, friday, 2026-12-31")
         each.add_argument("--every", metavar="DAYS", help=f"day, weekdays, mon,wed,fri{never}")
+        about = f"when it is planned, like 17:00{', or never' if never else ''}"
+        each.add_argument("--at", metavar="TIME", help=about)
+        each.add_argument("--to", metavar="TIME", help="until when; an hour later if left out")
     for name, of, method, about in (
         ("done", "task", "PUT", "tick a task"),
         ("not-done", "task", "DELETE", "take a task's tick away"),

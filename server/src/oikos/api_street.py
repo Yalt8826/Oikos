@@ -34,6 +34,9 @@ def _in_order(days: str) -> str:
 Weekdays = Annotated[str, StringConstraints(pattern=r"^[0-6]{1,7}$"), AfterValidator(_in_order)]
 
 
+Clock = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
 class Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -43,12 +46,16 @@ class NewTask(Body):
     subject: Subject
     due: date
     repeat_days: Weekdays | None = None
+    starts_at: Clock | None = None
+    ends_at: Clock | None = None
 
 
 class TaskEdit(Body):
     subject: Subject = ""
     due: date = date.min
     repeat_days: Weekdays | None = None
+    starts_at: Clock | None = None
+    ends_at: Clock | None = None
 
 
 class NewHabit(Body):

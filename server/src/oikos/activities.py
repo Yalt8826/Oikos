@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from .days import day_of, ends
 from .db import Row, Writer, rows
-from .street import Missing, NotAllowed, live, set_lit
+from .street import Missing, check_hours, live, set_lit
 
 
 def activities(db: sqlite3.Connection, day: str | None = None) -> list[Row]:
@@ -25,14 +25,15 @@ def activities(db: sqlite3.Connection, day: str | None = None) -> list[Row]:
 def add_activity(w: Writer, values: Row, zone: ZoneInfo) -> Row:
     if known := w.get("activity", values["id"]):
         return known  # sent twice
-    added = w.insert("activity", _sound(_with_habit(w, values)))
+    check_hours(values, "An activity", "only its day")
+    added = w.insert("activity", _with_habit(w, values))
     _move_tick(w, None, added, zone)
     return added
 
 
 def edit_activity(w: Writer, activity_id: str, change: Row, zone: ZoneInfo) -> Row:
     before = live(w, "activity", activity_id)
-    _sound({**before, **change})
+    check_hours({**before, **change}, "An activity", "only its day")
     after = w.update("activity", (activity_id,), _with_habit(w, change))
     _move_tick(w, before, after, zone)
     return after
@@ -79,11 +80,3 @@ def _ticks(w: Writer, activity: Row | None, zone: ZoneInfo) -> tuple[str, str] |
         return habit["id"], activity["day"]
     began = datetime.fromisoformat(f"{activity['day']}T{activity['starts_at']}")
     return habit["id"], day_of(began.replace(tzinfo=zone), zone, ends(w.db)).isoformat()
-
-
-def _sound(activity: Row) -> Row:
-    if (activity["starts_at"] is None) != (activity["ends_at"] is None):
-        raise NotAllowed("An activity has both a start and an end, or only its day.")
-    if activity["starts_at"] is not None and activity["starts_at"] == activity["ends_at"]:
-        raise NotAllowed("An activity cannot end when it starts.")
-    return activity

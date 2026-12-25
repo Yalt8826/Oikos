@@ -24,7 +24,7 @@ def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
     since = (today - RECENT).isoformat()
     tasks = rows(
         db,
-        """select id, subject, due, repeat_days, actor from task
+        """select id, subject, due, repeat_days, starts_at, ends_at, actor from task
            where deleted_at is null and (
                repeat_days is not null
                or not exists (select 1 from task_done where task_id = task.id)
@@ -81,11 +81,12 @@ def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
 
 
 def add_task(w: Writer, values: Row) -> Row:
+    check_hours(values, "A task", "neither")
     return w.insert("task", values)
 
 
 def edit_task(w: Writer, task_id: str, values: Row) -> Row:
-    live(w, "task", task_id)
+    check_hours({**live(w, "task", task_id), **values}, "A task", "neither")
     task = w.update("task", (task_id,), values)
     if task["repeat_days"] is None:
         _unlink(w, task_id)  # only a repeating task can light a habit
@@ -189,6 +190,13 @@ def live(w: Writer, table: str, row_id: str) -> Row:
     if row is None or row["deleted_at"]:
         raise Missing(f"This {table.removeprefix('task_')} was deleted.")
     return row
+
+
+def check_hours(row: Row, what: str, otherwise: str) -> None:
+    if (row["starts_at"] is None) != (row["ends_at"] is None):
+        raise NotAllowed(f"{what} has both a start and an end, or {otherwise}.")
+    if row["starts_at"] is not None and row["starts_at"] == row["ends_at"]:
+        raise NotAllowed(f"{what} cannot end when it starts.")
 
 
 def _repeating(w: Writer, task_id: str) -> None:

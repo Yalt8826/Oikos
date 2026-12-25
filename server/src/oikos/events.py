@@ -5,7 +5,7 @@ from calendar import monthrange
 from datetime import date, timedelta
 
 from .db import Row, Writer, rows
-from .street import Missing, NotAllowed, live
+from .street import Missing, NotAllowed, check_hours, live
 
 # How many days it can take to come round again. On weekdays it is a week.
 LONGEST = {"month": 31, "year": 366}
@@ -105,10 +105,7 @@ def change_days(w: Writer, event_id: str, day: date, later: bool, instead: Row |
 
 def _sound(w: Writer, event: Row) -> Row:
     """The event with its label spelled as on the others, unless it makes no sense."""
-    if (event["starts_at"] is None) != (event["ends_at"] is None):
-        raise NotAllowed("An event has both a start and an end, or lasts the whole day.")
-    if event["starts_at"] is not None and event["starts_at"] == event["ends_at"]:
-        raise NotAllowed("An event cannot end when it starts.")
+    check_hours(event, "An event", "lasts the whole day")
     if event["last_day"] < event["day"]:
         raise NotAllowed("The last day is before the first.")
     if event["last_day"] > event["day"] and (event["starts_at"] or event["repeat_days"]):

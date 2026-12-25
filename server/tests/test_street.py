@@ -194,3 +194,32 @@ def test_a_refused_write_leaves_nothing_half_done(http: TestClient, db: sqlite3.
     assert bad.status_code == 404
     assert state(http)["habits"][0]["name"] == "Reading"
     assert rows(db, "select * from change") == before
+
+
+def test_a_task_is_planned_for_an_hour_of_its_day(http: TestClient) -> None:
+    told = lambda: http.get("/api/changes").json()[0]["what"]  # noqa: E731
+    day = lambda of: http.get(f"/api/summary?day={of}").json()["tasks"][0]  # noqa: E731
+    edit = lambda **change: http.patch("/api/tasks/task-read", json=change)  # noqa: E731
+    add_task(http, repeat=None, due="2026-12-24", starts_at="17:00", ends_at="18:30")
+    assert told() == "Added the task “Read 30 pages”, for 24 December, 17:00 to 18:30"
+    edit(starts_at="10:00", ends_at="11:30")
+    assert told() == "Planned the task “Read 30 pages”, 10:00 to 11:30"
+    edit(due=WEDNESDAY)
+    assert told() == "Moved the task “Read 30 pages” to 23 December, 10:00 to 11:30"
+    assert state(http)["tasks"][0]["starts_at"] == day(WEDNESDAY)["starts_at"] == "10:00"
+    set_clock(http, 2026, 12, 24, 12, 0)
+    assert (day("2026-12-24")["carried_over"], day("2026-12-24")["starts_at"]) == (True, None)
+    edit(due="2026-12-24")
+    assert day("2026-12-24")["starts_at"] == "10:00"
+    edit(starts_at=None, ends_at=None)
+    assert told() == "Took the hours off the task “Read 30 pages”"
+
+
+@pytest.mark.parametrize(
+    "wrong", [{"starts_at": "17:00"}, {"starts_at": "9:00", "ends_at": "10:00"}]
+)
+def test_a_task_needs_its_hours_whole(http: TestClient, wrong: dict) -> None:
+    assert add_task(http, **wrong).status_code == 422
+    add_task(http, starts_at="17:00", ends_at="18:00")
+    assert http.patch("/api/tasks/task-read", json={"ends_at": "17:00"}).status_code == 422
+    assert http.patch("/api/tasks/task-read", json={"starts_at": None}).status_code == 422

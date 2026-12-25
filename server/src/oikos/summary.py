@@ -86,7 +86,7 @@ def _tasks(db: sqlite3.Connection, day: date, today: date) -> list[Row]:
     carried: list[Row] = []
     for task in rows(
         db,
-        """select id, subject, due, repeat_days, actor,
+        """select id, subject, due, repeat_days, starts_at, ends_at, actor,
                   exists (select 1 from task_done where task_id = task.id and day = ?) as done,
                   exists (select 1 from task_done where task_id = task.id and day < ?) as earlier
            from task where deleted_at is null order by created_at, id""",
@@ -101,6 +101,8 @@ def _tasks(db: sqlite3.Connection, day: date, today: date) -> list[Row]:
             falls = task["due"] <= iso and not earlier
         if done or falls:
             late = task["repeat_days"] is None and task["due"] < iso
+            if late:
+                task |= {"starts_at": None, "ends_at": None}  # that hour is gone
             (carried if late else fresh).append({**task, "done": done, "carried_over": late})
     listed = fresh + carried
     for task in listed:

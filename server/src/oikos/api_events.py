@@ -7,13 +7,12 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field, StringConstraints
 
 from . import events
-from .api_street import Body, Id, Subject, Weekdays, Write
+from .api_street import Body, Clock, Id, Subject, Weekdays, Write
 from .request import Actor, Db
 from .summary import worked_on
 
 router = APIRouter()
 
-Clock = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 Place = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
 Repeat = Weekdays | Literal["month", "year"]

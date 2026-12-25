@@ -495,6 +495,20 @@ def test_activities_from_the_command(run: Run, data: sqlite3.Connection) -> None
     assert "trained on 23 December, 16:50 to 18:00" in just_now
 
 
+def test_a_task_is_planned_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    said = run("add-task", "Problem set 3", "--for", "today", "--at", "17:00", "--to", "18:30")
+    assert "for 23 December, 17:00 to 18:30. To take it back" in said
+    task = rows(data, "select id from task")[0]["id"]
+    assert "| 17:00-18:30 | by" in run("today")
+    assert "| due 2026-12-23 17:00-18:30 | by" in run("tasks")
+    run("edit-task", task, "--at", "19:15")  # as long as before
+    assert "19:15-20:45" in run("task", task)
+    run("edit-task", task, "--to", "20:00", "--every", "weekdays")
+    assert "| every Mon, Tue, Wed, Thu, Fri 19:15-20:00 |" in run("tasks")
+    assert "Took the hours off the task" in run("edit-task", task, "--at", "never")
+    assert "Say when it starts too" in run("edit-task", task, "--to", "20:00", fails=True)
+
+
 def test_an_activity_ticks_a_habit_from_the_command(run: Run, data: sqlite3.Connection) -> None:
     run("add-habit", "Gym", "--per-week", "4")
     run("add-habit", "Moving", "--per-week", "7")

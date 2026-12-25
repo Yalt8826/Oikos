@@ -128,13 +128,18 @@ def _task(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) 
     row = after or before
     verb, name = _verb(op, before, after), _quoted(row["subject"])
     if verb == "Added":
-        return f"Added the task {name}, {_when(row)}"
+        return f"Added the task {name}, {_when(row)}{_hours(row)}"
     if verb != "Changed":
         return f"{verb} the task {name}"
     if before["subject"] != row["subject"]:
         return f"Renamed the task {_quoted(before['subject'])} to {name}"
+    same_days = (before["due"], before["repeat_days"]) == (row["due"], row["repeat_days"])
+    if same_days and _hours(before) != _hours(row):
+        if not _hours(row):
+            return f"Took the hours off the task {name}"
+        return f"Planned the task {name}{_hours(row)}"
     if before["repeat_days"] == row["repeat_days"] is None:
-        return f"Moved the task {name} to {_date(row['due'])}"
+        return f"Moved the task {name} to {_date(row['due'])}{_hours(row)}"
     if row["repeat_days"] is None:
         return f"Made {name} a one-time task, {_when(row)}"
     if before["repeat_days"] == row["repeat_days"]:
@@ -255,9 +260,8 @@ def _activity(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: 
     habit = _habit_name(db, row.get("habit_id"))
     if verb == "Logged":
         did = "" if row["kind"] == "other" else f"{row['kind']} on "
-        hours = f", {row['starts_at']} to {row['ends_at']}" if row["starts_at"] else ""
         counts = f", for the habit {habit}" if habit else ""
-        return f"Logged the activity {name}, {did}{_date(row['day'])}{hours}{counts}"
+        return f"Logged the activity {name}, {did}{_date(row['day'])}{_hours(row)}{counts}"
     if verb == "Changed" and before.get("habit_id") != row.get("habit_id"):
         return f"Made the activity {name} count for {f'the habit {habit}' if habit else 'no habit'}"
     return f"{verb} the activity {name}"
@@ -324,8 +328,12 @@ def _takes_place(event: Row) -> str:
     elif event["last_day"] > event["day"]:
         when += f" to {_date(event['last_day'])}"
     until = f" until {_date(event['until'])}" if event["until"] else ""
-    hours = f", {event['starts_at']} to {event['ends_at']}" if event["starts_at"] else ""
-    return when + until + hours
+    return when + until + _hours(event)
+
+
+def _hours(row: Row) -> str:
+    """', 17:00 to 18:30', if it has any. Older changes of tasks do not have the column."""
+    return f", {row['starts_at']} to {row['ends_at']}" if row.get("starts_at") else ""
 
 
 def _ahead(event: Row) -> str:
