@@ -19,6 +19,7 @@ from pathlib import Path
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 KINDS = {  # what /api/state calls them, their name in words, and where they are changed
     "events": ("event", "/events"),
+    "activities": ("activity", "/activities"),
     "tasks": ("task", "/tasks"),
     "subtasks": ("subtask", "/subtasks"),
     "habits": ("habit", "/habits"),
@@ -28,6 +29,7 @@ KINDS = {  # what /api/state calls them, their name in words, and where they are
     "meals": ("meal", "/meals"),
     "quotes": ("quote", "/quotes"),
 }
+DID = ("watched", "played", "trained", "other")  # the kinds of activities
 TRIES = 3
 
 
@@ -302,6 +304,10 @@ def show_day(given: argparse.Namespace) -> None:
         print("\nEvents")
         for event in found["events"]:
             print(_event_line(data, event))
+    if found["activities"]:
+        print(f"\nActivities{_in_all(found['activities'])}")
+        for activity in found["activities"]:
+            print(_activity_line(data, activity))
     done = sum(task["done"] for task in found["tasks"])
     print(f"\nTasks, {done} of {len(found['tasks'])} done")
     for task in found["tasks"]:
@@ -380,6 +386,46 @@ def show_events(given: argparse.Namespace) -> None:
             for event in sorted(on_day, key=lambda event: event["starts_at"] or ""):
                 print(_event_line(data, event))
     print(f"That is all for {given.days} days, today included.")
+
+
+def _minutes(activity: dict) -> int:
+    """How long it was. Nothing when only its day is known."""
+    if not activity["starts_at"]:
+        return 0
+    began, ended = (datetime.strptime(activity[n], "%H:%M") for n in ("starts_at", "ends_at"))
+    return (ended - began).seconds // 60  # past midnight too
+
+
+def _in_all(listed: list[dict]) -> str:
+    total = sum(_minutes(activity) for activity in listed)
+    return f", {_spell(total)}" if total else ""
+
+
+def _activity_line(data: Data, activity: dict) -> str:
+    timed = activity["starts_at"]
+    hours = f"{timed}-{activity['ends_at']}" if timed else "no hours"
+    kind = "" if activity["kind"] == "other" else activity["kind"]
+    place = f"at {activity['place']}" if activity["place"] else ""
+    about = (activity["title"], kind, _spell(_minutes(activity)) if timed else "", place)
+    return _line("-", hours, *about, _by(activity), data.short(activity["id"]))
+
+
+def show_activities(given: argparse.Namespace) -> None:
+    """The last days, or with a word in it any there ever was. The last first."""
+    data = Data()
+    first = "" if given.find else str(data.today - timedelta(days=given.days - 1))
+    word = (given.find or "").casefold()
+    found = [
+        activity
+        for activity in data.state["activities"]
+        if activity["day"] >= first
+        and given.kind in (None, activity["kind"])
+        and any(word in activity[name].casefold() for name in ("title", "place"))
+    ]
+    for activity in found[::-1]:
+        print(f"{_activity_line(data, activity)} | {activity['day']}")
+    when = f"with {given.find} in them" if given.find else f"in {given.days} days"
+    print(f"{len(found)} {when}{_in_all(found)}")
 
 
 def show_waiting(_: argparse.Namespace) -> None:
@@ -593,6 +639,52 @@ def _some_days(data: Data, event: dict, given: argparse.Namespace) -> date | Non
     if not _falls_on(event, day):
         raise Problem(f"{event['title']} does not take place on {day}. See: events")
     return day
+
+
+def _until(given: argparse.Namespace, start: str, minutes: int = 0) -> str:
+    """When an activity ended: said with --to or --minutes, or after as long as before."""
+    if given.to and given.minutes:
+        raise Problem("Say when it ended with --to or how long it was with --minutes, not both.")
+    if given.to:
+        return _hour(given.to)
+    if not (given.minutes or minutes):
+        raise Problem("Say how long it was too, with --to or --minutes.")
+    return _later(start, given.minutes or minutes)
+
+
+def log_activity(given: argparse.Namespace) -> None:
+    """From a time on, or the last so many minutes. With neither, only the day is known."""
+    data = Data()
+    day = data.day(given.day)
+    body = {"kind": given.kind, "title": words(given.title), "place": given.place or ""}
+    if given.at or given.to or given.minutes:
+        if not given.at and (given.to or given.day):
+            raise Problem("Say when it started too, with --at.")
+        just_now = datetime.now(UTC) - timedelta(minutes=given.minutes or 0)
+        began = (moment(data, day, given.at) or just_now).astimezone()
+        if began > datetime.now(UTC):
+            raise Problem("That is in the future. What is still to come is an event: add-event.")
+        day, start = began.date(), f"{began:%H:%M}"  # the date on the calendar, also after midnight
+        body |= {"starts_at": start, "ends_at": _until(given, start)}
+    change("POST", "/activities", {"id": str(uuid.uuid4()), "day": day.isoformat(), **body})
+
+
+def edit_activity(given: argparse.Namespace) -> None:
+    """Moved to another hour, it stays as long as it was."""
+    data = Data()
+    activity = data.find(given.activity, "activities")
+    said = {"kind": given.kind, "title": given.title, "place": given.place}
+    body = {name: text for name, text in said.items() if text is not None}
+    if given.day:
+        body["day"] = data.day(given.day).isoformat()
+    if given.at or given.to or given.minutes:
+        start = _hour(given.at) if given.at else activity["starts_at"]
+        if not start:
+            raise Problem("Say when it started too, with --at.")
+        body |= {"starts_at": start, "ends_at": _until(given, start, _minutes(activity))}
+    if not body:
+        raise Problem("Say what to change, like --at 20:00 --to 22:30 or --title.")
+    change("PATCH", f"/activities/{activity['id']}", body)
 
 
 def tick(given: argparse.Namespace) -> None:
@@ -840,6 +932,24 @@ def _parser() -> argparse.ArgumentParser:
         about = "how long before it starts the phone rings: 10m, 1h, 1d or never"
         each.add_argument("--remind", metavar="TIME", help=about)
 
+    listing = command("activities", show_activities, "films, games, the gym: what was done lately")
+    listing.add_argument("--days", type=int, default=14)
+    listing.add_argument("--find", metavar="WORD", help="in any activity, however long ago")
+    listing.add_argument("--kind", choices=DID)
+    logging = command("log-activity", log_activity, "add something watched, played or trained")
+    logging.add_argument("title", nargs="+")
+    logging.add_argument("--kind", choices=DID, default="other")
+    editing = command("edit-activity", edit_activity, "change an activity", "activity")
+    editing.add_argument("--title")
+    editing.add_argument("--kind", choices=DID)
+    for each in (logging, editing):
+        each.add_argument("--day", help="yesterday or a date; today if left out")
+        each.add_argument("--at", metavar="TIME", help="when it began, like 20:00")
+        each.add_argument("--to", metavar="TIME", help="when it ended")
+        about = "how long it was; without --at it has just ended"
+        each.add_argument("--minutes", type=int, help=about)
+        each.add_argument("--place")
+
     adding = command("add-task", add_task, "write a task")
     adding.add_argument("subject", nargs="+")
     editing = command("edit-task", edit_task, "change a task", "task")
@@ -920,7 +1030,7 @@ def _parser() -> argparse.ArgumentParser:
     quoting = command("add-quote", add_quote, "add a quote")
     quoting.add_argument("text", nargs="+")
     quoting.add_argument("--author", default="")
-    about = "delete an event, task, subtask, habit, session, note, meal or quote"
+    about = "delete an event, activity, task, subtask, habit, session, note, meal or quote"
     some_days(command("delete", delete, about, "id"))
 
     listing = command("changes", show_changes, "what was changed lately, and by whom")

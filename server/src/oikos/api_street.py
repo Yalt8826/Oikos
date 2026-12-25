@@ -14,7 +14,7 @@ from pydantic import (
     StringConstraints,
 )
 
-from . import days, events, history, meals, notes, street
+from . import activities, days, events, history, meals, notes, street
 from .db import UndoRefused, Writer, write
 from .request import Actor, Db, Now
 
@@ -110,6 +110,7 @@ def state(request: Request, db: Db, actor: Actor, today: Today, now: Now) -> dic
         **street.everything(db, today),
         "day_ends": days.listed(db),
         "events": events.events(db),
+        "activities": activities.activities(db),
         "notebook": notes.notebook(db),
         "meals": meals.meals(db, today),
         "food_days": meals.past_days(db, today),

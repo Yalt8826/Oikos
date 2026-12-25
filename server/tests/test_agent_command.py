@@ -474,3 +474,52 @@ def test_events_by_month_and_year_from_the_command(run: Run) -> None:
     on = [listed[n - 1] for n, line in enumerate(listed) if "Rent" in line]
     assert on == ["Thursday 31 December 2026", "Sunday 31 January 2027", "Sunday 28 February 2027"]
     assert sum("| every year |" in line for line in listed) == 1
+
+
+def test_activities_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    dune = ("log-activity", "Dune", "--kind", "watched", "--at", "23:00", "--to", "01:30")
+    said = run(*dune, "--day", "yesterday", "--place", "PVR")
+    assert "Logged the activity “Dune”, watched on 22 December, 23:00 to 01:30" in said
+    assert "“Walk”, 22 December." in run("log-activity", "Walk", "--day", "yesterday")
+    # After midnight it is on the next date, though in the app still the evening before.
+    game = ("log-activity", "Elden", "Ring", "--kind", "played", "--day", "yesterday")
+    assert "played on 23 December, 00:20 to 01:00" in run(*game, "--at", "00:20", "--to", "01:00")
+    assert "| 2 h 30 min | at PVR | by" in run("activities", "--kind", "watched")
+    assert run("activities").splitlines()[-1] == "3 in 14 days, 3 h 10 min"
+    found = run("activities", "--find", "elden").splitlines()
+    assert found[0].endswith("| 2026-12-23")
+    assert found[1] == "1 with elden in them, 40 min"
+    day = run("summary", "yesterday")
+    assert "\nActivities, 2 h 30 min\n- no hours | Walk | by" in day
+    just_now = run("log-activity", "Gym", "--kind", "trained", "--minutes", "70")
+    assert "trained on 23 December, 16:50 to 18:00" in just_now
+
+
+def test_an_activity_is_changed_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    game = ("log-activity", "Elden", "Ring", "--kind", "played", "--day", "yesterday")
+    run(*game, "--at", "00:20", "--to", "01:00")
+    [game_id] = [row["id"] for row in rows(data, "select id from activity")]
+    line = lambda: run("activities").splitlines()[0]  # noqa: E731
+    run("edit-activity", game_id, "--minutes", "90")  # it began when it did
+    assert "00:20-01:50 | Elden Ring" in line()
+    run("edit-activity", game_id, "--at", "00:40")
+    assert "00:40-02:10 | Elden Ring" in line()
+    assert line().endswith("| 2026-12-23")
+    run("edit-activity", game_id, "--day", "2026-12-20", "--title", "Hades")
+    assert "00:40-02:10 | Hades" in line()
+    assert line().endswith("| 2026-12-20")
+    assert "Deleted the activity" in run("delete", game_id)
+
+
+@pytest.mark.parametrize(
+    ("said", "answer"),
+    [
+        (("--at", "16:00"), "Say how long it was too"),
+        (("--to", "17:00"), "Say when it started too"),
+        (("--minutes", "90", "--day", "yesterday"), "Say when it started too"),
+        (("--at", "10:00", "--to", "11:00", "--minutes", "60"), "not both"),
+        (("--at", "23:00", "--to", "23:30"), "That is in the future"),
+    ],
+)
+def test_an_activity_needs_its_hours_whole(run: Run, said: tuple[str, ...], answer: str) -> None:
+    assert answer in run("log-activity", "Dune", *said, fails=True)

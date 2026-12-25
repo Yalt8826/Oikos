@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from .activities import activities
 from .days import day_of, ends
 from .db import Row, rows
 from .events import on_day
@@ -47,6 +48,7 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         "today": today.isoformat(),
         "ended_at": ended.get(iso),
         "events": on_day(db, day),
+        "activities": activities(db, iso),
         "tasks": _tasks(db, day, today),
         "habits": _habits(db, day),
         "sessions": sessions,

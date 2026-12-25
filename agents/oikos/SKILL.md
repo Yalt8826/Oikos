@@ -1,12 +1,12 @@
 ---
 name: oikos
-description: "Yashas's calendar, tasks, habits, notes, meals: read and change."
+description: "Yashas's calendar, activities, tasks, habits, notes, meals."
 version: 1.8.0
 author: Yashas
 platforms: [linux]
 metadata:
   hermes:
-    tags: [Calendar, Tasks, Habits, Planning, Notes, Meals, Life-OS]
+    tags: [Calendar, Activities, Tasks, Habits, Planning, Notes, Meals, Life-OS]
     category: productivity
 required_environment_variables:
   - name: OIKOS_URL
@@ -21,7 +21,7 @@ required_environment_variables:
 
 # OIKOS
 
-OIKOS is the app Yashas plans the day in: a calendar, tasks and their subtasks, habits, work sessions, a
+OIKOS is the app Yashas plans the day in: a calendar, activities (films, games, the gym), tasks and their subtasks, habits, work sessions, a
 notebook, meals, and quotes. You see and change the same data as the phone. Every change you make is shown in the app under your name.
 
 ## When to use
@@ -32,6 +32,7 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 - "Add X for tomorrow", "remind me to X on Friday", "X every Sunday". Without an hour that is a task: it
   appears on its day and nothing rings.
 - "Remind me at 5 to call the bank", "tell me an hour before the exam". Only events ring: see Reminders below.
+- "I watched Dune last night", "played Elden Ring for two hours", "how long did I play this month?"
 - "Split X into steps", "I am done with question 3 of X".
 - "I finished X", "I went to the gym", "I worked on X for 40 minutes", "note on X that …",
   "write down that …", "what did I note about X?"
@@ -54,6 +55,10 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | change an event | `edit-event ID --at 12:00` (`--title`, `--for`, `--to`, `--every never`, `--at all-day`) |
 | change one day of a repeating event | `edit-event ID --only friday --place "Lab 3"`; from a day on: `edit-event ID --from 2027-02-01 --at 12:00` |
 | cancel one day of it | `delete ID --only friday`; from a day on: `delete ID --from 2027-02-01` |
+| log what was watched, played or trained | `log-activity Dune part two --kind watched --at 20:00 --to 22:45 --day yesterday` |
+| the same when it has just ended, or only the day is known | `log-activity Elden Ring --kind played --minutes 90`, `log-activity Gym --kind trained --day yesterday` |
+| see activities, with the time in all | `activities` (two weeks), `activities --days 30 --kind played`, `activities --find dune` |
+| change an activity | `edit-activity ID --at 20:00 --to 23:00` (`--title`, `--kind`, `--day`, `--place`) |
 | choose when the phone rings for it | `--remind 1h` with `add-event` or `edit-event` (`10m`, `1d`, `0`; `--remind never` for none) |
 | see every task | `tasks` |
 | see one task with its subtasks, sessions and notes | `task ID` |
@@ -145,6 +150,12 @@ The phone rings before an event, also when it is locked, and so does the PC whil
   when that was: the time work stopped, not the time of falling asleep. You cannot end a day.
 - **An event or a task?** What takes place at an hour, whether Yashas does anything about it or not, is an
   event: a lecture, an exam, a trip. What has to get done is a task. Never write both for one thing.
+- **An activity** is what Yashas did for its own sake: a film or a show, a game, the gym, a walk. It is logged
+  afterwards. What is still to come is an event, and work on a task is a session. Kinds: `watched`,
+  `played`, `trained`, `other`. Spell a name as `activities` already has it, so its time adds up.
+- Take the hours from what was said. If only "yesterday" is known, log only the day; do not make up a time.
+- There may be a habit for it too, like Gym. "I went to the gym" is `tick` for the habit; log the activity as
+  well when Yashas says when or how long it was. One does not do the other.
 - An event that repeats is one event: changing or deleting it does so on every day it falls on, those
   gone by too. For one cancelled or moved class always use `--only`, and `--from` when it changes for good. If
   Yashas did not say which of these, ask. A day changed with `--only` is an event of its own after that.

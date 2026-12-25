@@ -249,6 +249,16 @@ def _event(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
     return f"{verb} the event {name}"
 
 
+def _activity(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    verb, name = _verb(op, before, after).replace("Added", "Logged"), _quoted(row["title"])
+    if verb == "Logged":
+        did = "" if row["kind"] == "other" else f"{row['kind']} on "
+        hours = f", {row['starts_at']} to {row['ends_at']}" if row["starts_at"] else ""
+        return f"Logged the activity {name}, {did}{_date(row['day'])}{hours}"
+    return f"{verb} the activity {name}"
+
+
 def _days_of_series(db: sqlite3.Connection, written: list[Row], before: Row, after: Row) -> str:
     """'Took 28 December out of the event …'. Nothing for a change to all its days, or to none."""
     if written[0]["tbl"] != "event" or not before:
@@ -281,6 +291,7 @@ _WORDS: dict[str, Any] = {
     "note": _page,
     "meal": _meal,
     "event": _event,
+    "activity": _activity,
 }
 
 _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")

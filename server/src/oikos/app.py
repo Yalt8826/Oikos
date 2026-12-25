@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
 from . import (
+    api_activities,
     api_app,
     api_auth,
     api_events,
@@ -80,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(api_street.router)
     api.include_router(api_sessions.router)
     api.include_router(api_events.router)
+    api.include_router(api_activities.router)
     api.include_router(api_notes.router)
     api.include_router(api_meals.router)
     api.include_router(api_history.router)
