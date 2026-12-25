@@ -1,7 +1,7 @@
 """/api/events, and what the calendar shows of days long past."""
 
 from datetime import date, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field, StringConstraints
@@ -16,6 +16,7 @@ router = APIRouter()
 Clock = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 Place = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
+Repeat = Weekdays | Literal["month", "year"]
 Remind = Annotated[int, Field(ge=0, le=28 * 24 * 60)]  # minutes before it starts
 MOST_DAYS = timedelta(days=42)  # six weeks, as many as a month can touch
 
@@ -27,7 +28,7 @@ class NewEvent(Body):
     last_day: date | None = None
     starts_at: Clock | None = None
     ends_at: Clock | None = None
-    repeat_days: Weekdays | None = None
+    repeat_days: Repeat | None = None
     until: date | None = None
     place: Place = ""
     label: Label = ""
@@ -42,11 +43,18 @@ class EventEdit(Body):
     last_day: date = date.min
     starts_at: Clock | None = None
     ends_at: Clock | None = None
-    repeat_days: Weekdays | None = None
+    repeat_days: Repeat | None = None
     until: date | None = None
     place: Place = ""
     label: Label = ""
     remind: Remind | None = None
+
+
+class DaysEdit(Body):
+    """Of a series: one day or, with later, every one from it on. Nothing instead deletes them."""
+
+    later: bool = False
+    instead: NewEvent | None = None
 
 
 @router.post("/events")
@@ -63,6 +71,12 @@ def edit_event(event_id: str, body: EventEdit, w: Write) -> dict[str, Any]:
 def delete_event(event_id: str, w: Write) -> dict[str, Any]:
     w.remove("event", event_id)
     return {}
+
+
+@router.post("/events/{event_id}/days/{day}")
+def change_days(event_id: str, day: date, body: DaysEdit, w: Write) -> dict[str, Any]:
+    instead = body.instead.model_dump(mode="json") if body.instead else None
+    return events.change_days(w, event_id, day, body.later, instead)
 
 
 @router.get("/past")

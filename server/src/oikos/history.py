@@ -98,7 +98,8 @@ def _told(db: sqlite3.Connection, action: str, zone: ZoneInfo) -> Row:
     after = _after(db, main) or {}
     today = day_of(datetime.fromisoformat(main["at"]), zone, ends(db)).isoformat()
     return {
-        "what": _WORDS[main["tbl"]](db, main["op"], before, after, today),
+        "what": _days_of_series(db, written, before, after)
+        or _WORDS[main["tbl"]](db, main["op"], before, after, today),
         # An estimate is what was asked for: worth listing, not worth announcing.
         "routine": main["tbl"] == "meal" and main["op"] == "update",
     }
@@ -248,6 +249,21 @@ def _event(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
     return f"{verb} the event {name}"
 
 
+def _days_of_series(db: sqlite3.Connection, written: list[Row], before: Row, after: Row) -> str:
+    """'Took 28 December out of the event …'. Nothing for a change to all its days, or to none."""
+    if written[0]["tbl"] != "event" or not before:
+        return ""
+    name = _quoted(before["title"])
+    skipped = set((after.get("skip") or "").split()) - set((before.get("skip") or "").split())
+    day = _date(min(skipped)) if skipped else ""
+    made = next((_after(db, change) for change in written[1:] if change["op"] == "insert"), None)
+    if made is None:
+        return f"Took {day} out of the event {name}" if day else ""
+    which = f"on {day}" if day else f"from {_date(made['day'])} on"
+    renamed = f"{_quoted(made['title'])}, " if made["title"] != before["title"] else ""
+    return f"Changed the event {name} {which}: {renamed}{_takes_place(made)}"
+
+
 def _day_end(_: sqlite3.Connection, _op: str, _before: Row, after: Row, _today: str) -> str:
     return f"Ended {_date(after['day'])}"
 
@@ -284,7 +300,11 @@ def _when(task: Row) -> str:
 def _takes_place(event: Row) -> str:
     """'26 December, 11:00 to 11:45', '31 December to 2 January', 'every Sunday, 19:00 to 19:30'"""
     when = _date(event["day"])
-    if event["repeat_days"]:
+    if event["repeat_days"] == "month":
+        when = f"every month on day {date.fromisoformat(event['day']).day}"
+    elif event["repeat_days"] == "year":
+        when = f"every year on {when}"
+    elif event["repeat_days"]:
         when = _when(event)
     elif event["last_day"] > event["day"]:
         when += f" to {_date(event['last_day'])}"

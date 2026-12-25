@@ -438,3 +438,39 @@ def test_reminders_from_the_command(run: Run, data: sqlite3.Connection) -> None:
     trip_id = rows(data, "select id from event where title = 'Hampi trip'")[0]["id"]
     assert "Took the reminder off" in run("edit-event", trip_id, "--remind", "never")
     assert "Use 10m, 1h, 1d or never" in run("edit-event", trip_id, "--remind", "soon", fails=True)
+
+
+def test_one_day_of_a_series_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    lecture = ("add-event", "DSA", "lecture", "--at", "10:00", "--every", "mon,wed", "--label")
+    run(*lecture, "College")
+    [event_id] = [row["id"] for row in rows(data, "select id from event")]
+    said = run("edit-event", event_id, "--only", "monday", "--at", "12:00", "--place", "Lab 3")
+    assert "Changed the event “DSA lecture” on 28 December: 28 December, 12:00 to 13:00" in said
+    assert "Took 30 December out of" in run("delete", event_id, "--only", "2026-12-30")
+    later = run("edit-event", event_id, "--from", "2027-01-06", "--every", "wed", "--at", "09:00")
+    assert "from 6 January on: every Wednesday, 09:00 to 10:00" in later
+
+    lines = [line for line in run("events", "--days", "22").splitlines() if "DSA" in line]
+    assert [line.split(" | ")[0] for line in lines] == [
+        *("- 10:00-11:00", "- 12:00-13:00", "- 10:00-11:00", "- 09:00-10:00", "- 09:00-10:00"),
+    ]
+    assert all("College" in line for line in lines)
+    assert "does not take place on 2026-12-30" in run(
+        "delete", event_id, "--only", "2026-12-30", fails=True
+    )
+    [moved] = rows(data, "select id from event where place = 'Lab 3'")
+    assert "Only an event that repeats" in run(
+        "delete", moved["id"], "--only", "monday", fails=True
+    )
+    run("add-task", "Read", "--every", "day")
+    [task] = rows(data, "select id from task")
+    assert "Only an event that repeats" in run("delete", task["id"], "--only", "monday", fails=True)
+
+
+def test_events_by_month_and_year_from_the_command(run: Run) -> None:
+    run("add-event", "Rent", "--for", "2026-12-31", "--every", "month")
+    run("add-event", "Birthday", "--for", "2027-02-28", "--every", "year")
+    listed = run("events", "--days", "90").splitlines()
+    on = [listed[n - 1] for n, line in enumerate(listed) if "Rent" in line]
+    assert on == ["Thursday 31 December 2026", "Sunday 31 January 2027", "Sunday 28 February 2027"]
+    assert sum("| every year |" in line for line in listed) == 1

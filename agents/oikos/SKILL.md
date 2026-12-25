@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's calendar, tasks, habits, notes, meals: read and change."
-version: 1.7.0
+version: 1.8.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -49,8 +49,11 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | see what is in the calendar | `events` (two weeks), `events --days 60`, `events --find lab` |
 | put something in the calendar | `add-event Dentist --for saturday --at 11:00 --to 11:45 --place "MG Road"` |
 | put in something that repeats | `add-event DSA lecture --at 10:00 --every mon,wed --until 2027-01-29 --label College` |
+| put in what comes by month or year | `add-event Rent --for 2027-01-05 --every month`, `add-event Birthday --for 2027-03-14 --every year` |
 | put in whole days | `add-event Hampi trip --for 2026-12-31 --last 2027-01-02` |
 | change an event | `edit-event ID --at 12:00` (`--title`, `--for`, `--to`, `--every never`, `--at all-day`) |
+| change one day of a repeating event | `edit-event ID --only friday --place "Lab 3"`; from a day on: `edit-event ID --from 2027-02-01 --at 12:00` |
+| cancel one day of it | `delete ID --only friday`; from a day on: `delete ID --from 2027-02-01` |
 | choose when the phone rings for it | `--remind 1h` with `add-event` or `edit-event` (`10m`, `1d`, `0`; `--remind never` for none) |
 | see every task | `tasks` |
 | see one task with its subtasks, sessions and notes | `task ID` |
@@ -143,7 +146,9 @@ The phone rings before an event, also when it is locked, and so does the PC whil
 - **An event or a task?** What takes place at an hour, whether Yashas does anything about it or not, is an
   event: a lecture, an exam, a trip. What has to get done is a task. Never write both for one thing.
 - An event that repeats is one event: changing or deleting it does so on every day it falls on, those
-  gone by too. One day of it cannot be left out yet. Say so before you delete it for one cancelled class.
+  gone by too. For one cancelled or moved class always use `--only`, and `--from` when it changes for good. If
+  Yashas did not say which of these, ask. A day changed with `--only` is an event of its own after that.
+- `--every month` is on the date of the first day, and on the last day of a shorter month.
 - Events go by the date on the calendar: 01:30 on Friday is Friday. Ending before it starts means the next
   morning. Use a label that `events` already shows if one fits.
 - Subtasks are the steps of one task. Ticking them all does not tick the task, and the ticks stay when

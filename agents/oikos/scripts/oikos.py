@@ -2,6 +2,7 @@
 """Read and change what is in OIKOS. Needs OIKOS_URL and OIKOS_KEY; Python's own library only."""
 
 import argparse
+import calendar
 import json
 import os
 import sys
@@ -189,6 +190,12 @@ def repeat(text: str) -> str:
     return "".join(str(day) for day in sorted(set(days)))
 
 
+def _every(text: str) -> str:
+    """An event can also come round by month or year, on the date of its first day."""
+    known = {"month": "month", "monthly": "month", "year": "year", "yearly": "year"}
+    return known.get(text.lower()) or repeat(text)
+
+
 def _ahead(text: str) -> int | None:
     """'10', '10m', '1h' or '2d' as minutes; None for 'never'."""
     if text == "never":
@@ -214,6 +221,8 @@ def _date(day: date) -> str:
 def _repeats(days: str) -> str:
     if days == "0123456":
         return "every day"
+    if days in ("month", "year"):
+        return f"every {days}"
     return "every " + ", ".join(WEEKDAYS[int(day)][:3].capitalize() for day in days)
 
 
@@ -221,7 +230,13 @@ def _falls_on(event: dict, day: date) -> bool:
     if event["repeat_days"] is None:
         return event["day"] <= str(day) <= event["last_day"]
     begun, over = event["day"] <= str(day), event["until"] and event["until"] < str(day)
-    return begun and not over and str(day.weekday()) in event["repeat_days"]
+    if not begun or over or str(day) in (event["skip"] or ""):
+        return False
+    first, repeats = date.fromisoformat(event["day"]), event["repeat_days"]
+    if repeats not in ("month", "year"):
+        return str(day.weekday()) in repeats
+    last = calendar.monthrange(day.year, day.month)[1]
+    return day.day == min(first.day, last) and (repeats == "month" or day.month == first.month)
 
 
 def _event_line(data: Data, event: dict) -> str:
@@ -512,7 +527,7 @@ def _event_body(data: Data, given: argparse.Namespace) -> dict:
     if given.last:
         body["last_day"] = data.day(given.last, coming=True).isoformat()
     if given.every:
-        body["repeat_days"] = None if given.every == "never" else repeat(given.every)
+        body["repeat_days"] = None if given.every == "never" else _every(given.every)
         if given.every == "never":
             body["until"] = None
     if given.remind:
@@ -557,7 +572,27 @@ def edit_event(given: argparse.Namespace) -> None:
         body["ends_at"] = _hour(given.to)
     if not body:
         raise Problem("Say what to change, like --at 11:00 or --for friday.")
-    change("PATCH", f"/events/{event['id']}", body)
+    if not (day := _some_days(data, event, given)):
+        return change("PATCH", f"/events/{event['id']}", body)
+    left_out = ("id", "actor", "skip", "last_day")
+    instead = {name: value for name, value in event.items() if name not in left_out}
+    if given.only:
+        instead |= {"repeat_days": None, "until": None}
+    instead |= {"id": str(uuid.uuid4()), "day": str(day), **body}
+    path = f"/events/{event['id']}/days/{day}"
+    change("POST", path, {"later": not given.only, "instead": instead})
+
+
+def _some_days(data: Data, event: dict, given: argparse.Namespace) -> date | None:
+    """The day said with --only or --from. Nothing: the event as a whole."""
+    if not (said := given.only or given.since):
+        return None
+    if data.kind[event["id"]] != "events" or event["repeat_days"] is None:
+        raise Problem("Only an event that repeats has more than one day to choose from.")
+    day = data.day(said, coming=True)
+    if not _falls_on(event, day):
+        raise Problem(f"{event['title']} does not take place on {day}. See: events")
+    return day
 
 
 def tick(given: argparse.Namespace) -> None:
@@ -746,7 +781,10 @@ def add_quote(given: argparse.Namespace) -> None:
 
 def delete(given: argparse.Namespace) -> None:
     row = (data := Data()).find(given.id, *KINDS)
-    change("DELETE", f"{KINDS[data.kind[row['id']]][1]}/{row['id']}")
+    path = f"{KINDS[data.kind[row['id']]][1]}/{row['id']}"
+    if day := _some_days(data, row, given):
+        return change("POST", f"{path}/days/{day}", {"later": not given.only})
+    change("DELETE", path)
 
 
 def undo(given: argparse.Namespace) -> None:
@@ -771,6 +809,11 @@ def _parser() -> argparse.ArgumentParser:
             made.add_argument(each)
         return made
 
+    def some_days(of: argparse.ArgumentParser) -> None:
+        one = of.add_mutually_exclusive_group()
+        one.add_argument("--only", metavar="DAY", help="of an event that repeats, only this day")
+        one.add_argument("--from", dest="since", metavar="DAY", help="this day and all after it")
+
     command("today", show_day, "today: tasks, habits, sessions, meals and notes")
     command("summary", show_day, "the same for one day").add_argument("day", nargs="?")
     command("tasks", show_tasks, "every task: to do, repeating, finished lately")
@@ -783,12 +826,14 @@ def _parser() -> argparse.ArgumentParser:
     adding.add_argument("title", nargs="+")
     editing = command("edit-event", edit_event, "change an event, every time it repeats", "event")
     editing.add_argument("--title")
+    some_days(editing)
     for each, whole, never in ((adding, "", ""), (editing, ", or all-day", ", or never")):
         each.add_argument("--for", dest="day", metavar="DAY", help="tomorrow, friday, 2026-12-31")
         each.add_argument("--at", metavar="TIME", help=f"when it starts, like 10:00{whole}")
         each.add_argument("--to", metavar="TIME", help="when it ends; an hour later if left out")
         each.add_argument("--last", metavar="DAY", help="the last day, if it takes several")
-        each.add_argument("--every", metavar="DAYS", help=f"day, weekdays, mon,wed,fri{never}")
+        about = f"day, weekdays, mon,wed,fri, month, year{never}"
+        each.add_argument("--every", metavar="DAYS", help=about)
         each.add_argument("--until", metavar="DAY", help=f"the last day it repeats{never}")
         each.add_argument("--place")
         each.add_argument("--label", help="one word it belongs to, like College")
@@ -875,12 +920,8 @@ def _parser() -> argparse.ArgumentParser:
     quoting = command("add-quote", add_quote, "add a quote")
     quoting.add_argument("text", nargs="+")
     quoting.add_argument("--author", default="")
-    command(
-        "delete",
-        delete,
-        "delete an event, task, subtask, habit, session, note, meal or quote",
-        "id",
-    )
+    about = "delete an event, task, subtask, habit, session, note, meal or quote"
+    some_days(command("delete", delete, about, "id"))
 
     listing = command("changes", show_changes, "what was changed lately, and by whom")
     listing.add_argument("--most", type=int, default=20)
