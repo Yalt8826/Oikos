@@ -160,7 +160,8 @@ is open, on the day it is due, or on today if that is over. Sessions, meals and 
 connection. Events are always there.
 **A reminder** is chosen in the event's sheet, which says when it will ring. A tap on the notification opens that day here.
 **One cancelled lecture:** a tap on that day's lecture, Delete. The line with Undo says which day it was.
-**Still to come:** hours for a task, dragging (PLAN §Phase 8).
+**A free hour for a problem set:** on a PC it is dragged from the row above the hours into the gap. On a phone, Edit task, From and to.
+**A task with hours that was not done** stands on the next day without them, among those that have none.
 **Not on this screen:** guests, sharing, video links, other time zones.
 
 ---

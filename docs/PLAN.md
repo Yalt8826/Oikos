@@ -45,7 +45,7 @@ in ~2–3 weekends.
   one all day, on every device; none comes back before half of the others were shown.
 - Tomorrow's tasks sit at the bottom of Today, where they can be added to but not ticked.
 - Subtasks of a recurring task stay ticked; they track the work, not the day.
-- Timed week-grid: OUT of v1 (its complexity trap). Hours came with the calendar, for events only (§5).
+- Timed week-grid: OUT of v1 (its complexity trap). Hours came with the calendar, for events and then for tasks (§5).
 
 ### 2. Notes (shared, no Obsidian)
 - A Notes section **inside OIKOS**. Zero vault integration.
@@ -88,6 +88,8 @@ in ~2–3 weekends.
   other), a name, from when to when or only the day, a place. Written down afterwards; they neither repeat nor ring
   (ADR-010). One can count for a habit, which it ticks: the gym is written down once.
 - **Tasks, habits, sessions and meals are in it,** each still kept where it was. Planned and done are drawn differently.
+- **A task can have hours** on its day, 17:00 to 18:30, and none once it is carried over. It does not ring (ADR-011).
+- **On a PC, what is planned is moved with the mouse:** an event, or a one-time task that is open. Of a series only that day.
 - **Reminders:** an event can ring 10 minutes, an hour or a day before, on the locked phone and on a PC with the app open.
   Whole days ring at 09:00, that morning or the day before. Each device works it out from its own copy (ADR-008).
 - Month, week (three days on a phone), day and list. Events and activities have one colour, the calendar's; labels tell them apart.
@@ -138,7 +140,8 @@ Sheets: capture · log a meal · new/edit task · new/edit event · new/edit act
 -- every table that is written to: actor human|agent:<name>, created_at, deleted_at (soft delete)
 -- day = the 04:00-to-04:00 day the client was in, sent with the write
 day_end(day, ended_at)                                           -- ended by hand after midnight, never undone
-task(id, subject, due, repeat_days)                              -- repeat_days: weekdays, null if one-time
+task(id, subject, due, repeat_days, starts_at, ends_at)         -- repeat_days: weekdays, null if one-time;
+                                                                 -- hours: both or neither, before 04:00 late that night
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
 event(id, title, day, last_day, starts_at, ends_at,               -- wall clock 'HH:MM', both null: whole days
       repeat_days, until, skip, place, label, remind)            -- repeat_days as for a task, or month, or year;
@@ -361,7 +364,8 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
 5. Activities (ADR-010), asked for on 2026-12-26: `feat(server): activities, for a film, a game or the gym`,
    `feat(client): activities in the calendar`, `feat: an activity ticks its habit`
 6. A week on the PC and three days on the phone, by the clock: `feat(client): a week by the clock, and three days on the phone`
-7. Hours for a task, dragging on a PC
+7. Hours for a task, dragging on a PC (ADR-011): `feat(server): hours for a task`,
+   `feat(client): hours for a task, and moving what is planned with the mouse`
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
 without a connection is saved once, and an agent can add one when asked.
@@ -373,7 +377,8 @@ rang once the phone heard of it, and another time zone moved the alarm. The PC a
 opened the day. Open: how it runs on the Nothing phone.
 **Step 4 is done when** a cancelled lecture is gone from its day only and does not ring. **Step 5 is done when** a week of films,
 games and the gym is in the calendar without having been a chore. **Step 6 is done when** a free hour in the week is found
-at a glance. All three built 2026-12-26.
+at a glance. **Step 7 is done when** a problem set is put into that hour with the mouse, and the work on it is seen beside the
+plan. All four built 2026-12-26.
 **Open:** meals in the week, and set days for a habit. Reading Google Calendar may come later.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and

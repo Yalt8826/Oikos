@@ -94,14 +94,19 @@ An **event row** has its hours in front in the typewriter face, lilac until it i
 none. Under the name: label, place, how it repeats. A tap opens Edit event.
 An **activity row** is the same, with its kind, how long it was and the place under the name: "Watched. 2 h 45 min. PVR". Without
 hours the drawing of its kind stands in front: a screen, a die, a dumbbell, a spark for all the rest.
-**By the clock** what is planned is an outline in lilac, and what was done is filled: an activity in lilac, a session in gold,
+**By the clock** what is planned is an outline, an event in lilac and a task in gold, and what was done is filled: an activity in lilac, a session in gold,
 from start to stop.
+**A session on a planned task** lies inside its outline, 4px in, and the name is on the session. A task that is done is a grey outline.
 A meal is a cup with its kcal at the right, only the cup when something is under it. Things at the same time
 share the width. A line shows where now is. The day is drawn from 08:00 to 22:00, and further when something needs it.
 **Several days** share these hours, side by side: a week from Monday on a PC, three days on a phone. Above each its weekday and date,
 which stay in view and open the day. Between them and the hours is a row for what has none, by name, as in the month on a PC;
 a task that repeats every day is left out, since it would be in every column. In a narrow column a meal is only its cup and
 a short block only its name.
+**Dragging,** with a mouse only: the block follows in steps of 15 minutes and shows its new hour, and where it was it stays at 45%.
+Everything that can be moved has the open hand. A task without an hour is taken from the row above the hours, or from the list
+beside them, and becomes an hour long. While something is moved the hours go on until midnight. Letting go beside them, or
+Esc, leaves it as it was. "Moved to 27 December, 14:00: Dentist." stands in the line with Undo for 8 seconds.
 **In the month** an event is a short lilac line, an activity a filled lilac square beside it, a task a gold square, a habit an
 olive one: filled = done. On a PC they
 have names, four to a day and then "2 more".
@@ -143,7 +148,7 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Log a meal | the action button on Food | what you ate, optional photo (taken or chosen), Log meal |
 | Edit meal | a meal on Food | the words, the photo, kcal, protein and carbs, what the estimate assumed. Other words are estimated anew; typed numbers stay |
 | Note | the action button on Notes; a note there | the text, a photo, tags: a field for a new one, then those in use, the chosen ones filled. A photo opens over the whole screen; a tap there brings it closer |
-| New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; Repeats: Never, Every day, Some days |
+| New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; At what time: Any time, From and to; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
 | New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event, Task or Activity, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Belongs to: one label, new or in use |
 | Edit event | an event, anywhere | the same; Save and Delete. For one that repeats, first which days both are for: Only this one, From this one on, All. It opens on the day that was tapped, with Only this one chosen |

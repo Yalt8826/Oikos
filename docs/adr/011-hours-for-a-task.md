@@ -16,6 +16,7 @@ with the mouse. The mockup of 2026-12-24 shows both.
 - **With a mouse, what is planned can be dragged** to another hour or day, in steps of 15 minutes. Of a series only that day moves,
   as with "Only this one" (ADR-009). A one-time task that is open moves too, and one without an hour can be dropped onto one, where it
   gets an hour's length. The line with Undo says where it went.
+- **A move waits for its Undo,** 8 seconds, and what is changed after it waits behind it. A delete still lets others pass.
 - **What cannot be dragged:** what was done, since it is a record; a repeating task, since that would move all its days;
   and nothing on a phone, where a finger scrolls.
 
