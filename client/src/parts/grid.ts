@@ -1,5 +1,5 @@
-/** One entry per week, oldest first; seven days, Monday first; null for days still to come. */
-export type Weeks = readonly (readonly (boolean | null)[])[]
+/** One entry per week, oldest first; seven days, Monday first. Still to come: planned, or null where nothing is known. */
+export type Weeks = readonly (readonly (boolean | 'planned' | null)[])[]
 
 type Place = (week: number, day: number) => { x: number; y: number }
 export type Grid = { weeks: number; size: number; round: number; width: number; height: number; at: Place }
@@ -43,20 +43,23 @@ export function square(x: number, y: number, size: number, round: number) {
 }
 
 /**
- * All past days as two shapes, however many there are. Today is left out: it is drawn on its own,
+ * All days as three shapes, however many there are. Today is left out: it is drawn on its own,
  * so a tick never redraws the rest.
  */
-export function pastDays(grid: Grid, weeks: Weeks, today: { week: number; day: number }) {
+export function otherDays(grid: Grid, weeks: Weeks, today: { week: number; day: number }) {
   let ticked = ''
   let empty = ''
+  let planned = ''
   weeks.forEach((days, week) => {
     days.forEach((done, day) => {
       if (done === null || (week === today.week && day === today.day)) return
       const { x, y } = grid.at(week, day)
+      if (done === true) return void (ticked += square(x, y, grid.size, grid.round))
       // Half a unit in, so the outline ends where a filled square does.
-      if (done) ticked += square(x, y, grid.size, grid.round)
-      else empty += square(x + 0.5, y + 0.5, grid.size - 1, grid.round - 0.5)
+      const outline = square(x + 0.5, y + 0.5, grid.size - 1, grid.round - 0.5)
+      if (done) planned += outline
+      else empty += outline
     })
   })
-  return { ticked, empty }
+  return { ticked, empty, planned }
 }

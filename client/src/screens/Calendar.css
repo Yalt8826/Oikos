@@ -673,25 +673,28 @@ button.line {
     outline: 3px solid var(--text);
     outline-offset: -3px;
   }
-  .cell .ticked {
+  .cell .by-name {
     gap: 10px;
     overflow: hidden;
     color: var(--habits);
     font-size: 13px;
   }
-  .cell .ticked > span::before {
+  .cell .by-name > span::before {
     display: inline-block;
     width: 9px;
     height: 9px;
     margin-right: 5px;
+    border: 1.4px solid var(--habits);
     border-radius: 2px;
-    background: var(--habits);
     content: '';
+  }
+  .cell .by-name > [data-done]::before {
+    background: var(--habits);
   }
   /* Too narrow for the hour and the name, or for two habits by name. */
   @media (max-width: 1199px) {
     .cell .line time,
-    .cell .ticked > span {
+    .cell .by-name > span {
       font-size: 0;
     }
     .cell .line time {

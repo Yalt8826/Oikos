@@ -9,12 +9,14 @@ import { Unreachable, type Ask } from './street/server'
 import { deviceStorage } from './street/storage'
 import { Store } from './street/store'
 import { subtasksLine } from './street/subtasks'
-import { streakLine, tasksToday, tasksTomorrow } from './street/views'
+import { habitsFor, streakLine, tasksToday, tasksTomorrow } from './street/views'
 import { keepWidgets, SETTLE_MS, type WidgetsPlugin, type WidgetTick } from './widgets'
 
 type Shown = {
   tasks: { id: string; line: string; done: boolean }[]
   habits: { id: string; line: string; done: boolean }[]
+  /** How many of the habits that are meant for the day are done, and how many there are. */
+  of_the_day: [number, number]
   tomorrow: number
 }
 type Examples = {
@@ -44,7 +46,9 @@ test.each(cases)('the app shows what the widgets do: $about', ({ day, ticks, sho
     line: streakLine(habit, day),
     done: habit.days.includes(day),
   }))
-  expect({ tasks, habits, tomorrow: tasksTomorrow(street, day).length }).toEqual(shown)
+  const meant = habitsFor(street.habits, day)
+  const of_the_day = [meant.filter(({ days }) => days.includes(day)).length, meant.length]
+  expect({ tasks, habits, of_the_day, tomorrow: tasksTomorrow(street, day).length }).toEqual(shown)
 })
 
 // --- Handing over, with a pretend server and pretend widgets

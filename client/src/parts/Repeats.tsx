@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { weekdayOf, type Day } from '../street/days'
 import { Choices } from './Form'
+import { Weekdays } from './Weekdays'
 
 const EVERY_DAY = '0123456'
-const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-const NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const BY_WEEK = [
   { value: 'never', label: 'Never' },
   { value: 'daily', label: 'Every day' },
@@ -50,18 +49,7 @@ export function Repeats({ days, from, byDate = false, onChange }: Props) {
           }}
         />
       </div>
-      {days !== null && now === 'some' && (
-        <div className="weekdays">
-          <Choices
-            label="On which days"
-            hideLabel
-            options={LETTERS.map((label, n) => ({ value: String(n), label, say: NAMES[n] ?? label }))}
-            chosen={(digit) => days.includes(digit)}
-            onChoose={(digit) => pick(days.includes(digit) ? days.replace(digit, '') : [...days, digit].sort().join(''))}
-          />
-          {days === '' && <p className="hint">Choose at least one day.</p>}
-        </div>
-      )}
+      {days !== null && now === 'some' && <Weekdays days={days} onChange={pick} />}
       {days === 'month' && from.slice(8) > '28' && <p className="hint">In a shorter month it is on the last day.</p>}
       {days === 'year' && from.endsWith('-02-29') && <p className="hint">In other years it is on 28 February.</p>}
     </>

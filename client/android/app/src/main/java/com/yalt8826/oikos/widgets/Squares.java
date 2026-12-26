@@ -7,7 +7,6 @@ import android.graphics.Paint;
 import android.util.DisplayMetrics;
 import com.yalt8826.oikos.R;
 import java.time.LocalDate;
-import java.util.Set;
 
 /** A square for every day of the last weeks, a column for each week. As in the app: parts/grid.ts. */
 final class Squares {
@@ -19,7 +18,7 @@ final class Squares {
     private Squares() {}
 
     /** Width and height: the room there is, in dp. It takes what it needs of that. */
-    static Bitmap draw(Context context, Set<String> ticked, LocalDate today, String mark, float width, float height) {
+    static Bitmap draw(Context context, Today.Habit habit, LocalDate today, String mark, float width, float height) {
         float byHeight = (height - 2 * RING) / 7, byWidth = (width - 2 * RING) / AT_LEAST;
         float step = Math.max(SMALLEST, Math.min(LARGEST, Math.min(byHeight, Math.max(byWidth, 12.6f))));
         int weeks = Math.max(1, Math.min(AT_MOST, (int) ((width - 2 * RING + step * (1 - SQUARE)) / step)));
@@ -34,19 +33,21 @@ final class Squares {
         Paint full = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
         full.setColor(context.getColor(R.color.habits));
         line.setStyle(Paint.Style.STROKE);
-        line.setStrokeWidth(1);
-        line.setColor(context.getColor(R.color.edge));
 
         LocalDate monday = today.minusDays(Today.weekday(today)).minusWeeks(weeks - 1);
-        for (LocalDate day = monday; !day.isAfter(today); day = day.plusDays(1)) {
+        for (LocalDate day = monday; day.isBefore(monday.plusWeeks(weeks)); day = day.plusDays(1)) {
             long n = day.toEpochDay() - monday.toEpochDay();
             float x = (n / 7) * step, y = (n % 7) * step;
-            boolean isToday = day.equals(today);
-            if (ticked.contains(day.toString())) {
+            boolean isToday = day.equals(today), isAhead = day.isAfter(today);
+            // Of the days still to come only the set ones are drawn.
+            if (isAhead && !habit.ahead().contains(day.toString())) continue;
+            if (habit.days().contains(day.toString())) {
                 // Half there while it waits for a connection.
                 full.setAlpha(isToday && mark.equals("queued") ? 115 : 255);
                 canvas.drawRoundRect(x, y, x + side, y + side, round, round, full);
             } else {
+                line.setStrokeWidth(1);
+                line.setColor(context.getColor(isAhead ? R.color.habits : R.color.edge));
                 canvas.drawRoundRect(x + .5f, y + .5f, x + side - .5f, y + side - .5f, round, round, line);
             }
             if (!isToday) continue;

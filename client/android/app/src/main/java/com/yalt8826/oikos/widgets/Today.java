@@ -26,8 +26,11 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
 
     record Task(String id, String name, String line, boolean done) {}
 
-    /** Brief is the line where there is no room for all of it. */
-    record Habit(String id, String name, String line, String brief, boolean done, Set<String> days) {}
+    /**
+     * Brief is the line where there is no room for all of it. Meant: for this day, as any without set days is.
+     * Ahead: the set days that this week still has.
+     */
+    record Habit(String id, String name, String line, String brief, boolean done, boolean meant, Set<String> days, Set<String> ahead) {}
 
     /** A day runs from 04:00 to 04:00. One that was ended by hand after midnight ends there. */
     static LocalDate dayOf(ZonedDateTime now, JSONObject state) throws JSONException {
@@ -58,6 +61,11 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
 
     long habitsDone() {
         return habits.stream().filter(Habit::done).count();
+    }
+
+    /** Those meant for this day, and any that was ticked all the same. */
+    long habitsInAll() {
+        return habits.stream().filter(habit -> habit.meant() || habit.done()).count();
     }
 
     static Today of(JSONObject state, LocalDate day) throws JSONException {
@@ -154,6 +162,11 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
         Set<String> days = strings(habit.getJSONArray("days"));
         int target = habit.getInt("per_week"), running = 0;
         boolean done = days.contains(day.toString());
+        // Data from before there were set days does not have them.
+        String set = habit.isNull("repeat_days") ? "" : habit.getString("repeat_days");
+        boolean meant = set.isEmpty() || falls(day, day, set);
+        List<LocalDate> ahead = new ArrayList<>();
+        for (LocalDate next = day.plusDays(1); weekday(next) > 0; next = next.plusDays(1)) if (falls(next, next, set)) ahead.add(next);
         String line, brief;
         if (target == 7) {
             LocalDate at = done ? day : day.minusDays(1);
@@ -166,9 +179,12 @@ record Today(LocalDate day, List<Task> tasks, List<Habit> habits, int tomorrow) 
             if (thisWeek >= target) running++;
             for (LocalDate week = monday.minusWeeks(1); inWeek(days, week) >= target; week = week.minusWeeks(1)) running++;
             brief = thisWeek + " of " + target;
-            line = running == 0 ? brief + " this week" : brief + ", " + plural(running, "week") + " running";
+            line = !meant && !done && thisWeek < target && !ahead.isEmpty() ? brief + ", next on " + name(ahead.get(0))
+                : running == 0 ? brief + " this week" : brief + ", " + plural(running, "week") + " running";
         }
-        return new Habit(habit.getString("id"), habit.getString("name"), line, brief, done, days);
+        Set<String> coming = new HashSet<>();
+        for (LocalDate next : ahead) coming.add(next.toString());
+        return new Habit(habit.getString("id"), habit.getString("name"), line, brief, done, meant, days, coming);
     }
 
     private static int inWeek(Set<String> days, LocalDate monday) {

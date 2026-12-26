@@ -123,7 +123,7 @@ function HabitRow({ view, habit, done, today }: { view: View; habit: Habit; done
       {mark === 'stuck' && unsent ? (
         <StuckButtons item={unsent} />
       ) : !today ? (
-        <span className="stamped">DONE</span>
+        done && <span className="stamped">DONE</span>
       ) : (
         <button
           type="button"

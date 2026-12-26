@@ -26,6 +26,8 @@ export type Habit = {
   id: string
   name: string
   per_week: number
+  /** The weekdays it is planned for, Monday 0: '024' makes three a week. Null: any days. Missing from a copy kept before there were any. */
+  repeat_days?: string | null
   /** The repeating task it follows, if any. */
   task_id: string | null
   position: number
@@ -187,7 +189,7 @@ export type Street = {
 }
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days' | 'starts_at' | 'ends_at'>>
-export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
+export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'repeat_days' | 'task_id'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
 export type EventValues = Omit<CalendarEvent, 'id' | 'actor' | 'skip'>
 export type ActivityValues = Omit<Activity, 'id' | 'actor'>
@@ -201,7 +203,7 @@ export type Op =
   | { do: 'edit-task'; id: string; change: TaskChange }
   | { do: 'delete-task'; id: string }
   | { do: 'tick-task'; id: string; day: Day; on: boolean }
-  | { do: 'add-habit'; habit: Pick<Habit, 'id' | 'name' | 'per_week' | 'task_id'> }
+  | { do: 'add-habit'; habit: Pick<Habit, 'id' | 'name' | 'per_week' | 'repeat_days' | 'task_id'> }
   | { do: 'edit-habit'; id: string; change: HabitChange }
   | { do: 'delete-habit'; id: string }
   | { do: 'tick-habit'; id: string; day: Day; on: boolean }
@@ -377,7 +379,8 @@ export function apply(street: Street, op: Op): Street {
       return {
         ...street,
         habits: street.habits.map((habit) =>
-          habit.id === op.id ? tickPastDays(street, { ...habit, ...op.change }) : habit,
+          // A task has days of its own.
+          habit.id === op.id ? tickPastDays(street, { ...habit, ...op.change, ...(op.change.task_id ? { repeat_days: null } : {}) }) : habit,
         ),
       }
     case 'delete-habit':

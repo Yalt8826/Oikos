@@ -44,17 +44,19 @@ export function Month({ street, past, day, grid, today, hidden, wide, onDay, onE
           )
         }
         const lines = events.length + activities.length + tasks.length
-        const ticked = habits.filter(({ done }) => done)
+        const named = habits.filter(({ habit, done }) => done || habit.repeat_days)
         return (
           <div key={date} className="cell" {...about}>
             <button type="button" className="date" aria-label={`Open ${label}`} onClick={() => onDay(date)}>
               <b>{Number(date.slice(8))}</b>
             </button>
             <Lines {...{ events, activities, tasks, onActivity }} onEvent={(event) => onEvent(event, date)} />
-            {lines < LINES && ticked.length > 0 && (
-              <span className="line of-habits ticked">
-                {ticked.map(({ habit }) => (
-                  <span key={habit.id}>{habit.name}</span>
+            {lines < LINES && named.length > 0 && (
+              <span className="line of-habits by-name">
+                {named.map(({ habit, done }) => (
+                  <span key={habit.id} data-done={done || undefined}>
+                    {habit.name}
+                  </span>
                 ))}
               </span>
             )}

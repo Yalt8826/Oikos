@@ -37,6 +37,8 @@ public class WidgetsTest {
             assertEquals(about, shown.getJSONArray("tasks").toString(1), tasks.toString(1));
             assertEquals(about, shown.getInt("tomorrow"), today.tomorrow());
             assertEquals(about, shown.getJSONArray("habits").toString(1), habits.toString(1));
+            JSONArray ofTheDay = new JSONArray().put(today.habitsDone()).put(today.habitsInAll());
+            assertEquals(about, shown.getJSONArray("of_the_day").toString(), ofTheDay.toString());
         }
     }
 

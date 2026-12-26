@@ -88,7 +88,7 @@ public class HabitsWidget extends Widgets.Widget {
         tile.setViewVisibility(R.id.rule, index == 0 ? View.INVISIBLE : View.VISIBLE);
         boolean wide = width > 160;
         words(context, tile, habit, mark, wide, width - INSIDE);
-        tile.setImageViewBitmap(R.id.days, Squares.draw(context, habit.days(), page.today().day(), mark, width - INSIDE, height - 76));
+        tile.setImageViewBitmap(R.id.days, Squares.draw(context, habit, page.today().day(), mark, width - INSIDE, height - 76));
     }
 
     private static void words(Context context, RemoteViews tile, Today.Habit habit, String mark, boolean wide, float room) {
@@ -106,7 +106,8 @@ public class HabitsWidget extends Widgets.Widget {
         RemoteViews view = views(context, R.layout.widget_habits_small);
         float room = size.getWidth() - 2 * 15;
         Words.SMALL_TITLE.put(context, view, R.id.title, "Habits", R.color.habits, room - 40);
-        Words.COUNT.put(context, view, R.id.count, page.today().habitsDone() + "/" + habits.size(), R.color.habits, 40);
+        long all = page.today().habitsInAll();
+        Words.COUNT.put(context, view, R.id.count, all == 0 ? "0" : page.today().habitsDone() + "/" + all, R.color.habits, 40);
         view.setOnClickPendingIntent(R.id.head, opening(context, "habits"));
         RemoteViews.RemoteCollectionItems.Builder rows =
             new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);

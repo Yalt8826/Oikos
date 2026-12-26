@@ -50,6 +50,9 @@ opens Edit habit on Habits, and Habits itself from home.
 | queued | dashed stamp "WILL SYNC" | ring, half as strong |
 | stuck | outlined button "Retry" | `problem` ring |
 
+On a day a habit is not planned for, its button is quiet and the line says when it comes: "1 of 3, next on Friday". On Habits the
+line also has its set days: "2 of 3, 2 weeks running. Mon, Wed, Fri".
+
 A habit that follows a task has one tick, shown in both places. Order is creation order.
 
 ## Task page and session page
@@ -108,7 +111,7 @@ Everything that can be moved has the open hand. A task without an hour is taken 
 beside them, and becomes an hour long. While something is moved the hours go on until midnight. Letting go beside them, or
 Esc, leaves it as it was. "Moved to 27 December, 14:00: Dentist." stands in the line with Undo for 8 seconds.
 **In the month** an event is a short lilac line, an activity a filled lilac square beside it, a task a gold square, a habit an
-olive one: filled = done. On a PC they
+olive one: filled = done. A habit is there on coming days only if it has set days. On a PC they
 have names, four to a day and then "2 more".
 **Remind me before:** No, 10 min, 1 hour, 1 day; for whole days No, That morning, The day before. New ones start with 10 min,
 whole days with No. An agent's own choice, like 90 min, is one more button. Below it stands when: "Rings Saturday at
@@ -161,7 +164,7 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Edit session | a session on the task page | the same; Save and Delete. For a timer that was left running, or a note that needs another word |
 | Edit note | a note on the task page | the text, which subtask it is for |
 | Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty) |
-| New habit | "New habit" | name, times a week 1–7, I tick it / A task does |
+| New habit | "New habit" | name; How often: Times a week, 1–7, or Set days, which says "3 times a week. Done on another day, it counts too."; I tick it / A task does. With a task there are no set days, since the task has its own |
 
 Notes, meals and habits are changed the same way: tap the name and its sheet opens filled in, with
 Delete at the bottom left. Delete acts at once and shows "Deleted. Undo" for 8 seconds; nothing asks
@@ -183,7 +186,7 @@ faces and tick boxes. A tick shows at once. Dashed and red mean the same as in t
 | Widget | Made for | Shows | A tap |
 |---|---|---|---|
 | Today | 4 × 3 cells | the weekday, "3 of 8", the band, today's tasks as on Today; scrolls up and down | the box ticks; the name opens the task; the plus opens New task; the title opens Today |
-| Habits | 4 × 2 | side by side: name, "3 of 4" or "9 days", box, a square for each day of the last weeks. Three fit; from the fourth on they scroll sideways, and a bit of the next one shows. One or two fill the width with more weeks | anywhere on a habit ticks today, another takes it back |
+| Habits | 4 × 2 | side by side: name, "3 of 4" or "9 days", box, a square for each day of the last weeks. Three fit; from the fourth on they scroll sideways, and a bit of the next one shows. One or two fill the width with more weeks. Set days still to come this week are olive outlines | anywhere on a habit ticks today, another takes it back |
 | Quick add | 1 × 1 | a stack that goes round: Task in front, above it the edges of Meal, Note and the next Task | opens New task, or the sheet of the card in front, with the keyboard up. A swipe changes the card and never comes to an end: right or down Task, Meal, Note, Task; left or up the other way round. It stays on the card that was used last |
 
 Pulled narrower than about three cells, Today and Habits become short lists; on Today what is still to do comes first.

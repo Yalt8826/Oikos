@@ -1,15 +1,16 @@
 import { expect, test } from 'vitest'
-import { GRIDS, pastDays, type Weeks } from './grid'
+import { GRIDS, otherDays, type Weeks } from './grid'
 
 const weeks: Weeks = [
   [true, false, true, false, false, false, false],
-  [true, false, true, null, null, null, null],
+  [true, false, true, null, 'planned', null, null],
 ]
 
-test('past days split into ticked and empty, without today or days to come', () => {
-  const { ticked, empty } = pastDays(GRIDS['half-year'], weeks, { week: 1, day: 2 })
+test('days split into ticked, empty and planned, without today', () => {
+  const { ticked, empty, planned } = otherDays(GRIDS['half-year'], weeks, { week: 1, day: 2 })
   expect(ticked.match(/M/g)).toHaveLength(3)
   expect(empty.match(/M/g)).toHaveLength(6)
+  expect(planned.match(/M/g)).toHaveLength(1)
   expect(ticked).toContain('M15.1 0h') // the second Monday: one column along, at the top
   expect(ticked).not.toContain('M15.1 25.2h') // today
 })

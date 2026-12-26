@@ -103,7 +103,7 @@ day that is over, weight logging.
 **Worst moment:** post-set, sweaty thumb, 20 seconds before the next exercise → the action button
 already names the next open habit; every card has its own 44px Tick; no confirm dialogs; offline
 ticks queue.
-**Structure:** header with `1 of 3 today` → a card for each habit, 26 weeks → "New habit" → action button.
+**Structure:** header with `1 of 3 today`, those meant for today → a card for each habit, 26 weeks → "New habit" → action button.
 **Streak line:** against the weekly target (01 §Formats). Missing a rest day costs nothing.
 **Not on this screen:** reminders/scheduling UI (agents handle nudges later), stats beyond
 the streak line.

@@ -51,7 +51,8 @@ later and has none.
 
 ## Habit squares
 Ticked or empty only: `habit_tick` is one row per day, so there are no levels to show. Ticked is
-filled, empty is an `edge` outline. Days still to come are not drawn. Today has an ivory ring.
+filled, empty is an `edge` outline. Days still to come are not drawn, but for the set days of this week: an olive outline.
+Today has an ivory ring.
 
 | Where | Weeks | Laid out | Square | Labels |
 |---|---|---|---|---|

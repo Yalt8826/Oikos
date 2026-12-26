@@ -4,7 +4,7 @@ import { SheetActions } from '../parts/Form'
 import { addDays, weekdayName, type Day } from '../street/days'
 import { workOf } from '../street/pomodoro'
 import type { View } from '../street/store'
-import { tasksToday } from '../street/views'
+import { habitsFor, tasksToday } from '../street/views'
 import { endDay } from '../timer'
 
 const NAMED = 3
@@ -22,7 +22,7 @@ export function EndDaySheet({ view: now, day, onClose }: Props) {
   const moving = open.filter(({ task }) => task.repeat_days === null).length
   const unticked = [
     ...open.filter(({ task }) => task.repeat_days !== null).map(({ task }) => task.subject),
-    ...street.habits.filter((habit) => !habit.task_id && !habit.days.includes(day)).map((habit) => habit.name),
+    ...habitsFor(street.habits, day).filter((habit) => !habit.task_id && !habit.days.includes(day)).map((habit) => habit.name),
   ]
   const [them, more] = [unticked.length === 1 ? 'it' : 'them', unticked.length - NAMED]
   return (

@@ -2,7 +2,7 @@ import { addDays, daysFrom, minutesOn, weekdayOf, type Day } from './days'
 import type { Activity, CalendarEvent, Session, Street, Task } from './ops'
 import { lastOn, nextOn, takesPlace } from './series'
 import { secondsOf, spell } from './sessions'
-import { fallsOn, tasksToday, type TodayTask } from './views'
+import { fallsOn, habitsFor, tasksToday, type TodayTask } from './views'
 
 type Done = { day: Day; task_id: string; subject: string }
 /** With the name of its task, which may be gone from the app's own lists. */
@@ -105,11 +105,11 @@ export function workedOn(sessions: readonly Worked[], taskId?: string): string {
   return seconds >= 60 ? spell(seconds) : ''
 }
 
-/** On today every habit, on a day before it those that were ticked. */
+/** On today the habits of the day, on a day before it those that were ticked, and on a coming one those with set days. */
 export const habitsOn = (street: Street, day: Day, today: Day) =>
-  street.habits
+  habitsFor(street.habits, day)
     .map((habit) => ({ habit, done: habit.days.includes(day) }))
-    .filter(({ done }) => done || day === today)
+    .filter(({ habit, done }) => done || day === today || (day > today && habit.repeat_days))
 
 type Span = { from: number; to: number }
 /** So short that its name would not fit any more. */

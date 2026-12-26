@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { By } from './By'
-import { pastDays, type Grid, type Weeks } from './grid'
+import { otherDays, type Grid, type Weeks } from './grid'
 import { Icon } from './Icon'
 import './HabitCard.css'
 
@@ -19,6 +19,8 @@ type Props = {
   /** Written over the first day of a week: months on Habits, dates on Today. */
   labels: readonly { week: number; label: string }[]
   mark: Mark
+  /** It is planned for other days. It can be ticked all the same. */
+  resting?: boolean
   onTick: () => void
   /** What a tap on the name does, and how that is read out. */
   onOpen: () => void
@@ -27,9 +29,9 @@ type Props = {
 
 /** A habit: its name, its stamp, and a square for every day. */
 export const HabitCard = memo(function HabitCard(props: Props) {
-  const { name, status, by = '', grid, weeks, weekday, labels, mark, onTick, onOpen, openLabel } = props
+  const { name, status, by = '', grid, weeks, weekday, labels, mark, resting = false, onTick, onOpen, openLabel } = props
   return (
-    <section className="habit" data-mark={mark}>
+    <section className="habit" data-mark={mark} data-resting={resting || undefined}>
       <div className="head">
         <button type="button" className="words" onClick={onOpen} aria-label={openLabel}>
           <Icon name="laurel" />
@@ -80,18 +82,19 @@ function Days({ grid, weeks, weekday }: DaysProps) {
   const { x, y } = grid.at(weeks.length - 1, weekday)
   return (
     <svg className="days" viewBox={`-3 -3 ${width + 6} ${height + 6}`} aria-hidden="true">
-      <PastDays grid={grid} weeks={weeks} weekday={weekday} />
+      <OtherDays grid={grid} weeks={weeks} weekday={weekday} />
       <rect className="today" x={x} y={y} width={size} height={size} rx={round} />
       <rect className="ring" x={x - 2} y={y - 2} width={size + 4} height={size + 4} rx={round + 1.5} />
     </svg>
   )
 }
 
-const PastDays = memo(function PastDays({ grid, weeks, weekday }: DaysProps) {
-  const { ticked, empty } = pastDays(grid, weeks, { week: weeks.length - 1, day: weekday })
+const OtherDays = memo(function OtherDays({ grid, weeks, weekday }: DaysProps) {
+  const { ticked, empty, planned } = otherDays(grid, weeks, { week: weeks.length - 1, day: weekday })
   return (
     <>
       <path className="empty" d={empty} />
+      <path className="planned" d={planned} />
       <path className="ticked" d={ticked} />
     </>
   )

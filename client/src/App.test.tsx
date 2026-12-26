@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PastDay } from './street/calendar'
-import { apply, EMPTY, type Activity, type ActivityValues, type CalendarEvent, type EventValues, type Meal, type Op, type PageChange, type SessionChange, type Street, type TaskChange } from './street/ops'
+import { apply, EMPTY, type Activity, type ActivityValues, type CalendarEvent, type EventValues, type Habit, type HabitChange, type Meal, type Op, type PageChange, type SessionChange, type Street, type TaskChange } from './street/ops'
 import type { DaysChange } from './street/series'
 
 const WEDNESDAY = '2026-12-23'
@@ -83,6 +83,8 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
     street = apply(street, ops[kind ?? ''] as Op)
   } else if (kind === 'tasks' && method === 'PATCH') {
     street = apply(street, { do: 'edit-task', id, change: JSON.parse(String(body)) as TaskChange })
+  } else if (kind === 'habits') {
+    street = apply(street, { do: 'edit-habit', id, change: JSON.parse(String(body)) as HabitChange })
   } else if (kind === 'events') {
     if (method === 'DELETE') street = apply(street, { do: 'delete-event', id })
     else street = apply(street, { do: 'edit-event', id, change: JSON.parse(String(body)) as Partial<EventValues> })
@@ -568,6 +570,59 @@ test('Habits: the action button ticks the next habit until none are left', async
   fireEvent.click(await button('Tick Reading. Hold to switch screens'))
   expect(await screen.findByText('2 of 2 today', { selector: '.note' })).toBeTruthy()
   await waitFor(() => expect(street.done).toEqual([{ task_id: 'task-read', day: WEDNESDAY }]))
+})
+
+test('a habit is planned for set days: they are in the calendar, and on the others it can wait', async () => {
+  await start() // a Wednesday
+  fireEvent.click(await button(/^Gym.*Open Habits$/))
+  fireEvent.click(await button('Change Gym'))
+  const about = sheet('Habit')
+  const save = about.getByRole<HTMLButtonElement>('button', { name: 'Save' })
+  fireEvent.click(about.getByRole('button', { name: 'Set days' }))
+  expect(save.disabled).toBe(true)
+  for (const day of ['Monday', 'Friday', 'Saturday']) fireEvent.click(about.getByRole('button', { name: day }))
+  expect(about.getByText('3 times a week. Done on another day, it counts too.')).toBeTruthy()
+  fireEvent.click(save)
+  await waitFor(() => expect(wrote[0]?.body).toEqual({ per_week: 3, repeat_days: '045' }))
+  expect(await screen.findByText('0 of 3, next on Friday. Mon, Fri, Sat')).toBeTruthy()
+  expect(screen.getByText('0 of 1 today', { selector: '.note' })).toBeTruthy() // only Reading is meant for today
+  expect(await button('Tick Reading. Hold to switch screens')).toBeTruthy()
+
+  // Gone a day early, it counts.
+  fireEvent.click(await button('Tick Gym for today'))
+  expect(await screen.findByText('1 of 2 today', { selector: '.note' })).toBeTruthy()
+  expect(screen.getByText('1 of 3 this week. Mon, Fri, Sat')).toBeTruthy()
+
+  fireEvent.click(await button('Change Gym'))
+  expect(about.getByRole('button', { name: 'Friday' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(sheet('Habit').getByRole('button', { name: 'Times a week' }))
+  expect(sheet('Habit').getByRole('button', { name: '3' }).getAttribute('aria-pressed')).toBe('true') // as many as before
+  fireEvent.click(sheet('Habit').getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote.at(-1)?.body).toEqual({ repeat_days: null }))
+})
+
+test('set days in the calendar: planned on the coming ones, done on those behind', async () => {
+  const [gym, read] = LIVED_IN.habits as [Habit, Habit]
+  street = { ...LIVED_IN, habits: [{ ...gym, per_week: 2, repeat_days: '14', days: ['2026-12-21'] }, read] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  const listed = async (day: RegExp) => {
+    fireEvent.click(await button(day))
+    const habits = screen.queryByRole('region', { name: 'Habits' })
+    return habits && Array.from(habits.querySelectorAll('.habit-row'), ({ textContent }) => textContent)
+  }
+  expect(await listed(/^21 December/)).toEqual(['GymDONE'])
+  expect(await listed(/^22 December/)).toBeNull() // it was planned, but not done
+  expect(await listed(/^23 December/)).toEqual(['ReadingTick']) // today
+  expect(await listed(/^25 December/)).toEqual(['Gym'])
+  expect(await listed(/^26 December/)).toBeNull()
+  cleanup()
+  wide = true
+  await start()
+  const friday = (await button(/^Open 25 December/)).closest('.cell') as HTMLElement
+  expect(within(friday).getByText('Gym').getAttribute('data-done')).toBeNull()
+  const monday = (await button(/^Open 21 December/)).closest('.cell') as HTMLElement
+  expect(within(monday).getByText('Gym').getAttribute('data-done')).toBe('true')
 })
 
 test('the first day invites, and a new habit is there at once', async () => {

@@ -16,7 +16,7 @@ import { quoteFor } from '../street/quotes'
 import { onDay, spell, totalOf } from '../street/sessions'
 import type { Queued } from '../street/storage'
 import type { View } from '../street/store'
-import { tasksLater, tasksToday, tasksTomorrow } from '../street/views'
+import { habitsFor, tasksLater, tasksToday, tasksTomorrow } from '../street/views'
 import { subtasksLine } from '../street/subtasks'
 import { firstWords } from '../writing'
 import { isOver } from './CalendarDay'
@@ -73,7 +73,8 @@ export function Today(props: Props) {
   const meals = mealsOf(street, today)
   const eaten = totals(meals)
   const tasksDone = tasks.filter(({ done }) => done).length
-  const habitsDone = habits.filter(({ days }) => days.includes(today)).length
+  const habitsToday = habitsFor(habits, today)
+  const habitsDone = habitsToday.filter(({ days }) => days.includes(today)).length
   const carried = tasks.filter(({ carriedFrom, done }) => carriedFrom && !done).length
 
   const header = (
@@ -162,7 +163,7 @@ export function Today(props: Props) {
       of="habits"
       icon="habits"
       title="Habits"
-      note={habits.length === 0 ? '' : habitsDone === habits.length ? 'All ticked' : `${habits.length - habitsDone} to go`}
+      note={habitsToday.length === 0 ? '' : habitsDone === habitsToday.length ? 'All ticked' : `${habitsToday.length - habitsDone} to go`}
     >
       {habits.length > 0 && (
         <div className="card">
@@ -281,9 +282,9 @@ export function Today(props: Props) {
             type="button"
             className="of-habits"
             onClick={onHabits}
-            aria-label={`${habitsDone} of ${habits.length} habits ticked. Open Habits`}
+            aria-label={`${habitsDone} of ${habitsToday.length} habits ticked. Open Habits`}
           >
-            <strong>{outOf(habitsDone, habits.length)}</strong> habits
+            <strong>{outOf(habitsDone, habitsToday.length)}</strong> habits
           </button>
           <button type="button" className="of-food" onClick={onFood} aria-label={`${figure(eaten.kcal)} kcal today. Open Food`}>
             <strong>{figure(eaten.kcal)}</strong> kcal

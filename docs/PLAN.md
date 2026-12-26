@@ -70,6 +70,7 @@ in ~2–3 weekends.
 
 ### 4. Habits (heatmap-first)
 - Habit = name + times a week (1–7); tick it on the day it happens (gym, reading first).
+- **Or set days** (ADR-012): gym on Monday, Wednesday and Friday, which puts it in the calendar ahead. Done on another day it counts too.
 - **A habit can follow a recurring task.** Reading is ticked by "Read 30 pages": one tick, both
   places. A habit without a task (Gym) is ticked directly.
 - **Streaks count against the weekly target.** 7 a week counts days; anything less counts weeks
@@ -156,7 +157,7 @@ quote(id, text, author, day)                                     -- day it was a
 note(id, text, written_at, tags, photo)                          -- tags: a JSON list; photo: photos/notes/ on disk
 food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
            status pending|estimated|typed_in, estimator, asked_at)        -- asset: uploads/ on disk
-habit(id, name, per_week 1..7, task_id null, position)           -- task_id: the task it follows
+habit(id, name, per_week 1..7, repeat_days null, task_id null, position) -- repeat_days: its set days; task_id: the task it follows
 habit_tick(habit_id, day)                                        -- unique(habit_id, day); every ticked day
 user(id, name, password_hash) · login(token_hash, device, …)     -- one person, one row per signed-in device
 agent_key(id, name, key_hash, created_at, last_used_at, revoked_at)  -- one per agent, same rights
@@ -367,6 +368,7 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
 6. A week on the PC and three days on the phone, by the clock: `feat(client): a week by the clock, and three days on the phone`
 7. Hours for a task, dragging on a PC (ADR-011): `feat(server): hours for a task`,
    `feat(client): hours for a task, and moving what is planned with the mouse`
+8. Set days for a habit (ADR-012): `feat(server): set days for a habit`, `feat(client): set days for a habit, ahead in the calendar`
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
 without a connection is saved once, and an agent can add one when asked.
@@ -379,8 +381,8 @@ opened the day. Open: how it runs on the Nothing phone.
 **Step 4 is done when** a cancelled lecture is gone from its day only and does not ring. **Step 5 is done when** a week of films,
 games and the gym is in the calendar without having been a chore. **Step 6 is done when** a free hour in the week is found
 at a glance. **Step 7 is done when** a problem set is put into that hour with the mouse, and the work on it is seen beside the
-plan. All four built 2026-12-26.
-**Open:** meals in the week, and set days for a habit. Reading Google Calendar may come later.
+plan. All four built 2026-12-26. **Step 8 is done when** the gym is seen in next week before anything else is put there. Built 2026-12-26.
+**Open:** meals in the week. Reading Google Calendar may come later.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food

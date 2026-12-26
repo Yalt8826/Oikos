@@ -1,5 +1,5 @@
 import type { Weeks } from '../parts/grid'
-import { addDays, dateName, mondayOf, monthName, weekdayName, weekdayOf, type Day } from './days'
+import { addDays, dateName, daysFrom, mondayOf, monthName, weekdayName, weekdayOf, type Day } from './days'
 import type { Habit, Street, Task } from './ops'
 
 /** Whether a repeating task falls on a day. */
@@ -116,14 +116,28 @@ export function dayFrom(day: Day, today: Day): string {
   return dateName(day)
 }
 
-/** The last weeks of a habit, day by day. Days still to come are null. */
-export function weeksOf(habit: Pick<Habit, 'days'>, today: Day, count: number): Weeks {
+type SetDays = Pick<Habit, 'repeat_days'>
+/** Whether a habit is meant for a day. One without set days is, any day. */
+export const isMeantFor = ({ repeat_days }: SetDays, day: Day) => !repeat_days || repeat_days.includes(String(weekdayOf(day)))
+
+/** The habits of a day: those meant for it, and any that was ticked all the same. */
+export const habitsFor = (habits: readonly Habit[], day: Day) =>
+  habits.filter((habit) => isMeantFor(habit, day) || habit.days.includes(day))
+
+/** The set days that this week still has. */
+const daysAhead = (habit: SetDays, today: Day) =>
+  habit.repeat_days ? daysFrom(addDays(today, 1), 6 - weekdayOf(today)).filter((day) => isMeantFor(habit, day)) : []
+
+/** The last weeks of a habit, day by day. Of the days still to come only the set ones are known. */
+export function weeksOf(habit: Pick<Habit, 'days' | 'repeat_days'>, today: Day, count: number): Weeks {
   const ticked = new Set(habit.days)
+  const ahead = daysAhead(habit, today)
   const first = addDays(mondayOf(today), -7 * (count - 1))
   return Array.from({ length: count }, (_, week) =>
     Array.from({ length: 7 }, (_, weekday) => {
       const day = addDays(first, week * 7 + weekday)
-      return day > today ? null : ticked.has(day)
+      if (day > today) return ahead.includes(day) ? 'planned' : null
+      return ticked.has(day)
     }),
   )
 }
@@ -170,7 +184,7 @@ export function streakOf(habit: Pick<Habit, 'days' | 'per_week'>, today: Day): S
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
 
 /** The line under a habit's name. */
-export function streakLine(habit: Pick<Habit, 'days' | 'per_week'>, today: Day): string {
+export function streakLine(habit: Pick<Habit, 'days' | 'per_week' | 'repeat_days'>, today: Day): string {
   const { tickedToday, thisWeek, running } = streakOf(habit, today)
   if (habit.per_week === 7) {
     if (tickedToday) return `${plural(running, 'day')} running`
@@ -178,6 +192,8 @@ export function streakLine(habit: Pick<Habit, 'days' | 'per_week'>, today: Day):
     return `${plural(running, 'day')}, tick to keep it`
   }
   const week = `${thisWeek} of ${habit.per_week}`
+  const [next] = daysAhead(habit, today)
+  if (next && !isMeantFor(habit, today) && !tickedToday && thisWeek < habit.per_week) return `${week}, next on ${weekdayName(next)}`
   if (running === 0) return `${week} this week`
   return `${week}, ${plural(running, 'week')} running`
 }
@@ -185,6 +201,8 @@ export function streakLine(habit: Pick<Habit, 'days' | 'per_week'>, today: Day):
 /** '1 of 3 ticked today' */
 export function habitsLine(habits: readonly Habit[], today: Day): string {
   if (habits.length === 0) return 'No habits yet'
-  const ticked = habits.filter(({ days }) => days.includes(today)).length
-  return ticked === habits.length ? 'All ticked today' : `${ticked} of ${habits.length} ticked today`
+  const all = habitsFor(habits, today)
+  if (all.length === 0) return 'None for today'
+  const ticked = all.filter(({ days }) => days.includes(today)).length
+  return ticked === all.length ? 'All ticked today' : `${ticked} of ${all.length} ticked today`
 }

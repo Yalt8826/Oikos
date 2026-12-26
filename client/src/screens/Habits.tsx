@@ -8,16 +8,17 @@ import { weekdayOf, type Day } from '../street/days'
 import { markOf, tickInQueue, waiting } from '../street/marks'
 import type { Habit } from '../street/ops'
 import type { View } from '../street/store'
-import { monthsOf, streakLine, weekLabels, weeksOf } from '../street/views'
+import { habitsFor, isMeantFor, monthsOf, repeats, streakLine, weekLabels, weeksOf } from '../street/views'
 import { tickHabit } from '../timer'
-import { agentName, lostLine } from './words'
+import { agentName, joinLines, lostLine } from './words'
 
 type Props = { view: View; today: Day; onHabit: (habit: Habit) => void; onNewHabit: () => void }
 
 export function Habits({ view, today, onHabit, onNewHabit }: Props) {
   const { habits } = view.street
   const wide = useWide()
-  const ticked = habits.filter(({ days }) => days.includes(today)).length
+  const all = habitsFor(habits, today)
+  const ticked = all.filter(({ days }) => days.includes(today)).length
   const cards = (
     <>
       <HabitCards view={view} today={today} on={wide ? 'year' : 'half-year'} onOpen={onHabit} onItsPage />
@@ -31,7 +32,7 @@ export function Habits({ view, today, onHabit, onNewHabit }: Props) {
       <Header
         of="habits"
         title="Habits"
-        note={habits.length > 0 ? `${ticked} of ${habits.length} today` : ''}
+        note={all.length > 0 ? `${ticked} of ${all.length} today` : ''}
         trouble={view.lostSince ? lostLine(view.lostSince, waiting(view.queue)) : ''}
       />
       {wide ? <div className="columns">{cards}</div> : cards}
@@ -67,13 +68,14 @@ export function HabitCards({ view, today, on, onOpen, onItsPage = false }: Cards
       <div className={onItsPage ? 'card' : undefined} key={habit.id}>
         <HabitCard
           name={habit.name}
-          status={status}
+          status={onItsPage && habit.repeat_days && mark !== 'stuck' ? joinLines(status, repeats(habit.repeat_days)) : status}
           by={onItsPage ? agentName(habit.actor) : ''}
           grid={grid}
           weeks={weeks}
           weekday={weekdayOf(today)}
           labels={labels}
           mark={mark}
+          resting={mark === 'open' && !isMeantFor(habit, today)}
           onTick={() => tickHabit(view, habit, today)}
           onOpen={() => onOpen(habit)}
           openLabel={onItsPage ? `Change ${habit.name}` : `${habit.name}: ${status}. Open Habits`}

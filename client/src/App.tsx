@@ -60,7 +60,7 @@ import { heldOne, landsOn, moveOp, type Held, type Place as Spot } from './stree
 import { fateOf, isHome, workOf } from './street/pomodoro'
 import { UNDO_MS } from './street/store'
 import { subtasksOf } from './street/subtasks'
-import { habitsLine, tasksLine, tasksToday } from './street/views'
+import { habitsFor, habitsLine, tasksLine, tasksToday } from './street/views'
 import { forgetRounds, startTimer, stopTimer, tickHabit } from './timer'
 import { askForKeyboard, useTapped, useWidgets } from './widgets'
 import { addPage, logMeal, saveTaskNote } from './writing'
@@ -205,7 +205,7 @@ function Street() {
     }, [open, place, part, spot, task, subtask, from, close, go, leaveVoyage]),
   )
 
-  const next = useMemo(() => street.habits.find(({ days }) => !days.includes(today)), [street.habits, today])
+  const next = useMemo(() => habitsFor(street.habits, today).find(({ days }) => !days.includes(today)), [street.habits, today])
   /** A new meal is one of today's, so that is what Food shows then. */
   const logOne = () => {
     setFoodShows('today')

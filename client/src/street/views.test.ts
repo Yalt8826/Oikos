@@ -113,6 +113,25 @@ describe('streaks', () => {
     expect(line({ per_week: 4, days: lastTwoWeeks })).toBe('0 of 4 this week')
   })
 
+  test('set days: another day counts too, and between them the next one is named', () => {
+    const gym = { per_week: 3, repeat_days: '034' } // Mon, Thu, Fri; today is Wednesday
+    expect(line({ ...gym, days: back(1) })).toBe('1 of 3, next on Thursday')
+    expect(line({ ...gym, days: back(0, 1) })).toBe('2 of 3 this week')
+    expect(line({ ...gym, repeat_days: '012', days: back(2) })).toBe('1 of 3 this week') // it is one of them
+    expect(line({ ...gym, repeat_days: '01', per_week: 2, days: back(2) })).toBe('1 of 2 this week') // none is left
+    expect(line({ ...gym, per_week: 2, repeat_days: '04', days: back(1, 2) })).toBe('2 of 2, 1 week running') // enough
+  })
+
+  test('a day has the habits meant for it, and what was ticked all the same', () => {
+    const [any, friday] = [habit(), habit({ id: 'h2', repeat_days: '4' })]
+    const names = (habits: Habit[], day = TODAY) => views.habitsFor(habits, day).map(({ id }) => id)
+    expect(names([any, friday])).toEqual(['h1'])
+    expect(names([any, friday], '2026-12-25')).toEqual(['h1', 'h2'])
+    expect(names([any, { ...friday, days: [TODAY] }])).toEqual(['h1', 'h2'])
+    expect(views.habitsLine([any, friday], TODAY)).toBe('0 of 1 ticked today')
+    expect(views.habitsLine([friday], TODAY)).toBe('None for today')
+  })
+
   test('the summary names two habits and counts more', () => {
     const gym = habit({ days: [TODAY] })
     const reading = habit({ id: 'h2', name: 'Reading' })
@@ -128,6 +147,8 @@ test('squares end today, with the days to come left out', () => {
     [false, false, true, false, false, false, false],
     [true, false, true, null, null, null, null],
   ])
+  const planned = views.weeksOf(habit({ repeat_days: '0246' }), TODAY, 2)
+  expect(planned[1]).toEqual([false, false, false, null, 'planned', null, 'planned'])
   expect(views.monthsOf(TODAY, 26).map(({ label }) => label)).toEqual(['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
   expect(views.weekLabels(TODAY, 3).map(({ label }) => label)).toEqual(['7 Dec', '14 Dec', 'This week'])
 })
@@ -167,6 +188,12 @@ describe('changes made on the phone match what the server does', () => {
     const street: Street = { ...linked, habits: [habit({ days: ['2026-12-20'] })], done: [{ task_id: 'read', day: TODAY }] }
     const now = run(street, { do: 'edit-habit', id: 'h1', change: { task_id: 'read' } })
     expect(now.habits[0]?.days).toEqual(['2026-12-20', TODAY])
+  })
+
+  test('a habit gives up its set days for a task', () => {
+    const street: Street = { ...linked, habits: [habit({ per_week: 3, repeat_days: '024' })] }
+    const now = run(street, { do: 'edit-habit', id: 'h1', change: { task_id: 'read' } })
+    expect(now.habits[0]).toMatchObject({ per_week: 3, repeat_days: null, task_id: 'read' })
   })
 
   test('a one-time task is done once, and adding twice adds once', () => {
