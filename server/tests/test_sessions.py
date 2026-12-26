@@ -89,6 +89,24 @@ def test_every_session_of_a_repeating_task_is_kept(http: TestClient) -> None:
     assert [s["note"] for s in state(http)["sessions"]] == [f"Month {n}" for n in range(1, 13)]
 
 
+def test_work_that_was_not_timed_leaves_the_timer_alone_and_can_be_moved(http: TestClient) -> None:
+    start(http, "session-2", "11:30")
+    past = {"ended_at": f"{WEDNESDAY}T10:00:00Z", "note": "Chapter 4"}
+    assert start(http, at="09:00", **past).is_success
+    assert times(http) == {"session-1": ("09:00", "10:00"), "session-2": ("11:30", None)}
+    moved = {"day": "2026-12-22", "started_at": "2026-12-22T20:00:00Z"}  # 01:30 in India
+    assert http.patch(
+        "/api/sessions/session-1", json=moved | {"ended_at": "2026-12-22T20:40:00Z"}
+    ).is_success
+    session = next(s for s in state(http)["sessions"] if s["id"] == "session-1")
+    assert (session["day"], session["note"]) == ("2026-12-22", "Chapter 4")
+    assert times(http)["session-1"] == ("20:00", "20:40")
+    late = http.patch("/api/sessions/session-1", json={"started_at": "2026-12-22T20:41:00Z"})
+    assert late.json()["detail"] == "A session cannot end before it starts."
+    ahead = http.patch("/api/sessions/session-1", json={"day": "2026-12-25"})
+    assert ahead.status_code == 422
+
+
 def test_a_session_that_makes_no_sense_is_refused(http: TestClient) -> None:
     start(http)
     refused = stop(http, at="11:09")

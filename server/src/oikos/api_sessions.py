@@ -43,6 +43,8 @@ class NewSession(Body):
 
 class SessionEdit(Body):
     subtask_id: Id | None = None
+    day: date = date.max
+    started_at: Moment = datetime.max
     ended_at: Moment = datetime.max
     note: MaybeNote = ""
 
@@ -98,8 +100,11 @@ def add_session(body: NewSession, today: Today, w: Write) -> dict[str, Any]:
 
 
 @router.patch("/sessions/{session_id}")
-def edit_session(session_id: str, body: SessionEdit, w: Write) -> dict[str, Any]:
-    return sessions.edit_session(w, session_id, body.model_dump(exclude_unset=True))
+def edit_session(session_id: str, body: SessionEdit, today: Today, w: Write) -> dict[str, Any]:
+    values = body.model_dump(exclude_unset=True)
+    if "day" in values:
+        values["day"] = not_ahead(body.day, today)
+    return sessions.edit_session(w, session_id, values)
 
 
 @router.delete("/sessions/{session_id}")
