@@ -5,8 +5,9 @@ import { Choices, Field, SheetActions } from '../parts/Form'
 import { FromTo } from '../parts/FromTo'
 import { Repeats } from '../parts/Repeats'
 import { WhatKind, type AsKind } from '../parts/WhatKind'
+import { WhichDay } from '../parts/WhichDay'
 import { clockAfter, isNight } from '../street/calendar'
-import { addDays, dateName, type Day } from '../street/days'
+import { addDays, type Day } from '../street/days'
 import type { Habit, Task, TaskChange } from '../street/ops'
 
 type Props = {
@@ -29,10 +30,8 @@ type Props = {
 const USUAL_START = '17:00'
 
 export function TaskSheet({ today, habits, task, subject: written = '', due: firstDue, from, onClose, onDelete, onKind }: Props) {
-  const tomorrow = addDays(today, 1)
   const [subject, setSubject] = useState(task?.subject ?? written)
   const [due, setDue] = useState(task?.due ?? firstDue ?? today)
-  const [picking, setPicking] = useState(due !== today && due !== tomorrow)
   const [repeat_days, setRepeat] = useState(task?.repeat_days ?? null)
   const [timed, setTimed] = useState(task ? !!task.starts_at : from !== undefined)
   const [starts_at, setStart] = useState(task?.starts_at ?? from ?? USUAL_START)
@@ -84,26 +83,7 @@ export function TaskSheet({ today, habits, task, subject: written = '', due: fir
         enterKeyHint="done"
         data-autofocus={task ? undefined : true}
       />
-      {showWhen && (
-        <>
-          <Choices
-            label="When"
-            options={[
-              { value: 'today', label: 'Today' },
-              { value: 'tomorrow', label: 'Tomorrow' },
-              { value: 'pick', label: picking && due ? dateName(due) : 'Pick a date' },
-            ]}
-            chosen={(value) => (picking ? value === 'pick' : value === (due === today ? 'today' : 'tomorrow'))}
-            onChoose={(value) => {
-              setPicking(value === 'pick')
-              if (value !== 'pick') setDue(value === 'today' ? today : tomorrow)
-            }}
-          />
-          {picking && (
-            <Field label="Date" type="date" value={due} onChange={setDue} min={task ? undefined : today} required />
-          )}
-        </>
-      )}
+      {showWhen && <WhichDay day={due} today={today} min={task ? undefined : today} onChange={setDue} />}
       <Choices
         label="At what time"
         options={[

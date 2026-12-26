@@ -6,14 +6,16 @@ import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { Tabs } from '../parts/Tabs'
 import { MealForm } from '../sheets/MealSheet'
+import { plannedFrom } from '../street/calendar'
 import { dateName, type Day } from '../street/days'
 import { waiting } from '../street/marks'
 import { figure, leftOver, mealsOf, pastDays, stateOf, totals } from '../street/meals'
-import type { FoodDay, Meal, Street } from '../street/ops'
+import { heldName } from '../street/moving'
+import type { FoodDay, Meal, PlannedMeal, Street } from '../street/ops'
 import { stamp } from '../street/sessions'
 import type { View } from '../street/store'
 import { firstWords } from '../writing'
-import { agentName, dayTitle, lostLine, timeOf } from './words'
+import { agentName, capital, dayTitle, lostLine, timeOf } from './words'
 import './Food.css'
 
 /** Of the two lists on the phone the one in view, and whether every previous day is in it. */
@@ -27,12 +29,20 @@ type Props = {
   onNew: () => void
   onMeal: (meal: Meal) => void
   onDay: (day: Day) => void
+  onNewPlan: () => void
+} & PlanOpens
+export type PlanOpens = {
+  onPlan: (plan: PlannedMeal) => void
+  /** It is a meal of today then. */
+  onEaten: (plan: PlannedMeal) => void
 }
 
 const FIRST_SHOWN = 30
+/** Of what is planned. More would push the button for another one out of sight. */
+const PLANS_SHOWN = 6
 
 /** Today meal by meal; every day before it as one line, which opens that day. */
-export function Food({ view, today, shows, onShow, onNew, onMeal, onDay }: Props) {
+export function Food({ view, today, shows, onShow, onNew, onMeal, onDay, onNewPlan, onPlan, onEaten }: Props) {
   const { street, lostSince, queue, loaded } = view
   const [logged, setLogged] = useState(0)
   const header = (
@@ -44,14 +54,33 @@ export function Food({ view, today, shows, onShow, onNew, onMeal, onDay }: Props
     />
   )
   const previous = <PreviousDays {...{ street, today, onDay }} all={shows === 'all'} onAll={() => onShow('all')} />
+  const [allPlans, setAllPlans] = useState(false)
+  const plans = plannedFrom(street, today)
+  const shownPlans = allPlans ? plans : plans.slice(0, PLANS_SHOWN)
+  const planned = loaded && (
+    <Section of="food" icon="calendar" title="Planned">
+      {plans.length > 0 && <Plans {...{ today, onPlan, onEaten }} plans={shownPlans} withDay />}
+      {shownPlans.length < plans.length && (
+        <button type="button" className="more" onClick={() => setAllPlans(true)}>
+          Show all {plans.length}
+        </button>
+      )}
+      <button type="button" className="dashed" onClick={onNewPlan}>
+        Plan a meal
+      </button>
+    </Section>
+  )
   if (useWide()) {
     return (
       <main className="screen food-page of-food">
         {header}
         <Columns>
-          <Section of="food" icon="write" title="Log a meal">
-            <MealForm key={logged} today={today} onLogged={() => setLogged((n) => n + 1)} />
-          </Section>
+          <>
+            <Section of="food" icon="write" title="Log a meal">
+              <MealForm key={logged} today={today} onLogged={() => setLogged((n) => n + 1)} />
+            </Section>
+            {planned}
+          </>
           <Section of="food" icon="food" title="Today">
             {loaded && <TodaysMeals meals={mealsOf(street, today)} today={today} onMeal={onMeal} />}
           </Section>
@@ -81,7 +110,10 @@ export function Food({ view, today, shows, onShow, onNew, onMeal, onDay }: Props
       >
         {loaded &&
           (shows === 'today' ? (
-            <TodaysMeals meals={mealsOf(street, today)} today={today} onNew={onNew} onMeal={onMeal} />
+            <>
+              <TodaysMeals meals={mealsOf(street, today)} today={today} onNew={onNew} onMeal={onMeal} />
+              {planned}
+            </>
           ) : (
             <>
               <LeftOver street={street} today={today} onMeal={onMeal} />
@@ -204,6 +236,40 @@ export function Meals({ meals, today, onMeal }: { meals: readonly Meal[] } & Pic
       {meals.map((meal) => (
         <MealRow key={meal.id} meal={meal} today={today} now={now} onOpen={() => onMeal(meal)} />
       ))}
+    </ul>
+  )
+}
+
+type PlansProps = PlanOpens & {
+  plans: readonly PlannedMeal[]
+  today: Day
+  /** In a list of several days each says which one it is for. */
+  withDay?: boolean
+}
+
+/** What is to be eaten. That it was is said on the day itself. */
+export function Plans({ plans, today, withDay = false, onPlan, onEaten }: PlansProps) {
+  return (
+    <ul className="card">
+      {plans.map((plan) => {
+        const name = firstWords(plan.text)
+        const when = [withDay && dayTitle(plan.day, today), plan.at ?? 'any time'].filter(Boolean).join(', ')
+        return (
+          <li key={plan.id} className="meal" data-held={heldName({ kind: 'meal', id: plan.id, day: plan.day })}>
+            <button type="button" className="words" onClick={() => onPlan(plan)} aria-label={`Open ${name}`}>
+              <span className="text">{plan.text}</span>
+              <span className="meta">
+                <By name={agentName(plan.actor)} after={capital(when)} />
+              </span>
+            </button>
+            {plan.day === today && (
+              <button type="button" className="outlined" onClick={() => onEaten(plan)} aria-label={`${name}: eaten`}>
+                Eaten
+              </button>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

@@ -23,7 +23,7 @@ agent task), theme toggle, the action button.
 **Worst moment:** 23:30 in bed, 12% battery, planning tomorrow with half attention → first task
 readable without scroll, action button within thumb reach, nothing moving except the timer digits.
 **Structure:** header with the date and the band in all five colours → the quote of the day → tally → Events, when there are any → Tasks, carried ones
-last → Habits, three weeks each, ticked right here → Food (totals and any pending meal) → Notes (the
+last → Habits, three weeks each, ticked right here → Food (what is planned for today with "Eaten", totals and any pending meal) → Notes (the
 newest) → tomorrow (its weekday as the heading, "Add for tomorrow") → "2 more later. See all tasks".
 **Tomorrow** can be added to but not ticked, so its boxes are faint outlines. Its events come first.
 **What comes later** is on Tasks; the line at the end leads there, and is absent when nothing does.
@@ -82,7 +82,8 @@ with the keyboard up; three words are enough; a photo is one more tap. Pending m
 it in" (kcal, protein, carbs). If the photo test in Phase 4 passes, the action button opens the camera.
 **Structure:** header → Today | Previous days.
 - **Today:** kcal, protein, carbs, how many are estimating → meals, newest first (time, kcal, protein, or
-  "Estimating").
+  "Estimating") → Planned: from today on, the next 6 and then "Show all 12", each with its day and hour, those of today with "Eaten" →
+  "Plan a meal".
 - **Previous days:** a table, newest first, with a day's kcal, protein and carbs in each line. A day whose
   numbers are not complete says so ("1 not counted"), and that meal is above the table with "Ask again" and
   "Type it in". A dash: nothing is known. The first 30, then "Show all". A tap on a line opens that day.
@@ -91,6 +92,7 @@ it in" (kcal, protein, carbs). If the photo test in Phase 4 passes, the action b
   same list. The app itself has the last two weeks; an older day is fetched when it is opened, and
   says so when there is no connection.
 Logging a meal always leads back to Today.
+**Eaten** makes a planned meal one of today's at once, and the line with Undo puts it back. What was not eaten is gone the next day.
 **Correcting:** a tap on a meal opens its words and numbers. Numbers typed in stay and no agent
 overwrites them; other words ask for another estimate.
 **An agent's estimate is not announced** on Today like its other changes: it was waited for. It is
@@ -184,7 +186,7 @@ third goes under the first.
 | Task page | three columns, no tabs: subtasks · sessions · notes, each with its own button. A running session stands above the ones before it, with its Discard and Stop |
 | A subtask's page | sessions on the left, notes on the right |
 | Notes | the tags across the top; writing box and newest note on the left; older notes on the right |
-| Food | three columns: Log a meal · totals and the meals of today · previous days. One of those opens in one column, as on the phone |
+| Food | three columns: Log a meal and what is planned · totals and the meals of today · previous days. One of those opens in one column, as on the phone |
 | Habits | two cards per row, a full year each; one per row below 1200px |
 
 - **Places** are at the top right with icon and colour, then a quiet Settings; the current one is

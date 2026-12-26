@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as calendar from './calendar'
 import { addMonths, minutesOn, monthTitle } from './days'
-import { EMPTY, type CalendarEvent, type Street } from './ops'
+import { apply, EMPTY, type CalendarEvent, type Street } from './ops'
 import { nextOn } from './series'
 
 const TODAY = '2026-12-23' // a Wednesday
@@ -139,5 +139,29 @@ describe('by the clock', () => {
       ['in time', '1/2', true],
       ['else', '2/2', false],
     ])
+  })
+})
+
+describe('planned meals', () => {
+  const plan = (id: string, day: string, at: string | null = null) => ({ id, day, at, text: id, actor: 'human' })
+  const friday = '2026-12-25'
+  const planned_meals = [plan('Curd', friday), plan('Maggi', friday, '00:30'), plan('Dal', friday, '20:00'), plan('Poha', '2026-12-22'), plan('Dosa', TODAY)]
+  const street = with_({ planned_meals })
+
+  test('of a day by the clock, with those after midnight late and those without an hour last', () => {
+    expect(calendar.plannedOn(street, friday, TODAY).map(({ id }) => id)).toEqual(['Dal', 'Maggi', 'Curd'])
+    expect(calendar.plannedOn(street, '2026-12-22', TODAY)).toEqual([]) // it was not eaten
+    expect(calendar.plannedFrom(street, TODAY).map(({ id }) => id)).toEqual(['Dosa', 'Dal', 'Maggi', 'Curd'])
+  })
+  test('are in the list, and found by a word', () => {
+    expect(calendar.comingUp(street, TODAY, 14).map(({ day, rows }) => [day, rows.length])).toEqual([[TODAY, 1], [friday, 3]])
+    expect(calendar.findIn(street, 'maggi', TODAY).coming).toMatchObject([{ day: friday, plan: { id: 'Maggi' } }])
+    expect(calendar.findIn(street, 'poha', TODAY)).toEqual({ coming: [], earlier: [] })
+  })
+  test('one that is eaten is a meal, once', () => {
+    const eat = { do: 'eat-plan', id: 'Dosa', day: TODAY, at: '2026-12-23T07:40:00Z' } as const
+    const after = apply(apply(street, eat), eat)
+    expect(after.planned_meals).toHaveLength(4)
+    expect(after.meals).toMatchObject([{ id: 'Dosa', text: 'Dosa', day: TODAY, kcal: null, counted_by: null }])
   })
 })

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { PastDay } from './street/calendar'
-import { apply, EMPTY, type Activity, type ActivityValues, type CalendarEvent, type EventValues, type Habit, type HabitChange, type Meal, type Op, type PageChange, type SessionChange, type Street, type TaskChange } from './street/ops'
+import { apply, EMPTY, type Activity, type ActivityValues, type CalendarEvent, type EventValues, type Habit, type HabitChange, type Meal, type Op, type PageChange, type PlanChange, type PlannedMeal, type SessionChange, type Street, type TaskChange } from './street/ops'
 import type { DaysChange } from './street/series'
 
 const WEDNESDAY = '2026-12-23'
@@ -20,6 +20,7 @@ const LIVED_IN: Street = {
   notes: [],
   notebook: [],
   meals: [],
+  planned_meals: [],
   food_days: [],
   quotes: [],
   changes: [],
@@ -62,7 +63,10 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
   else if (path.includes('/days/') && kind === 'events') {
     street = apply(street, { do: 'change-days', id, day, ...(JSON.parse(String(body)) as Pick<DaysChange, 'later' | 'instead'>) })
   } else if (path.includes('/ticks/')) street = apply(street, { do: 'tick-habit', id, day, on: method === 'PUT' })
-  else if (path.endsWith('/ask')) street = apply(street, { do: 'ask-meal', id, at: new Date().toISOString() })
+  else if (path.endsWith('/eaten')) {
+    const { day, eaten_at } = JSON.parse(String(body)) as { day: string; eaten_at: string }
+    street = apply(street, { do: 'eat-plan', id, day, at: eaten_at })
+  } else if (path.endsWith('/ask')) street = apply(street, { do: 'ask-meal', id, at: new Date().toISOString() })
   else if (path.endsWith('/count')) {
     const count = JSON.parse(String(body)) as Pick<Meal, 'kcal' | 'protein' | 'carbs' | 'fat'>
     street = apply(street, { do: 'count-meal', id, count })
@@ -77,6 +81,7 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
       quotes: { do: 'add-quote', quote: made },
       notes: { do: 'add-page', page: made },
       meals: { do: 'add-meal', meal: made },
+      'planned-meals': { do: 'plan-meal', plan: made },
       events: { do: 'add-event', event: made },
       activities: { do: 'add-activity', activity: made },
     }
@@ -93,6 +98,11 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
     else street = apply(street, { do: 'edit-activity', id, change: JSON.parse(String(body)) as Partial<ActivityValues> })
   } else if (kind === 'notes' && method === 'PATCH') {
     street = apply(street, { do: 'edit-page', id, ...(JSON.parse(String(body)) as PageChange) })
+  } else if (kind === 'planned-meals') {
+    if (method === 'DELETE') street = apply(street, { do: 'delete-plan', id })
+    else street = apply(street, { do: 'edit-plan', id, change: JSON.parse(String(body)) as PlanChange })
+  } else if (kind === 'meals' && method === 'DELETE') {
+    street = apply(street, { do: 'delete-meal', id })
   } else if (kind === 'meals' && method === 'PATCH') {
     const { text } = JSON.parse(String(body)) as { text: string }
     street = apply(street, { do: 'edit-meal', id, text, at: new Date().toISOString() })
@@ -1841,4 +1851,98 @@ test('a task of the day is dropped onto an hour; a finger, Esc and a day that is
   drag(eggs(), 450, 100)()
   expect(byTheClock('Friday, 25 December').getByRole('button', { name: 'Buy eggs, 09:00 to 10:00' })).toBeTruthy()
   expect(await screen.findByText('Moved to 25 December, 09:00: Buy eggs.')).toBeTruthy()
+})
+
+const RAJMA: PlannedMeal = { id: 'plan-rajma', day: WEDNESDAY, at: '20:00', text: 'Rajma rice', actor: 'human' }
+
+test('a meal is planned on Food, and is in the calendar on its day', async () => {
+  await start()
+  fireEvent.click(await button(/kcal today\. Open Food$/))
+  fireEvent.click(await button('Plan a meal'))
+  const about = sheet('Planned meal')
+  const add = about.getByRole<HTMLButtonElement>('button', { name: 'Plan meal' })
+  expect(add.disabled).toBe(true)
+  type(about.getByLabelText('What will you eat?'), ' Dosa ')
+  fireEvent.click(about.getByRole('button', { name: 'Tomorrow' }))
+  fireEvent.click(about.getByRole('button', { name: 'At an hour' }))
+  type(about.getByLabelText('Around'), '20:30')
+  fireEvent.click(add)
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'POST', path: '/planned-meals', body: { text: 'Dosa', day: '2026-12-24', at: '20:30' } }]))
+  expect((await button('Open Dosa')).textContent).toBe('DosaTomorrow, 20:30')
+  expect(screen.queryByRole('button', { name: 'Dosa: eaten' })).toBeNull() // not before its day
+  cleanup()
+
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button(/^24 December/))
+  expect(await screen.findByText('1 planned')).toBeTruthy()
+  fireEvent.click(await button('Open Dosa'))
+  const again = sheet('Planned meal')
+  expect(again.queryByRole('button', { name: 'I have eaten it' })).toBeNull()
+  fireEvent.click(again.getByRole('button', { name: 'Any time' }))
+  fireEvent.click(again.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote.at(-1)).toMatchObject({ method: 'PATCH', body: { at: null } }))
+})
+
+test('eaten: one tap on Today makes it a meal, and that can be taken back', async () => {
+  street = { ...LIVED_IN, planned_meals: [RAJMA] }
+  await start()
+  fireEvent.click(await button('Rajma rice: eaten'))
+  await waitFor(() => expect(wrote).toMatchObject([{ method: 'PUT', path: '/planned-meals/plan-rajma/eaten', body: { day: WEDNESDAY } }]))
+  expect(screen.queryByRole('button', { name: 'Rajma rice: eaten' })).toBeNull()
+  expect(await button(/^Rajma rice1 estimating/)).toBeTruthy()
+  fireEvent.click(await button('Undo'))
+  expect(await button('Rajma rice: eaten')).toBeTruthy()
+  await waitFor(() => expect(street).toMatchObject({ meals: [], planned_meals: [{ day: WEDNESDAY, at: '20:00', text: 'Rajma rice' }] }))
+})
+
+test('eaten, but something else: the words are changed first', async () => {
+  street = { ...LIVED_IN, planned_meals: [RAJMA] }
+  history.replaceState(null, '', '/food')
+  await start()
+  fireEvent.click(await button('Open Rajma rice'))
+  type(sheet('Planned meal').getByLabelText('What will you eat?'), 'Rajma, 2 rotis')
+  fireEvent.click(sheet('Planned meal').getByRole('button', { name: 'I have eaten it' }))
+  await waitFor(() => expect(wrote.map(({ method }) => method)).toEqual(['PATCH', 'PUT']))
+  expect(street).toMatchObject({ planned_meals: [], meals: [{ text: 'Rajma, 2 rotis', day: WEDNESDAY }] })
+})
+
+test('in the calendar an empty hour may become a meal', async () => {
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button('29 December, 1 task'))
+  fireEvent.click(await button(/^New event/))
+  type(sheet('Event').getByLabelText('What is it?'), 'Poha')
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Meal' }))
+  expect(sheet('Planned meal').getByLabelText<HTMLTextAreaElement>('What will you eat?').value).toBe('Poha')
+  fireEvent.click(sheet('Planned meal').getByRole('button', { name: 'Plan meal' }))
+  await waitFor(() => expect(wrote).toMatchObject([{ path: '/planned-meals', body: { text: 'Poha', day: '2026-12-29', at: null } }]))
+  expect(await button('Open Poha')).toBeTruthy()
+})
+
+test('planned meals in the week: at their hour or above the hours, and gone with the box for meals', async () => {
+  wide = true
+  street = { ...LIVED_IN, planned_meals: [RAJMA, { ...RAJMA, id: 'plan-curd', day: '2026-12-25', at: null, text: 'Curd' }] }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Week' }))
+  const today = within(screen.getByRole('group', { name: 'Wednesday, 23 December, by the clock' }))
+  expect(today.getByRole('button', { name: 'Open Rajma rice, planned for 20:00' }).textContent).toBe('Rajma rice')
+  const curd = screen.getByRole('button', { name: 'Curd' })
+  expect(curd.closest('.whole-days')).toBeTruthy()
+  fireEvent.click(curd)
+  fireEvent.click(sheet('Planned meal').getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Curd' })).toBeNull())
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Meals' }))
+  expect(today.queryByRole('button', { name: /^Open Rajma rice/ })).toBeNull()
+})
+
+test('a planned meal is dragged by its middle, which is where its hour is', async () => {
+  street = { ...LIVED_IN, planned_meals: [{ ...RAJMA, at: '13:00' }] }
+  await weekToDragIn()
+  const meal = () => screen.getByRole('button', { name: /^Open Rajma rice, planned/ })
+  meal().getBoundingClientRect = () => ({ top: -11, height: 22 }) as DOMRect // taken at 0, its middle
+  drag(meal(), 350, 1190)() // held by its top edge it would be 19:45
+  expect(byTheClock('Thursday, 24 December').getByRole('button', { name: 'Open Rajma rice, planned for 20:00' })).toBeTruthy()
+  expect(await screen.findByText('Moved to 24 December, 20:00: Rajma rice.')).toBeTruthy()
 })

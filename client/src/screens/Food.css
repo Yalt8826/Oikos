@@ -4,7 +4,8 @@
   margin: 16px var(--gutter) 0;
 }
 
-.food-page .section .tally + .card {
+.food-page .section .tally + .card,
+.section .card + :is(.card, .newest-note) {
   margin-top: 12px;
 }
 
@@ -98,6 +99,11 @@
   font: 400 13px/1.4 var(--figures);
   color: var(--text-quiet);
 }
+/* In the calendar's list, among events and tasks. */
+.meal > svg {
+  flex: none;
+  color: var(--own);
+}
 .meal .count {
   flex: none;
   text-align: right;
@@ -131,6 +137,9 @@
   color: var(--text-quiet);
 }
 
+.eaten-now {
+  margin-top: 20px;
+}
 .numbers {
   display: flex;
   gap: 12px;

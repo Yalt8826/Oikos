@@ -1,22 +1,25 @@
 import { useMemo, useState } from 'react'
 import { useMinutes } from '../app'
 import { ActivityRow } from '../parts/ActivityRow'
+import { By } from '../parts/By'
 import { EventRow } from '../parts/EventRow'
+import { Icon } from '../parts/Icon'
 import { Section } from '../parts/Section'
 import { ComingRow } from '../parts/TaskRow'
 import { comingUp, findIn, type Listed } from '../street/calendar'
 import { addDays, dateName, type Day } from '../street/days'
 import type { View } from '../street/store'
+import { firstWords } from '../writing'
 import { isOver, type Opens } from './CalendarDay'
 import { TickableTask } from './TickableTask'
 import { agentName, dayTitle, joinLines, taskLine } from './words'
 
-type Props = Pick<Opens, 'onEvent' | 'onActivity' | 'onTask'> & { view: View; today: Day }
+type Props = Pick<Opens, 'onEvent' | 'onActivity' | 'onTask' | 'onPlan'> & { view: View; today: Day }
 
 const TWO_WEEKS = 14
 
 /** The coming days one after the other, and a way to find anything in any of them. */
-export function CalendarList({ view, today, onEvent, onActivity, onTask }: Props) {
+export function CalendarList({ view, today, onEvent, onActivity, onTask, onPlan }: Props) {
   const { street } = view
   const now = useMinutes()
   const [words, setWords] = useState('')
@@ -34,6 +37,10 @@ export function CalendarList({ view, today, onEvent, onActivity, onTask }: Props
     }
     if ('activity' in item) {
       return <ActivityRow key={item.key} activity={item.activity} on={on} onOpen={() => onActivity(item.activity)} />
+    }
+    if ('plan' in item) {
+      const { text, at, actor } = item.plan
+      return <PlanLine key={item.key} name={firstWords(text)} meta={joinLines(on, at ?? '')} by={agentName(actor)} onOpen={() => onPlan(item.plan)} />
     }
     const { task, done, day } = item
     const line = joinLines(on, taskLine(task, street.habits, day))
@@ -85,6 +92,23 @@ export function CalendarList({ view, today, onEvent, onActivity, onTask }: Props
         </>
       )}
     </>
+  )
+}
+
+type LineProps = { name: string; meta: string; by: string; onOpen: () => void }
+function PlanLine({ name, meta, by, onOpen }: LineProps) {
+  return (
+    <li className="meal of-food">
+      <Icon name="food" size={20} />
+      <button type="button" className="words" onClick={onOpen} aria-label={`Open ${name}`}>
+        <span className="text">{name}</span>
+        {(meta || by) && (
+          <span className="meta">
+            <By name={by} after={meta} />
+          </span>
+        )}
+      </button>
+    </li>
   )
 }
 

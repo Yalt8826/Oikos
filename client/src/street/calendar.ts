@@ -1,5 +1,5 @@
 import { addDays, daysFrom, minutesOn, weekdayOf, type Day } from './days'
-import type { Activity, CalendarEvent, Session, Street, Task } from './ops'
+import type { Activity, CalendarEvent, PlannedMeal, Session, Street, Task } from './ops'
 import { lastOn, nextOn, takesPlace } from './series'
 import { secondsOf, spell } from './sessions'
 import { fallsOn, habitsFor, tasksToday, type TodayTask } from './views'
@@ -47,6 +47,8 @@ export const clockAfter = (clock: string, minute: number) => clockAt(minutes(clo
 
 /** Until 04:00 the day before goes on for a task, so one at 00:30 is late that night. */
 export const NIGHT = 4 * 60
+/** The minute of the app's day, whose last four hours come after midnight. */
+export const inTheDay = (clock: string) => minutes(clock) + (isNight(clock) ? DAY : 0)
 export const isNight = (clock: string) => minutes(clock) < NIGHT
 
 /** When a task is planned on a day. One that was carried over is not: that hour is gone. */
@@ -197,7 +199,12 @@ export function hoursShown(spans: readonly Span[]): { first: number; last: numbe
 }
 
 /** An event, a one-time task or an activity, with the day it is found under. */
-export type Listed = { key: string; day: Day } & ({ event: CalendarEvent } | { activity: Activity } | { task: Task; done: boolean })
+export type Listed = { key: string; day: Day } & (
+  | { event: CalendarEvent }
+  | { activity: Activity }
+  | { task: Task; done: boolean }
+  | { plan: PlannedMeal }
+)
 
 /** What comes up from today on, day by day. Repeating tasks would only repeat themselves. */
 export function comingUp(street: Street, today: Day, days: number): { day: Day; rows: Listed[] }[] {
@@ -207,12 +214,13 @@ export function comingUp(street: Street, today: Day, days: number): { day: Day; 
       const tasks = tasksOn(street, new Map(), day, today).flatMap(({ task, done }): Listed[] =>
         task?.repeat_days === null ? [{ key: task.id, day, task, done }] : [],
       )
-      return { day, rows: [...events, ...tasks] }
+      const plans = plannedOn(street, day, today).map((plan): Listed => ({ key: plan.id, day, plan }))
+      return { day, rows: [...events, ...tasks, ...plans] }
     })
     .filter(({ rows }) => rows.length > 0)
 }
 
-/** Every event, task and activity with these words in it, each one once: the next first, then the last of those over. */
+/** Every event, task, activity and planned meal with these words in it, each one once: the next first, then the last of those over. */
 export function findIn(street: Street, words: string, today: Day): { coming: Listed[]; earlier: Listed[] } {
   const wanted = words.trim().toLowerCase()
   const has = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted))
@@ -229,9 +237,20 @@ export function findIn(street: Street, words: string, today: Day): { coming: Lis
   const activities = street.activities
     .filter(({ title, place }) => has(title, place))
     .map((activity): Listed => ({ key: activity.id, day: activity.day, activity }))
-  const all = [...events, ...tasks, ...activities].sort((a, b) => a.day.localeCompare(b.day))
+  const plans = street.planned_meals
+    .filter(({ day, text }) => day >= today && has(text))
+    .map((plan): Listed => ({ key: plan.id, day: plan.day, plan }))
+  const all = [...events, ...tasks, ...activities, ...plans].sort((a, b) => a.day.localeCompare(b.day))
   return { coming: all.filter(({ day }) => day >= today), earlier: all.filter(({ day }) => day < today).reverse() }
 }
+
+/** What is to be eaten on a day, by the clock, and then what has no hour. On a day that is over nothing is planned any more. */
+export const plannedOn = (street: Street, day: Day, today: Day): PlannedMeal[] =>
+  day < today ? [] : street.planned_meals.filter((plan) => plan.day === day).sort((a, b) => place(a) - place(b))
+/** All of them from today on. */
+export const plannedFrom = (street: Street, today: Day): PlannedMeal[] =>
+  [...new Set(street.planned_meals.map(({ day }) => day))].sort().flatMap((day) => plannedOn(street, day, today))
+const place = ({ at }: PlannedMeal) => (at === null ? 2 * DAY : inTheDay(at))
 
 /** The labels in use, the most used first. */
 export function labelsIn(events: readonly CalendarEvent[]): string[] {

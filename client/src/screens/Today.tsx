@@ -7,11 +7,11 @@ import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
 import { StuckButtons } from '../parts/StuckButtons'
 import { ComingRow } from '../parts/TaskRow'
-import { eventsOn } from '../street/calendar'
+import { eventsOn, plannedOn } from '../street/calendar'
 import { addDays, dateName, weekdayName, type Day } from '../street/days'
 import { didntSave, tickInQueue, waiting } from '../street/marks'
 import { figure, mealsLine, mealsOf, totals } from '../street/meals'
-import type { CalendarEvent, Task } from '../street/ops'
+import type { CalendarEvent, PlannedMeal, Task } from '../street/ops'
 import { quoteFor } from '../street/quotes'
 import { onDay, spell, totalOf } from '../street/sessions'
 import type { Queued } from '../street/storage'
@@ -20,6 +20,7 @@ import { habitsFor, tasksLater, tasksToday, tasksTomorrow } from '../street/view
 import { subtasksLine } from '../street/subtasks'
 import { firstWords } from '../writing'
 import { isOver } from './CalendarDay'
+import { Plans } from './Food'
 import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
 import { writtenLine } from './Notes'
@@ -39,6 +40,8 @@ type Props = {
   onHabits: () => void
   onFood: () => void
   onNewMeal: () => void
+  onPlan: (plan: PlannedMeal) => void
+  onEaten: (plan: PlannedMeal) => void
   onNotes: () => void
   onNewQuote: () => void
   onAgents: () => void
@@ -49,7 +52,7 @@ type Props = {
 /** The day on one page. On a PC all of it is in view, so there it needs no tally. */
 export function Today(props: Props) {
   const { view, today, onTask, onEvent, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
-  const { onFood, onNewMeal, onNotes, onCapture, onEndDay } = props
+  const { onFood, onNewMeal, onPlan, onEaten, onNotes, onCapture, onEndDay } = props
   const toEnd = useDayToEnd()
   const now = useMinutes()
   const wide = useWide()
@@ -72,6 +75,7 @@ export function Today(props: Props) {
   const newest = notebook.slice(wide ? -3 : -1).toReversed()
   const meals = mealsOf(street, today)
   const eaten = totals(meals)
+  const plans = plannedOn(street, today, today)
   const tasksDone = tasks.filter(({ done }) => done).length
   const habitsToday = habitsFor(habits, today)
   const habitsDone = habitsToday.filter(({ days }) => days.includes(today)).length
@@ -181,6 +185,7 @@ export function Today(props: Props) {
     <>
       {loaded && (
         <Section of="food" icon="food" title="Food" note={eaten.waiting > 0 ? `${eaten.waiting} estimating` : ''}>
+          {plans.length > 0 && <Plans {...{ plans, today, onPlan, onEaten }} />}
           {meals.length > 0 ? (
             <button type="button" className="newest-note" onClick={onFood}>
               <span className="text">{meals.map(({ text }) => firstWords(text)).join(', ')}</span>

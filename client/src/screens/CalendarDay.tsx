@@ -14,9 +14,10 @@ import { figure, mealsOf, totals } from '../street/meals'
 import type { Activity, CalendarEvent, Habit, Meal, Task } from '../street/ops'
 import type { View } from '../street/store'
 import { tickHabit, tickTask } from '../timer'
+import { firstWords } from '../writing'
 import type { Kind } from './Calendar'
 import { hasHour, heldTask, thingsOn } from './CalendarLines'
-import { Meals } from './Food'
+import { Meals, Plans, type PlanOpens } from './Food'
 import { TickableTask } from './TickableTask'
 import { agentName, joinLines, taskLine, todayLine } from './words'
 
@@ -26,7 +27,7 @@ export type Opens = {
   onActivity: (activity: Activity) => void
   onTask: (task: Task) => void
   onMeal: (meal: Meal) => void
-}
+} & PlanOpens
 type Props = Opens & { view: View; day: Day; today: Day; hidden: ReadonlySet<Kind> }
 type ListsProps = Props & {
   /** What was eaten then is still being fetched. */
@@ -34,15 +35,15 @@ type ListsProps = Props & {
 }
 
 /** Everything of one day, each kind under its own heading. */
-export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity, onTask, onMeal }: ListsProps) {
+export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity, onTask, onMeal, onPlan, onEaten }: ListsProps) {
   const { street, past } = view
   const now = useMinutes()
-  const { events, activities, tasks, habits } = thingsOn({ street, past, today, hidden }, day)
+  const { events, activities, tasks, habits, plans } = thingsOn({ street, past, today, hidden }, day)
   const meals = hidden.has('meals') ? [] : mealsOf(street, day)
   const sessions = sessionsOn(street, past, day, today)
   const worked = workedOn(sessions)
   const { kcal, waiting } = totals(meals)
-  if (events.length + activities.length + tasks.length + habits.length + meals.length === 0) {
+  if (events.length + activities.length + tasks.length + habits.length + meals.length + plans.length === 0) {
     if (coming) return null
     return <p className="card nothing">{day < today ? 'Nothing is known of this day.' : 'Nothing on this day yet.'}</p>
   }
@@ -96,9 +97,15 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity
           </ul>
         </Section>
       )}
-      {meals.length > 0 && (
-        <Section of="food" icon="food" title="Food" note={joinLines(kcal === null ? '' : `${figure(kcal)} kcal`, waiting ? `${waiting} estimating` : '')}>
-          <Meals meals={meals} today={day} onMeal={onMeal} />
+      {meals.length + plans.length > 0 && (
+        <Section
+          of="food"
+          icon="food"
+          title="Food"
+          note={joinLines(kcal === null ? '' : `${figure(kcal)} kcal`, waiting ? `${waiting} estimating` : '', plans.length ? `${plans.length} planned` : '')}
+        >
+          {plans.length > 0 && <Plans {...{ plans, today, onPlan, onEaten }} />}
+          {meals.length > 0 && <Meals meals={meals} today={day} onMeal={onMeal} />}
         </Section>
       )}
     </>
@@ -139,17 +146,19 @@ function HabitRow({ view, habit, done, today }: { view: View; habit: Habit; done
   )
 }
 
-type WholeDayProps = Pick<Props, 'view' | 'day' | 'today' | 'hidden' | 'onEvent' | 'onActivity' | 'onTask'>
+type WholeDayProps = Pick<Props, 'view' | 'day' | 'today' | 'hidden' | 'onEvent' | 'onActivity' | 'onTask' | 'onPlan'>
 
-/** What has a day but no hour. On today a tap ticks it. On a PC tasks and habits are listed beside the hours instead. */
-export function WholeDay({ view, day, today, hidden, onEvent, onActivity, onTask }: WholeDayProps) {
+/** What has a day but no hour. On today a tap ticks it. On a PC tasks, habits and planned meals are listed beside the hours instead. */
+export function WholeDay({ view, day, today, hidden, onEvent, onActivity, onTask, onPlan }: WholeDayProps) {
   const wide = useWide()
   const { street, past } = view
   const all = thingsOn({ street, past, today, hidden }, day)
   const events = all.events.filter(({ starts_at }) => starts_at === null)
   const activities = all.activities.filter(({ starts_at }) => starts_at === null)
-  const [tasks, habits] = wide ? [[], []] : [all.tasks.filter((task) => !hasHour(task, day)), all.habits]
-  if (events.length + activities.length + tasks.length + habits.length === 0) return null
+  const [tasks, habits, plans] = wide
+    ? [[], [], []]
+    : [all.tasks.filter((task) => !hasHour(task, day)), all.habits, all.plans.filter(({ at }) => at === null)]
+  if (events.length + activities.length + plans.length + tasks.length + habits.length === 0) return null
   const tap = ({ task, done }: DayTask) => {
     if (!task) return undefined
     return day === today ? () => tickTask(view, task, done, day) : () => onTask(task)
@@ -165,6 +174,12 @@ export function WholeDay({ view, day, today, hidden, onEvent, onActivity, onTask
         <button key={activity.id} type="button" className="logged" onClick={() => onActivity(activity)}>
           <Icon name={activity.kind} size={18} weight={2.2} />
           {activity.title}
+        </button>
+      ))}
+      {plans.map((plan) => (
+        <button key={plan.id} type="button" className="planned of-food" onClick={() => onPlan(plan)}>
+          <Icon name="food" size={18} weight={2.2} />
+          {firstWords(plan.text)}
         </button>
       ))}
       {tasks.map((item) => {

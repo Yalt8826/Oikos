@@ -70,3 +70,14 @@ describe('a task', () => {
     expect(move(held('task', 'set'), TODAY, 1020)).toBeNull()
   })
 })
+
+describe('a planned meal', () => {
+  const planned_meals = [{ id: 'rajma', day: TODAY, at: '13:00', text: 'Rajma rice', actor: 'human' }]
+  const put = (day: string, from: number) => moveOp({ ...EMPTY, planned_meals }, held('meal', 'rajma'), { day, from }, TODAY, 'new')
+  test('moves to another hour, by the day that ends at 04:00', () => {
+    expect(heldFrom(heldName(held('meal', 'rajma')))).toEqual(held('meal', 'rajma'))
+    expect(put('2026-12-25', 1200)).toEqual({ do: 'edit-plan', id: 'rajma', change: { day: '2026-12-25', at: '20:00' } })
+    expect(put('2026-12-25', 60)).toMatchObject({ change: { day: '2026-12-24', at: '01:00' } })
+    expect([put(TODAY, 780), put('2026-12-22', 780)]).toEqual([null, null])
+  })
+})

@@ -44,6 +44,7 @@ import { EndDaySheet } from './sheets/EndDaySheet'
 import { EventSheet } from './sheets/EventSheet'
 import { HabitSheet } from './sheets/HabitSheet'
 import { MealSheet, NewMealSheet } from './sheets/MealSheet'
+import { PlanSheet } from './sheets/PlanSheet'
 import { NewSessionSheet } from './sheets/NewSessionSheet'
 import { NoteSheet } from './sheets/NoteSheet'
 import { PageSheet } from './sheets/PageSheet'
@@ -54,7 +55,7 @@ import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { clockAt, eventsLine, isNight } from './street/calendar'
 import { addDays, dateName, isDay, type Day } from './street/days'
-import type { Activity, CalendarEvent, Habit, Meal, Note, Op, Page, Quote, Session, Subtask, Task } from './street/ops'
+import type { Activity, CalendarEvent, Habit, Meal, Note, Op, Page, PlannedMeal, Quote, Session, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
 import { heldOne, landsOn, moveOp, type Held, type Place as Spot } from './street/moving'
 import { fateOf, isHome, workOf } from './street/pomodoro'
@@ -63,7 +64,7 @@ import { subtasksOf } from './street/subtasks'
 import { habitsFor, habitsLine, tasksLine, tasksToday } from './street/views'
 import { forgetRounds, startTimer, stopTimer, tickHabit } from './timer'
 import { askForKeyboard, useTapped, useWidgets } from './widgets'
-import { addPage, logMeal, saveTaskNote } from './writing'
+import { addPage, eatPlan, firstWords, logMeal, saveTaskNote } from './writing'
 import './App.css'
 
 type Shown =
@@ -83,6 +84,7 @@ type Shown =
   | { sheet: 'page'; page?: Page }
   | { sheet: 'new-meal' }
   | { sheet: 'meal'; meal: Meal }
+  | { sheet: 'plan'; plan?: PlannedMeal; text?: string; day?: Day; at?: string | undefined; anyKind?: boolean }
   | { sheet: 'quote'; quote?: Quote | undefined }
   | { sheet: 'end-day'; day: Day }
 
@@ -101,6 +103,7 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   page: { label: 'Note', of: 'notes' },
   'new-meal': { label: 'Log a meal', of: 'food' },
   meal: { label: 'Meal', of: 'food' },
+  plan: { label: 'Planned meal', of: 'food' },
   quote: { label: 'Quote', of: 'home' },
   'end-day': { label: 'Start the next day', of: 'home' },
 }
@@ -159,7 +162,7 @@ function Street() {
   if (place !== 'calendar' && place !== 'task' && calendarShows !== THIS_MONTH) setCalendarShows(THIS_MONTH)
 
   /** A line above the action button for a few seconds, with one thing to do about it. */
-  const [said, setSaid] = useState<{ text: string; label: string; act: () => void; leadsTo?: Place; isMove?: true } | null>(null)
+  const [said, setSaid] = useState<{ text: string; label: string; act: () => void; leadsTo?: Place; untilSheet?: true } | null>(null)
   useEffect(() => {
     if (!said) return
     const timer = window.setTimeout(() => setSaid(null), UNDO_MS)
@@ -172,8 +175,8 @@ function Street() {
   const show = useCallback((what: Shown) => {
     setShown(({ number }) => ({ number: number + 1, what }))
     setOpen(true)
-    // What was moved may be changed in there, and then the move can't be taken back on its own.
-    setSaid((said) => (said?.isMove ? null : said))
+    // What was moved or eaten may be changed in there, and then that can't be taken back on its own.
+    setSaid((said) => (said?.untilSheet ? null : said))
   }, [])
   const { number, what } = shown
   const close = useCallback(() => setOpen(false), [])
@@ -220,13 +223,20 @@ function Street() {
   }
   const capture = () => show({ sheet: 'capture' })
   const newEvent = (day: Day, from?: string) => show({ sheet: 'event', day, from, anyKind: true })
-  const asKind: AsKind = (kind, title, day, from) =>
-    show(
-      kind === 'task'
-        ? { sheet: 'task', subject: title, due: from && isNight(from) ? addDays(day, -1) : day, from, anyKind: true }
-        : { sheet: kind, title, day, from, anyKind: true },
-    )
-  /** A new event or activity is shown where it landed, or how to get there is said. */
+  const asKind: AsKind = (kind, title, day, from) => {
+    if (kind === 'event' || kind === 'activity') return show({ sheet: kind, title, day, from, anyKind: true })
+    const evening = from && isNight(from) ? addDays(day, -1) : day
+    if (kind === 'task') show({ sheet: 'task', subject: title, due: evening, from, anyKind: true })
+    else show({ sheet: 'plan', text: title, day: evening, at: from, anyKind: true })
+  }
+  const planOpens = {
+    onPlan: (plan: PlannedMeal) => show({ sheet: 'plan', plan }),
+    onEaten: (plan: PlannedMeal) => {
+      const takeBack = eatPlan(plan, today)
+      setSaid({ text: `Eaten: ${firstWords(plan.text)}.`, label: 'Undo', act: takeBack, untilSheet: true })
+    },
+  }
+  /** What is new in the calendar is shown where it landed, or how to get there is said. */
   const showAdded = (on: Day) => {
     const look = () => setCalendarShows(({ view }) => ({ view, day: on === today ? null : on }))
     if (place === 'calendar') return look()
@@ -242,10 +252,10 @@ function Street() {
     if (!one || !op) return
     const on = landsOn(held, to)
     // The day first: a long name is cut off at the end.
-    const text = `Moved to ${on === today ? 'today' : dateName(on)}, ${clockAt(to.from)}: ${one.title}.`
+    const text = `Moved to ${on === today ? 'today' : dateName(on)}, ${clockAt(to.from)}: ${firstWords(one.title)}.`
     void store
       .change(op, one.title, UNDO_MS)
-      .then((key) => setSaid({ text, label: 'Undo', act: () => void store.drop(key), isMove: true }))
+      .then((key) => setSaid({ text, label: 'Undo', act: () => void store.drop(key), untilSheet: true }))
   }
   /** The timer of the page that is open: on a step's page only its own. */
   const timer = running && (!subtask || running.session.subtask_id === subtask.id) ? running : undefined
@@ -442,6 +452,8 @@ function Street() {
             onNew={() => show({ sheet: 'new-meal' })}
             onMeal={(meal) => show({ sheet: 'meal', meal })}
             onDay={(past) => go({ place: 'day', day: past })}
+            onNewPlan={() => show({ sheet: 'plan' })}
+            {...planOpens}
           />
         ) : place === 'notes' ? (
           <Notes
@@ -464,6 +476,7 @@ function Street() {
             onActivity={(activity) => show({ sheet: 'activity', activity })}
             onTask={openTask}
             onMeal={(meal) => show({ sheet: 'meal', meal })}
+            {...planOpens}
           />
         ) : place === 'tasks' ? (
           <Tasks view={view} today={today} onTask={openTask} onNew={() => show({ sheet: 'task' })} />
@@ -494,6 +507,7 @@ function Street() {
             onHabits={() => go({ place: 'habits' })}
             onFood={() => go({ place: 'food' })}
             onNewMeal={() => show({ sheet: 'new-meal' })}
+            {...planOpens}
             onNotes={() => go({ place: 'notes' })}
             onNewQuote={() => {
               go({ place: 'settings' })
@@ -706,6 +720,21 @@ function Street() {
             queue={view.queue}
             onClose={close}
             onDelete={() => remove({ do: 'delete-meal', id: what.meal.id }, 'the meal')}
+          />
+        )}
+        {what.sheet === 'plan' && (
+          <PlanSheet
+            key={number}
+            today={today}
+            plan={what.plan}
+            text={what.text}
+            day={what.day}
+            at={what.at}
+            onKind={what.anyKind ? asKind : undefined}
+            onAdded={(on) => place !== 'food' && showAdded(on)}
+            onEaten={planOpens.onEaten}
+            onClose={close}
+            onDelete={({ id, text }) => remove({ do: 'delete-plan', id }, firstWords(text))}
           />
         )}
         {what.sheet === 'quote' && (

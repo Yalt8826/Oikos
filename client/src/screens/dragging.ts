@@ -17,6 +17,7 @@ type Props = {
 
 /**
  * With a mouse, what has data-held can be dragged onto a column with data-day. On a phone a finger scrolls.
+ * One with data-middle has its hour there, and not at its top.
  * Esc, or letting go beside the hours, leaves everything as it was.
  */
 export function useDragging({ longOf, onDrop }: Props) {
@@ -34,7 +35,9 @@ export function useDragging({ longOf, onDrop }: Props) {
     if (long === undefined) return
     const ground = down.currentTarget
     // Taken by its middle it hangs from there; from a list it is taken by its start.
-    const grip = block.closest('[data-day]') ? down.clientY - block.getBoundingClientRect().top : 0
+    const { top, height } = block.getBoundingClientRect()
+    const start = 'middle' in block.dataset ? top + height / 2 : top
+    const grip = block.closest('[data-day]') ? down.clientY - start : 0
     let now: Moving | null = null
     let left = false
     let [x, y] = [down.clientX, down.clientY]

@@ -85,6 +85,15 @@ export type Meal = {
   asked_at: string
   actor: string
 }
+/** To be eaten on some day. Once it is, it becomes a meal with the same id. */
+export type PlannedMeal = {
+  id: string
+  day: Day
+  /** '13:00'; null when only the day is known. Before 04:00 it is late that night. */
+  at: string | null
+  text: string
+  actor: string
+}
 /** What was eaten on one day. A sum is null when nothing is known of it. */
 export type FoodDay = {
   day: Day
@@ -175,6 +184,8 @@ export type Street = {
   notebook: readonly Page[]
   /** Of the last two weeks, and any older one that still waits. */
   meals: readonly Meal[]
+  /** From today on. */
+  planned_meals: readonly PlannedMeal[]
   /** The days before those, added up by the server. The newest first. */
   food_days: readonly FoodDay[]
   quotes: readonly Quote[]
@@ -190,6 +201,7 @@ export type Street = {
 
 export type TaskChange = Partial<Pick<Task, 'subject' | 'due' | 'repeat_days' | 'starts_at' | 'ends_at'>>
 export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'repeat_days' | 'task_id'>>
+export type PlanChange = Partial<Omit<PlannedMeal, 'id' | 'actor'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
 export type EventValues = Omit<CalendarEvent, 'id' | 'actor' | 'skip'>
 export type ActivityValues = Omit<Activity, 'id' | 'actor'>
@@ -230,6 +242,11 @@ export type Op =
   | { do: 'count-meal'; id: string; count: Pick<Meal, 'kcal' | 'protein' | 'carbs' | 'fat'> }
   | { do: 'ask-meal'; id: string; at: string }
   | { do: 'delete-meal'; id: string }
+  | { do: 'plan-meal'; plan: Omit<PlannedMeal, 'actor'> }
+  | { do: 'edit-plan'; id: string; change: PlanChange }
+  | { do: 'delete-plan'; id: string }
+  /** Day and at: when it was eaten, which may be another day than it was planned for. */
+  | { do: 'eat-plan'; id: string; day: Day; at: string }
   | { do: 'add-quote'; quote: Quote }
   | { do: 'edit-quote'; id: string; change: Partial<Pick<Quote, 'text' | 'author'>> }
   | { do: 'delete-quote'; id: string }
@@ -254,6 +271,7 @@ export const EMPTY: Street = {
   notes: [],
   notebook: [],
   meals: [],
+  planned_meals: [],
   food_days: [],
   quotes: [],
   changes: [],
@@ -317,6 +335,14 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
       return { method: 'POST', path: `/meals/${op.id}/ask` }
     case 'delete-meal':
       return { method: 'DELETE', path: `/meals/${op.id}` }
+    case 'plan-meal':
+      return { method: 'POST', path: '/planned-meals', body: op.plan }
+    case 'edit-plan':
+      return { method: 'PATCH', path: `/planned-meals/${op.id}`, body: op.change }
+    case 'delete-plan':
+      return { method: 'DELETE', path: `/planned-meals/${op.id}` }
+    case 'eat-plan':
+      return { method: 'PUT', path: `/planned-meals/${op.id}/eaten`, body: { day: op.day, eaten_at: op.at } }
     case 'add-quote':
       return { method: 'POST', path: '/quotes', body: op.quote }
     case 'edit-quote':
@@ -438,6 +464,19 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, meals: changed(street.meals, op.id, { ...UNCOUNTED, asked_at: op.at }) }
     case 'delete-meal':
       return { ...street, meals: without(street.meals, op.id) }
+    case 'plan-meal':
+      if (street.planned_meals.some(({ id }) => id === op.plan.id)) return street
+      return { ...street, planned_meals: [...street.planned_meals, { ...op.plan, actor: 'human' }] }
+    case 'edit-plan':
+      return { ...street, planned_meals: changed(street.planned_meals, op.id, op.change) }
+    case 'delete-plan':
+      return { ...street, planned_meals: without(street.planned_meals, op.id) }
+    case 'eat-plan': {
+      const plan = street.planned_meals.find(({ id }) => id === op.id)
+      if (!plan) return street
+      const meal = { id: plan.id, day: op.day, eaten_at: op.at, text: plan.text, ...UNCOUNTED, photo: false, asked_at: op.at, actor: 'human' }
+      return { ...street, planned_meals: without(street.planned_meals, op.id), meals: [...street.meals, meal] }
+    }
     case 'add-quote':
       if (street.quotes.some(({ id }) => id === op.quote.id)) return street
       return { ...street, quotes: [...street.quotes, op.quote] }

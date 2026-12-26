@@ -3,7 +3,7 @@ import { addDays, type Day } from './days'
 import type { CalendarEvent, Op, Street, Task } from './ops'
 
 /** What a mouse has hold of in the calendar, on the day it was taken from. */
-export type Held = { kind: 'event' | 'task'; id: string; day: Day }
+export type Held = { kind: 'event' | 'task' | 'meal'; id: string; day: Day }
 /** Minutes since the midnight that day began with, so 1470 is half past midnight, late that night. */
 export type Place = { day: Day; from: number }
 
@@ -11,7 +11,7 @@ export type Place = { day: Day; from: number }
 export const heldName = ({ kind, id, day }: Held) => `${kind}:${id}:${day}`
 export function heldFrom(name: string): Held {
   const [kind, id = '', day = ''] = name.split(':')
-  return { kind: kind === 'task' ? 'task' : 'event', id, day }
+  return { kind: kind === 'task' || kind === 'meal' ? kind : 'event', id, day }
 }
 
 /** Only what is planned: an event with hours, or a one-time task that is still open. */
@@ -19,6 +19,8 @@ export const canMove = (one: { event: CalendarEvent } | { task?: Task | undefine
   'event' in one ? one.event.starts_at !== null : one.task?.repeat_days === null && !one.done
 
 const AN_HOUR = 60
+/** What a planned meal takes up while it is moved. It has no end. */
+const A_MEAL = 30
 
 /** Its name, and for how many minutes it is planned. */
 export function heldOne(street: Street, { kind, id, day }: Held): { title: string; long: number } | null {
@@ -26,6 +28,10 @@ export function heldOne(street: Street, { kind, id, day }: Held): { title: strin
     const event = street.events.find((one) => one.id === id)
     const hours = event && hoursOf(event)
     return hours ? { title: event.title, long: hours.to - hours.from } : null
+  }
+  if (kind === 'meal') {
+    const plan = street.planned_meals.find((one) => one.id === id)
+    return plan ? { title: plan.text, long: A_MEAL } : null
   }
   const task = street.tasks.find((one) => one.id === id)
   if (!task) return null
@@ -35,16 +41,21 @@ export function heldOne(street: Street, { kind, id, day }: Held): { title: strin
 
 const DAY = 24 * 60
 
-/** The day it is on there: an event goes by the date, a task by the day that ends at 04:00. */
+/** The day it is on there: an event goes by the date, a task or a meal by the day that ends at 04:00. */
 export const landsOn = ({ kind }: Held, { day, from }: Place): Day =>
-  addDays(day, Math.floor((from - (kind === 'task' ? NIGHT : 0)) / DAY))
+  addDays(day, Math.floor((from - (kind === 'event' ? 0 : NIGHT)) / DAY))
 
-/** What puts it there. Nothing if it is there already, or if a task would be planned for a day that is over. */
+/** What puts it there. Nothing if it is there already, or if a task or a meal would be planned for a day that is over. */
 export function moveOp(street: Street, held: Held, to: Place, today: Day, newId: string): Op | null {
   const one = heldOne(street, held)
   if (!one) return null
   const hours = { starts_at: clockAt(to.from), ends_at: clockAt(to.from + one.long) }
   const day = landsOn(held, to)
+  if (held.kind === 'meal') {
+    const plan = street.planned_meals.find(({ id }) => id === held.id)
+    const at = hours.starts_at
+    return day < today || (plan?.day === day && plan.at === at) ? null : { do: 'edit-plan', id: held.id, change: { day, at } }
+  }
   if (held.kind === 'task') {
     const task = street.tasks.find(({ id }) => id === held.id)
     const same = task?.due === day && task.starts_at === hours.starts_at

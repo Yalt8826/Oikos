@@ -1,6 +1,6 @@
 import { store } from './app'
 import type { Day } from './street/days'
-import type { Note, Page, Task } from './street/ops'
+import type { Note, Page, PlannedMeal, Task } from './street/ops'
 import { stamp } from './street/sessions'
 
 /** A note on a task or one of its steps: a new one, or new words for one that is there. */
@@ -46,4 +46,14 @@ export function firstWords(text: string) {
 export function logMeal(text: string, day: Day, photo: string | null = null) {
   const meal = { id: crypto.randomUUID(), day, eaten_at: stamp(new Date()), text }
   void store.change({ do: 'add-meal', meal, ...(photo ? { photo } : {}) }, firstWords(text))
+}
+
+/** It is a meal then, and waits for its numbers. Gives back what takes that back. */
+export function eatPlan({ id, actor: _, ...plan }: PlannedMeal, today: Day) {
+  const about = firstWords(plan.text)
+  void store.change({ do: 'eat-plan', id, day: today, at: stamp(new Date()) }, about)
+  return () => {
+    void store.change({ do: 'delete-meal', id }, about)
+    void store.change({ do: 'plan-meal', plan: { ...plan, id: crypto.randomUUID() } }, about)
+  }
 }

@@ -1,7 +1,7 @@
 import { Icon } from '../parts/Icon'
 import { TickBox } from '../parts/TickBox'
 import { activitiesOn } from '../street/activities'
-import { eventsOn, habitsOn, planOf, tasksOn, type DayTask, type Past } from '../street/calendar'
+import { eventsOn, habitsOn, plannedOn, planOf, tasksOn, type DayTask, type Past } from '../street/calendar'
 import type { Day } from '../street/days'
 import { canMove, heldName } from '../street/moving'
 import type { Activity, CalendarEvent, Street } from '../street/ops'
@@ -16,6 +16,7 @@ export const thingsOn = ({ street, past, today, hidden }: Seen, day: Day) => ({
   activities: hidden.has('activities') ? [] : activitiesOn(street, day),
   tasks: hidden.has('tasks') ? [] : tasksOn(street, past, day, today),
   habits: hidden.has('habits') ? [] : habitsOn(street, day, today),
+  plans: hidden.has('meals') ? [] : plannedOn(street, day, today),
 })
 
 export const hasHour = ({ task }: DayTask, day: Day) => task !== undefined && planOf(task, day) !== null

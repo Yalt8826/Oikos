@@ -100,18 +100,19 @@ hours the drawing of its kind stands in front: a screen, a die, a dumbbell, a sp
 **By the clock** what is planned is an outline, an event in lilac and a task in gold, and what was done is filled: an activity in lilac, a session in gold,
 from start to stop.
 **A session on a planned task** lies inside its outline, 4px in, and the name is on the session. A task that is done is a grey outline.
-A meal is a cup with its kcal at the right, only the cup when something is under it. Things at the same time
+A meal is a cup with its kcal at the right, only the cup when something is under it. A planned one is the cup in an orange outline with its
+name, also in a narrow column. Things at the same time
 share the width. A line shows where now is. The day is drawn from 08:00 to 22:00, and further when something needs it.
 **Several days** share these hours, side by side: a week from Monday on a PC, three days on a phone. Above each its weekday and date,
 which stay in view and open the day. Between them and the hours is a row for what has none, by name, as in the month on a PC;
 a task that repeats every day is left out, since it would be in every column. In a narrow column a meal is only its cup and
 a short block only its name.
 **Dragging,** with a mouse only: the block follows in steps of 15 minutes and shows its new hour, and where it was it stays at 45%.
-Everything that can be moved has the open hand. A task without an hour is taken from the row above the hours, or from the list
-beside them, and becomes an hour long. While something is moved the hours go on until midnight. Letting go beside them, or
+Everything that can be moved has the open hand. A task or a planned meal without an hour is taken from the row above the hours, or from the list
+beside them; the task becomes an hour long. While something is moved the hours go on until midnight. Letting go beside them, or
 Esc, leaves it as it was. "Moved to 27 December, 14:00: Dentist." stands in the line with Undo for 8 seconds.
 **In the month** an event is a short lilac line, an activity a filled lilac square beside it, a task a gold square, a habit an
-olive one: filled = done. A habit is there on coming days only if it has set days. On a PC they
+olive one: filled = done. A habit is there on coming days only if it has set days. Meals are not in the month. On a PC they
 have names, four to a day and then "2 more".
 **Remind me before:** No, 10 min, 1 hour, 1 day; for whole days No, That morning, The day before. New ones start with 10 min,
 whole days with No. An agent's own choice, like 90 min, is one more button. Below it stands when: "Rings Saturday at
@@ -149,11 +150,13 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Event, Activity, Meal or Note files it. The first three go on to their own sheet with the text filled in, and are off with a photo. Meal needs a few words, Note takes a photo alone |
 | Switch screens | holding the action button | "Capture anything", which opens Capture; the places with icon, colour and one line of status |
 | Log a meal | the action button on Food | what you ate, optional photo (taken or chosen), Log meal |
+| Plan a meal | "Plan a meal" on Food, or Meal in the calendar's New event | what you will eat; When: Today, Tomorrow, a date; At what time: Any time, At an hour |
+| Planned meal | a planned meal, anywhere | the same, and on its day "I have eaten it", which saves other words first |
 | Edit meal | a meal on Food | the words, the photo, kcal, protein and carbs, what the estimate assumed. Other words are estimated anew; typed numbers stay |
 | Note | the action button on Notes; a note there | the text, a photo, tags: a field for a new one, then those in use, the chosen ones filled. A photo opens over the whole screen; a tap there brings it closer |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; At what time: Any time, From and to; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
-| New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event, Task or Activity, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Belongs to: one label, new or in use |
+| New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event, Task, Activity or Meal, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Belongs to: one label, new or in use |
 | Edit event | an event, anywhere | the same; Save and Delete. For one that repeats, first which days both are for: Only this one, From this one on, All. It opens on the day that was tapped, with Only this one chosen |
 | New activity | New event → Activity; Capture → Activity | Watched, Played, Trained, Other; What did you watch?; the last four names of that kind, which bring their place along; From and to, or Only the day; the habit it counts for, already chosen for a name that had one or is the habit's own. It has just ended after an hour, unless a day before was open. Below the hours how long it was. One still to come cannot be saved |
 | Edit activity | an activity, anywhere | the same; Save and Delete |

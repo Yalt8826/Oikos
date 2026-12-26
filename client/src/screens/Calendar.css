@@ -170,6 +170,10 @@
   border-radius: 8px;
   color: var(--calendar);
 }
+.whole-day .planned.of-food {
+  border-color: var(--food);
+  color: var(--food);
+}
 .whole-day .logged {
   flex: 1 0 100%;
   min-height: 40px;
@@ -286,6 +290,21 @@
   inset: -12px 0;
   content: '';
 }
+.hours .eaten.planned {
+  max-width: calc(100% - 3px);
+  height: 22px;
+  border: 1.4px solid var(--own);
+  border-radius: 6px;
+}
+.hours .eaten.planned > span {
+  overflow: hidden;
+  font: 600 13px/1.4 var(--body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hours .eaten > svg {
+  flex: none;
+}
 .hours .now {
   position: absolute;
   right: 0;
@@ -321,6 +340,12 @@
 }
 .cell .line.of-calendar {
   color: var(--calendar);
+}
+.cell .line.of-food {
+  color: var(--food);
+}
+.cell .line > svg {
+  flex: none;
 }
 button.line {
   position: relative;

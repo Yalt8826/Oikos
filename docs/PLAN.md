@@ -67,6 +67,7 @@ in ~2–3 weekends.
 - **No answer after 2 hours = late.** The entry says so and offers "Ask again" or "Type it in"
   (kcal and protein by hand). An agent being down must never block the food log.
 - Zero LLM cost inside the app; estimation is an agent-side job.
+- **A meal can be planned** for a coming day (ADR-013), by hand or by an agent. "Eaten" logs it with one tap; before that it counts for nothing.
 
 ### 4. Habits (heatmap-first)
 - Habit = name + times a week (1–7); tick it on the day it happens (gym, reading first).
@@ -157,6 +158,7 @@ quote(id, text, author, day)                                     -- day it was a
 note(id, text, written_at, tags, photo)                          -- tags: a JSON list; photo: photos/notes/ on disk
 food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
            status pending|estimated|typed_in, estimator, asked_at)        -- asset: uploads/ on disk
+planned_meal(id, day, at null, text)                             -- once eaten it is a meal with the same id
 habit(id, name, per_week 1..7, repeat_days null, task_id null, position) -- repeat_days: its set days; task_id: the task it follows
 habit_tick(habit_id, day)                                        -- unique(habit_id, day); every ticked day
 user(id, name, password_hash) · login(token_hash, device, …)     -- one person, one row per signed-in device
@@ -369,6 +371,7 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
 7. Hours for a task, dragging on a PC (ADR-011): `feat(server): hours for a task`,
    `feat(client): hours for a task, and moving what is planned with the mouse`
 8. Set days for a habit (ADR-012): `feat(server): set days for a habit`, `feat(client): set days for a habit, ahead in the calendar`
+9. Planned meals (ADR-013): `feat(server): planned meals`, `feat(client): meals planned ahead, eaten with one tap`
 
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
 without a connection is saved once, and an agent can add one when asked.
@@ -382,7 +385,8 @@ opened the day. Open: how it runs on the Nothing phone.
 games and the gym is in the calendar without having been a chore. **Step 6 is done when** a free hour in the week is found
 at a glance. **Step 7 is done when** a problem set is put into that hour with the mouse, and the work on it is seen beside the
 plan. All four built 2026-12-26. **Step 8 is done when** the gym is seen in next week before anything else is put there. Built 2026-12-26.
-**Open:** meals in the week. Reading Google Calendar may come later.
+**Step 9 is done when** a week of meals was planned, and those eaten were logged with a tap. Built 2026-12-26.
+**Open:** reading Google Calendar may come later.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food
