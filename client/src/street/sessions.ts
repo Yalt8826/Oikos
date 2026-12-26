@@ -25,6 +25,17 @@ export const sessionsOf = (street: Street, taskId: string, subtaskId?: string): 
 const isOf = (row: Session | Note, taskId: string, subtaskId?: string) =>
   row.task_id === taskId && (subtaskId === undefined || row.subtask_id === subtaskId)
 
+type Times = Pick<Session, 'started_at' | 'ended_at'>
+/** Other work in the same time, or a part of it. Seconds do not matter: one can begin in the minute the other ends. */
+export function alsoThen(street: Street, times: Times, id?: string): Session | undefined {
+  const inMinutes = ({ started_at, ended_at }: Times) => [started_at.slice(0, 16), ended_at?.slice(0, 16) ?? '9'] as const
+  const [from, to] = inMinutes(times)
+  return street.sessions.find((other) => {
+    const [began, ended] = inMinutes(other)
+    return other.id !== id && began < to && ended > from
+  })
+}
+
 export const onDay = (sessions: readonly Session[], day: Day) => sessions.filter((session) => session.day === day)
 
 export type Written = { at: string; text: string } & ({ note: Note } | { session: Session })

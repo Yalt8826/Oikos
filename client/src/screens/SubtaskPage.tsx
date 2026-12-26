@@ -28,6 +28,7 @@ type Props = {
   onNote: (note: Note) => void
   /** For a PC, where all lists are in view and each has its own button. */
   onNewSession: () => void
+  onLogSession: () => void
   onNewNote: () => void
   onDiscard: (session: Session) => void
   onShow: () => void
@@ -36,7 +37,7 @@ type Props = {
 /** A step of a task, with the sessions and notes that were for it. New ones made here are too. */
 export function SubtaskPage(props: Props) {
   const { view, task, subtask, today, tab, onTab, onBack, onEdit, onSession, onNote } = props
-  const { onNewSession, onNewNote, onDiscard, onShow } = props
+  const { onNewSession, onLogSession, onNewNote, onDiscard, onShow } = props
   const { street, lostSince, queue } = view
   const wide = useWide()
   const sessions = sessionsOf(street, task.id, subtask.id)
@@ -93,6 +94,7 @@ export function SubtaskPage(props: Props) {
             }
             onOpen={onSession}
             onNew={onNewSession}
+            onLog={onLogSession}
           />
           <NotesColumn {...{ written, today, onNote, onSession }} onNew={onNewNote} />
         </Columns>
@@ -107,7 +109,7 @@ export function SubtaskPage(props: Props) {
           onChoose={onTab}
         >
           {tab === 'sessions' ? (
-            <Sessions sessions={sessions} today={today} busyWith={busyWith(view, subtask)} onOpen={onSession} />
+            <Sessions sessions={sessions} today={today} busyWith={busyWith(view, subtask)} onOpen={onSession} onLog={onLogSession} />
           ) : (
             <Notes written={written} today={today} onNote={onNote} onSession={onSession} />
           )}

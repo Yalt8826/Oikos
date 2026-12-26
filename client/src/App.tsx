@@ -75,7 +75,8 @@ type Shown =
   | { sheet: 'activity'; activity?: Activity; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'new-session'; task: Task; subtask: string | null }
-  | { sheet: 'session'; session: Session; about: string }
+  /** Without a session: one that was not timed. */
+  | { sheet: 'session'; task: Task; session?: Session; subtask?: string | undefined }
   | { sheet: 'note'; note?: Note; task: Task; subtask?: string | undefined }
   | { sheet: 'new-subtasks'; task: Task }
   | { sheet: 'subtask'; subtask: Subtask }
@@ -211,6 +212,7 @@ function Street() {
     show({ sheet: 'new-meal' })
   }
   const newSession = (of: Task) => show({ sheet: 'new-session', task: of, subtask: subtask?.id ?? null })
+  const logSession = (of: Task) => show({ sheet: 'session', task: of, subtask: subtask?.id })
   const newNote = (of: Task) => show({ sheet: 'note', task: of, subtask: subtask?.id })
   const discard = (session: Session) => {
     goTo(session.task_id, 'sessions', subtask)
@@ -352,7 +354,7 @@ function Street() {
   const openSession = (session: Session) => {
     if (!task) return
     if (session === running?.session && session.ended_at === null) goTo(task.id, wide ? 'voyage' : 'now', subtask)
-    else show({ sheet: 'session', session, about: task.subject })
+    else show({ sheet: 'session', task, session })
   }
 
   const here = place === 'task' ? 'tasks' : place === 'agents' ? 'settings' : place === 'day' ? 'food' : place
@@ -396,6 +398,7 @@ function Street() {
             onSession={openSession}
             onNote={(note) => show({ sheet: 'note', note, task })}
             onNewSession={() => newSession(task)}
+            onLogSession={() => logSession(task)}
             onNewNote={() => newNote(task)}
             onDiscard={discard}
             onShow={() => goTo(task.id, 'voyage', subtask)}
@@ -416,6 +419,7 @@ function Street() {
             onSession={openSession}
             onNote={(note) => show({ sheet: 'note', note, task })}
             onNewSession={() => newSession(task)}
+            onLogSession={() => logSession(task)}
             onNewNote={() => newNote(task)}
             onDiscard={discard}
             onShow={() => goTo(task.id, 'voyage')}
@@ -649,12 +653,13 @@ function Street() {
         {what.sheet === 'session' && (
           <SessionSheet
             key={number}
+            street={street}
+            task={what.task}
             session={what.session}
-            about={what.about}
-            subtasks={subtasksOf(street, what.session.task_id)}
+            subtask={what.subtask}
             today={today}
             onClose={close}
-            onDelete={() => remove({ do: 'delete-session', id: what.session.id }, 'the session')}
+            onDelete={({ id }) => remove({ do: 'delete-session', id }, 'the session')}
           />
         )}
         {what.sheet === 'note' && (

@@ -191,7 +191,7 @@ export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'task_id'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
 export type EventValues = Omit<CalendarEvent, 'id' | 'actor' | 'skip'>
 export type ActivityValues = Omit<Activity, 'id' | 'actor'>
-export type SessionChange = Partial<{ ended_at: string; note: string; subtask_id: string | null }>
+export type SessionChange = Partial<Omit<Session, 'id' | 'task_id' | 'actor'>>
 
 /** Everything the app can change. Each one is safe to send twice. */
 type Started = Pick<Session, 'id' | 'task_id' | 'subtask_id' | 'day' | 'started_at'>
@@ -211,6 +211,8 @@ export type Op =
   | { do: 'tick-subtask'; id: string; day: Day | null }
   | { do: 'delete-subtask'; id: string }
   | { do: 'start-session'; session: Started }
+  /** Work that was not timed. The timer runs on. */
+  | { do: 'add-session'; session: Omit<Session, 'actor'> }
   | { do: 'edit-session'; id: string; change: SessionChange }
   | { do: 'delete-session'; id: string }
   | { do: 'add-note'; note: Omit<Note, 'actor'> }
@@ -285,6 +287,7 @@ export function request(op: Op): { method: string; path: string; body?: unknown 
     case 'delete-subtask':
       return { method: 'DELETE', path: `/subtasks/${op.id}` }
     case 'start-session':
+    case 'add-session':
       return { method: 'POST', path: '/sessions', body: op.session }
     case 'edit-session':
       return { method: 'PATCH', path: `/sessions/${op.id}`, body: op.change }
@@ -392,6 +395,9 @@ export function apply(street: Street, op: Op): Street {
       return { ...street, subtasks: without(street.subtasks, op.id) }
     case 'start-session':
       return startSession(street, op.session)
+    case 'add-session':
+      if (street.sessions.some(({ id }) => id === op.session.id)) return street
+      return { ...street, sessions: [...street.sessions, { ...op.session, actor: 'human' }] }
     case 'edit-session':
       return { ...street, sessions: changed(street.sessions, op.id, op.change) }
     case 'delete-session':

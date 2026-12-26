@@ -47,6 +47,7 @@ const WHAT: Record<Op['do'], string> = {
   'tick-subtask': 'This tick',
   'delete-subtask': 'Deleting this subtask',
   'start-session': 'This timer',
+  'add-session': 'This session',
   'edit-session': 'This session',
   'delete-session': 'Deleting this session',
   'add-note': 'This note',

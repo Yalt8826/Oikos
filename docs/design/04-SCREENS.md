@@ -45,6 +45,8 @@ nothing else:
   action button, "New subtasks", one on each line. A task that has steps opens here, others on Sessions.
 - **Sessions:** every previous session, newest first, 30 and then "Show all 124" → action button,
   "New session", which asks for normal or pomodoro, starts the timer and opens the voyage (03 §The voyage).
+  Above the list "Log a past session", for work that was not timed. It is there while the timer runs too, for one
+  that was started too late.
 - **Notes:** every note, newest first, those of sessions and those written on their own → action
   button, "New note".
 A session or note that was for a step says so in the task's colour.
@@ -58,7 +60,6 @@ back to the list with this session on top. Going back without stopping leaves it
 row then shows the digits and opens it again.
 **The voyage** comes first when a session starts, and leads here with back: this page has what the picture has no room for,
 which step it is for and Discard.
-**Still to come:** adding a session that was not timed.
 **Not on these screens:** agent chat, charts of time spent.
 
 ### 4. Notes

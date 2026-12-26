@@ -126,7 +126,7 @@ email ingest · goals/projects boards · multi-user anything.
 | **Calendar** | month, day by the clock, and list with a search; events, tasks, habits, sessions and meals |
 | **Agents** | what agents changed in two weeks, with Undo |
 | **Tasks** | every task: to do, repeating, finished lately |
-| **Task page** | every past session, every note, edit/delete; subtasks, each with its own sessions and notes; New session opens its own page with the timer and note; later logging a past session |
+| **Task page** | every past session, every note, edit/delete; subtasks, each with its own sessions and notes; New session opens its own page with the timer and note; Log a past session adds one that was not timed |
 | **Notes** | shared notes feed, author badge (you / agent name), quick-add |
 | **Food** | today's entries (text, optional photo), pending and late entries, kcal/protein totals |
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
@@ -258,7 +258,8 @@ task page with 40 sessions.
 3. After first use: sessions and notes as lists with the action button (`v0.2.2`), then a page with every
    task: `feat(client): tasks page` (`v0.2.3`)
 
-**Left for later in the same area:** adding a session that was not timed. Subtasks came with `v0.4`.
+**Later in the same area:** subtasks came with `v0.4`. A session that was not timed can be added since 2026-12-26, and the
+hours of any session corrected: `feat(server): the hours of a session can be corrected`, `feat(client): log a past session`.
 
 ### Phase 3 — Agents on tasks and habits (`v0.3`)
 1. Create and revoke keys: `feat(server): agent keys`

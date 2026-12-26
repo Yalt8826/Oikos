@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { addDays, dateName, dayOf, monthName, weekdayName, weekdayOf } from './days'
+import { addDays, dateName, dayOf, momentOf, monthName, weekdayName, weekdayOf } from './days'
 import { apply, EMPTY, type Habit, type Op, type Street, type Task } from './ops'
 import * as views from './views'
 
@@ -32,6 +32,19 @@ describe('the day', () => {
     [new Date(2026, 11, 24, 4, 0), '2026-12-24'],
     [new Date(2027, 0, 1, 0, 5), '2026-12-31'],
   ])('%s belongs to %s', (now, day) => expect(dayOf(now, [])).toBe(day))
+
+  test.each([
+    ['2026-12-23', '16:40', new Date(2026, 11, 23, 16, 40)],
+    ['2026-12-23', '01:30', new Date(2026, 11, 24, 1, 30)],
+    ['2026-12-31', '03:59', new Date(2027, 0, 1, 3, 59)],
+    ['2026-12-23', '04:00', new Date(2026, 11, 23, 4, 0)],
+    // The 22nd was ended by hand at 01:10, so this day had two such hours; the early one is meant.
+    ['2026-12-23', '01:20', new Date(2026, 11, 23, 1, 20)],
+    ['2026-12-23', '01:05', new Date(2026, 11, 24, 1, 5)],
+  ])('on %s at %s', (day, clock, at) => {
+    const ends = clock.startsWith('01:') && clock !== '01:30' ? [{ day: '2026-12-22', ended_at: new Date(2026, 11, 23, 1, 10).toISOString() }] : []
+    expect(momentOf(day, clock, ends)).toEqual(at)
+  })
 
   test('names and weekdays', () => {
     expect([weekdayName(TODAY), dateName(TODAY), monthName('2026-09-01')]).toEqual(['Wednesday', '23 December', 'Sep'])

@@ -8,7 +8,7 @@
 .columns > * {
   --gutter: 0px;
 }
-.columns :is(.dashed + .card, .section + .dashed) {
+.columns :is(.dashed + .card, .dashed + .dashed, .section + .dashed) {
   margin-top: 12px;
 }
 /* With less room the third goes under the first. */

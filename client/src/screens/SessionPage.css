@@ -54,7 +54,7 @@
   border: 1px solid var(--own);
   border-radius: var(--round);
 }
-.timer-box + .card {
+.timer-box + .dashed {
   margin-top: 20px;
 }
 .timer-box .clock {

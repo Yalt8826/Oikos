@@ -15,6 +15,12 @@ export function dayOf(at: Date, ends: readonly DayEnd[]): Day {
   return ended && Date.parse(ended.ended_at) <= at.getTime() ? addDays(day, 1) : day
 }
 
+/** A time on such a day. Before 04:00 it is late that night, unless the day had begun by then. */
+export function momentOf(day: Day, clock: string, ends: readonly DayEnd[]): Date {
+  const on = (date: Day) => new Date(`${date}T${clock}`)
+  return dayOf(on(day), ends) === day ? on(day) : on(addDays(day, 1))
+}
+
 /** After midnight: the day that still goes on, and can be ended by hand. */
 export function dayToEnd(now: Date, ends: readonly DayEnd[]): Day | null {
   const day = dayOf(now, ends)

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { apply, EMPTY, type Op, type Street } from './ops'
-import { digits, runningSession, secondsOf, sessionsOf, spell, stamp, totalOf, writtenOn } from './sessions'
+import { alsoThen, digits, runningSession, secondsOf, sessionsOf, spell, stamp, totalOf, writtenOn } from './sessions'
 import { subtasksLine } from './subtasks'
 
 const DAY = '2026-12-23'
@@ -32,6 +32,23 @@ test('a timer that turns out older than the running one ends where that began', 
     ['b', at('11:30'), null],
     ['a', at('11:10'), at('11:30')],
   ])
+})
+
+test('work that was not timed leaves the timer running, and is added once', () => {
+  const past: Op = {
+    do: 'add-session',
+    session: { id: 'p', task_id: 'math', subtask_id: null, day: DAY, started_at: at('09:00'), ended_at: at('10:00'), note: 'Sheet 3' },
+  }
+  const street = after(start('a', '11:10'), past, past)
+  expect(times(street)).toEqual([
+    ['a', at('11:10'), null],
+    ['p', at('09:00'), at('10:00')],
+  ])
+  const then = (from: string, to: string, id?: string) => alsoThen(street, { started_at: at(from), ended_at: at(to) }, id)?.id
+  expect([then('09:30', '09:40'), then('08:00', '09:01'), then('11:00', '12:00')]).toEqual(['p', 'p', 'a'])
+  expect([then('08:00', '09:00'), then('10:00', '11:10'), then('09:30', '09:40', 'p')]).toEqual([undefined, undefined, undefined])
+  const late = { ...street, sessions: street.sessions.map((one) => ({ ...one, ended_at: `${DAY}T10:00:40Z` })) }
+  expect(alsoThen(late, { started_at: at('10:00'), ended_at: at('11:00') }, 'a')).toBeUndefined() // the same minute
 })
 
 test('a repeating task keeps its sessions; time adds up, with the running one counted', () => {

@@ -157,7 +157,8 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |
 | Edit subtask | Edit on a subtask's page | the name; Save and Delete |
 | New session | the action button on Sessions; `Space` on PC | Normal or Pomodoro, which adds three steppers: focus, break, rounds; For; one line of what it comes to: "1 h 40 min of work in 1 h 55 min. Home at 13:55." The last choice is kept |
-| Edit session | a session on the task page | minutes, which subtask it was for, note; for a timer that was left running |
+| Past session | "Log a past session" on the task page | the task; Day, From and To; For; Note; Log session. It is the hour that has just ended, or the one before the running timer. Below the hours how long it was: "45 min, late that night", "2 h, until Thursday 24 December", and if there is work in that time already: "From 16:40 to 17:20 you already worked on Thesis. That would count twice." It can be saved all the same. One still to come cannot |
+| Edit session | a session on the task page | the same; Save and Delete. For a timer that was left running, or a note that needs another word |
 | Edit note | a note on the task page | the text, which subtask it is for |
 | Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty) |
 | New habit | "New habit" | name, times a week 1–7, I tick it / A task does |

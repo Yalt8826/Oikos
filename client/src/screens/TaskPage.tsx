@@ -39,6 +39,7 @@ type Props = {
   onNote: (note: Note) => void
   /** For a PC, where all lists are in view and each has its own button. */
   onNewSession: () => void
+  onLogSession: () => void
   onNewNote: () => void
   onDiscard: (session: Session) => void
   /** To the voyage of the session that runs. */
@@ -51,7 +52,7 @@ type Props = {
  */
 export function TaskPage(props: Props) {
   const { view, task, today, tab, onTab, onBack, backTo, onEdit, onNewSubtasks, onSubtask, onSession, onNote } = props
-  const { onNewSession, onNewNote, onDiscard, onShow } = props
+  const { onNewSession, onLogSession, onNewNote, onDiscard, onShow } = props
   const { street, lostSince, queue } = view
   const wide = useWide()
   const sessions = useMemo(() => sessionsOf(street, task.id), [street, task.id])
@@ -106,6 +107,7 @@ export function TaskPage(props: Props) {
             }
             onOpen={onSession}
             onNew={onNewSession}
+            onLog={onLogSession}
           />
           <NotesColumn {...{ written, subtasks, today, onNote, onSession }} onNew={onNewNote} />
         </Columns>
@@ -129,7 +131,7 @@ export function TaskPage(props: Props) {
         {tab === 'subtasks' ? (
           <Subtasks {...{ view, subtasks, sessions, written, today, onSubtask }} onNew={onNewSubtasks} />
         ) : tab === 'sessions' ? (
-          <Sessions {...{ sessions, subtasks, today }} busyWith={busyWith(view, task)} onOpen={onSession} />
+          <Sessions {...{ sessions, subtasks, today }} busyWith={busyWith(view, task)} onOpen={onSession} onLog={onLogSession} />
         ) : (
           <Notes {...{ written, subtasks, today, onNote, onSession }} />
         )}

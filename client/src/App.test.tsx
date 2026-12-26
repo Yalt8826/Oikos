@@ -67,11 +67,11 @@ function answer(url: string, { method = 'GET', body }: RequestInit = {}) {
     const count = JSON.parse(String(body)) as Pick<Meal, 'kcal' | 'protein' | 'carbs' | 'fat'>
     street = apply(street, { do: 'count-meal', id, count })
   } else if (method === 'POST') {
-    const made: unknown = JSON.parse(String(body))
+    const made = JSON.parse(String(body)) as { ended_at?: string }
     const ops: Record<string, unknown> = {
       tasks: { do: 'add-task', task: made },
       habits: { do: 'add-habit', habit: made },
-      sessions: { do: 'start-session', session: made },
+      sessions: { do: made.ended_at ? 'add-session' : 'start-session', session: made },
       subtasks: { do: 'add-subtask', subtask: made },
       'task-notes': { do: 'add-note', note: made },
       quotes: { do: 'add-quote', quote: made },
@@ -810,10 +810,87 @@ test('a repeating task shows every session; one left running can be corrected', 
   fireEvent.click(await button('Show all 40'))
   fireEvent.click(await button(/^10 November/))
   const sheet = within(screen.getByRole('dialog', { name: 'Session' }))
-  fireEvent.change(sheet.getByLabelText('Minutes'), { target: { value: '45' } })
+  type(sheet.getByLabelText('To'), `${new Date('2026-11-10T05:45:00Z')}`.slice(16, 21))
+  expect(sheet.getByText('45 min')).toBeTruthy()
   fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(wrote[0]?.body).toEqual({ ended_at: '2026-11-10T05:45:00Z' }))
   expect(await screen.findByText('39 h 45 min in all')).toBeTruthy()
+})
+
+/** The moment of an hour here, the way it is sent and kept. */
+const sent = (day: number, hour: number, minute: number, second = 0) =>
+  `${new Date(2026, 11, day, hour, minute, second).toISOString().slice(0, 19)}Z`
+
+test('work that was not timed is logged for a step, and corrected later', async () => {
+  street = { ...LIVED_IN, subtasks: STEPS }
+  history.replaceState(null, '', '/task/task-read/sessions/step-5')
+  await start() // 18:10
+  fireEvent.click(await button('Log a past session'))
+  const about = sheet('Session')
+  expect(['Day', 'From', 'To'].map((name) => field('Session', name).value)).toEqual([WEDNESDAY, '17:10', '18:10'])
+  type(about.getByLabelText('To'), '18:30')
+  expect(about.getByText('That is still to come.')).toBeTruthy()
+  const log = about.getByRole<HTMLButtonElement>('button', { name: 'Log session' })
+  expect(log.disabled).toBe(true)
+  type(about.getByLabelText('To'), '17:10')
+  expect(about.getByText('It cannot end when it starts.')).toBeTruthy()
+  expect(log.disabled).toBe(true)
+  type(about.getByLabelText('Day'), '2026-12-22')
+  type(about.getByLabelText('From'), '16:40')
+  type(about.getByLabelText('To'), '18:10')
+  expect(about.getByText('1 h 30 min')).toBeTruthy()
+  type(about.getByLabelText('Note'), ' In the library ')
+  fireEvent.click(log)
+  expect(await button(/^Yesterday, 16:40.*Ended 18:10.*1 h 30 min.*In the library$/)).toBeTruthy()
+  await waitFor(() => expect(wrote).toHaveLength(1))
+  expect(wrote[0]).toMatchObject({
+    ...{ method: 'POST', path: '/sessions' },
+    body: { task_id: 'task-read', subtask_id: 'step-5', day: '2026-12-22', started_at: sent(22, 16, 40), ended_at: sent(22, 18, 10), note: 'In the library' },
+  })
+
+  // After midnight it was still that day.
+  fireEvent.click(await button(/^Yesterday, 16:40/))
+  type(field('Session', 'From'), '00:30')
+  type(field('Session', 'To'), '01:15')
+  expect(sheet('Session').getByText('45 min, late that night')).toBeTruthy()
+  fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[1]?.body).toEqual({ started_at: sent(23, 0, 30), ended_at: sent(23, 1, 15) }))
+  expect(await button(/^Yesterday, 00:30/)).toBeTruthy()
+  fireEvent.click(await button(/^Yesterday, 00:30/))
+  fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
+  await new Promise((done) => setTimeout(done, 20))
+  expect(wrote).toHaveLength(2) // nothing changed is nothing sent
+})
+
+test('a timer started too late: the hour before it is added, and it runs on', async () => {
+  street = { ...LIVED_IN, sessions: [session('running', sent(23, 17, 50, 23), null)] }
+  history.replaceState(null, '', '/task/task-read/sessions')
+  await start()
+  fireEvent.click(await button('Log a past session'))
+  expect(['From', 'To'].map((name) => field('Session', name).value)).toEqual(['16:50', '17:50'])
+  expect(sheet('Session').queryByText(/count twice/)).toBeNull()
+  type(field('Session', 'To'), '18:00')
+  expect(sheet('Session').getByText('Since 17:50 the timer runs on Read 30 pages. That would count twice.')).toBeTruthy()
+  type(field('Session', 'To'), '17:50')
+  fireEvent.click(sheet('Session').getByRole('button', { name: 'Log session' }))
+  expect(await button(/^Today, 16:50.*1 h$/)).toBeTruthy()
+  expect(await button(/^Running now/)).toBeTruthy()
+  await waitFor(() => expect(street.sessions.map(({ ended_at }) => ended_at)).toEqual([null, sent(23, 17, 50)]))
+})
+
+test('a timer that ran for more than a day keeps its times when only the note is changed', async () => {
+  street = { ...LIVED_IN, sessions: [{ ...session('long', sent(21, 9, 0, 12), sent(22, 15, 0, 40)), day: '2026-12-21' }] }
+  history.replaceState(null, '', '/task/task-read/sessions')
+  await start()
+  fireEvent.click(await button(/^Monday, 09:00/))
+  expect(sheet('Session').getByText('30 h, until Tuesday 22 December')).toBeTruthy()
+  type(field('Session', 'Note'), 'Fell asleep')
+  fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[0]?.body).toEqual({ note: 'Fell asleep' }))
+  fireEvent.click(await button(/^Monday, 09:00/))
+  type(field('Session', 'To'), '10:30')
+  fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[1]?.body).toEqual({ ended_at: sent(21, 10, 30) }))
 })
 
 test('Tasks: every task in one place, and back from one leads here again', async () => {

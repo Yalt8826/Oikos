@@ -60,15 +60,24 @@ const inAll = (past: readonly Session[]) => (past.length > 0 ? `${spell(totalOf(
 
 type SessionsProps = {
   busyWith: string | undefined
+  /** For work that was not timed. */
+  onLog: () => void
 } & SessionRowsProps
 
 const elsewhere = (busyWith: string | undefined) =>
   busyWith && <p className="elsewhere">The timer is on {busyWith}. A new session here stops it there.</p>
 
-export function Sessions({ busyWith, ...rows }: SessionsProps) {
+const logPast = (onLog: () => void) => (
+  <button type="button" className="dashed" onClick={onLog}>
+    Log a past session
+  </button>
+)
+
+export function Sessions({ busyWith, onLog, ...rows }: SessionsProps) {
   return (
     <>
       {elsewhere(busyWith)}
+      {logPast(onLog)}
       {rows.sessions.length === 0 ? (
         NO_SESSIONS
       ) : (
@@ -87,7 +96,7 @@ type SessionsColumnProps = SessionsProps & {
 }
 
 /** The same on a PC, with the timer or the button for a new session above them. */
-export function SessionsColumn({ busyWith, onNew, timer, ...rows }: SessionsColumnProps) {
+export function SessionsColumn({ busyWith, onNew, onLog, timer, ...rows }: SessionsColumnProps) {
   const past = pastOf(rows.sessions)
   return (
     <Section of="tasks" icon="today" title="Sessions" note={inAll(past)}>
@@ -97,6 +106,7 @@ export function SessionsColumn({ busyWith, onNew, timer, ...rows }: SessionsColu
           New session
         </button>
       )}
+      {logPast(onLog)}
       {past.length > 0 ? <SessionRows {...rows} sessions={past} /> : !timer && NO_SESSIONS}
     </Section>
   )
