@@ -27,6 +27,7 @@ KINDS = {  # what /api/state calls them, their name in words, and where they are
     "notes": ("note on a task", "/task-notes"),
     "notebook": ("note", "/notes"),
     "meals": ("meal", "/meals"),
+    "planned_meals": ("planned meal", "/planned-meals"),
     "quotes": ("quote", "/quotes"),
 }
 DID = ("watched", "played", "trained", "other")  # the kinds of activities
@@ -335,6 +336,10 @@ def show_day(given: argparse.Namespace) -> None:
         print(f"\nMeals, {_eaten(found['meals'])}")
         for meal in found["meals"]:
             print(_meal_line(data, meal))
+    if found["planned_meals"]:
+        print("\nMeals planned, not eaten yet")
+        for plan in found["planned_meals"]:
+            print(_plan_line(data, plan))
     if found["notes"] or found["notebook"]:
         print("\nNotes")
         for note in found["notes"]:
@@ -371,6 +376,22 @@ def _meal_line(data: Data, meal: dict) -> str:
     return _line(
         "-", at, meal["text"], photo, count, meal["basis"], _by(meal), data.short(meal["id"])
     )
+
+
+def _plan_line(data: Data, plan: dict) -> str:
+    return _line("-", plan["at"] or "any time", plan["text"], _by(plan), data.short(plan["id"]))
+
+
+def show_plans(_: argparse.Namespace) -> None:
+    data = Data()
+    plans = data.state["planned_meals"]
+    for day in dict.fromkeys(plan["day"] for plan in plans):
+        print(_date(date.fromisoformat(day)))
+        for plan in plans:
+            if plan["day"] == day:
+                print(_plan_line(data, plan))
+    if not plans:
+        print("No meals are planned.")
 
 
 def show_events(given: argparse.Namespace) -> None:
@@ -835,6 +856,41 @@ def edit_meal(given: argparse.Namespace) -> None:
     change("PATCH", f"/meals/{meal['id']}", {"text": words(given.text)})
 
 
+def plan_meal(given: argparse.Namespace) -> None:
+    data = Data()
+    day = data.day(given.day, coming=True)
+    if day < data.today:
+        raise Problem("That day is over. A meal that was eaten is logged with log-meal.")
+    body = {"text": words(given.text), "day": day.isoformat(), "at": given.at and _hour(given.at)}
+    change("POST", "/planned-meals", {"id": str(uuid.uuid4()), **body})
+
+
+def edit_plan(given: argparse.Namespace) -> None:
+    data = Data()
+    plan = data.find(given.meal, "planned_meals")
+    body: dict[str, object] = {}
+    if given.text:
+        body["text"] = given.text
+    if given.day:
+        body["day"] = data.day(given.day, coming=True).isoformat()
+    if given.at:
+        body["at"] = None if given.at == "never" else _hour(given.at)
+    if not body:
+        raise Problem("Say what to change: --text, --for or --at.")
+    change("PATCH", f"/planned-meals/{plan['id']}", body)
+
+
+def ate(given: argparse.Namespace) -> None:
+    """A planned meal becomes one that was eaten. It keeps its id."""
+    data = Data()
+    plan = data.find(given.meal, "planned_meals")
+    eaten = moment(data, data.today, given.at) or datetime.now(UTC)
+    if eaten > datetime.now(UTC) + timedelta(minutes=1):
+        raise Problem("That is in the future. Say it once it is eaten.")
+    body = {"day": data.today.isoformat(), "eaten_at": _utc(eaten)}
+    change("PUT", f"/planned-meals/{plan['id']}/eaten", body)
+
+
 def estimate(given: argparse.Namespace) -> None:
     meal = Data().find(given.meal, "meals")
     names = ("kcal", "protein", "carbs", "fat", "basis", "replace")
@@ -1066,6 +1122,18 @@ def _parser() -> argparse.ArgumentParser:
     logging.add_argument("--at", metavar="TIME", help="when it was eaten, like 13:10")
     editing = command("edit-meal", edit_meal, "replace what was eaten", "meal")
     editing.add_argument("text", nargs="+")
+    planning = command("plan-meal", plan_meal, "plan what to eat on some day")
+    planning.add_argument("text", nargs="+")
+    replanning = command("edit-planned-meal", edit_plan, "change a planned meal", "meal")
+    replanning.add_argument("--text")
+    for each, never in ((planning, ""), (replanning, ", or never")):
+        each.add_argument("--for", dest="day", metavar="DAY", help="tomorrow, friday, 2026-12-31")
+        each.add_argument("--at", metavar="TIME", help=f"when, if that is known, like 13:00{never}")
+    command("planned-meals", show_plans, "the meals planned from today on")
+    eating = command(
+        "ate", ate, "log a planned meal as eaten; it then waits for an estimate", "meal"
+    )
+    eating.add_argument("--at", metavar="TIME", help="when it was eaten; now if left out")
     counting = command("estimate", estimate, "give a meal its numbers", "meal")
     counting.add_argument("--kcal", type=int, required=True)
     for name in ("protein", "carbs", "fat"):
@@ -1078,7 +1146,9 @@ def _parser() -> argparse.ArgumentParser:
     quoting = command("add-quote", add_quote, "add a quote")
     quoting.add_argument("text", nargs="+")
     quoting.add_argument("--author", default="")
-    about = "delete an event, activity, task, subtask, habit, session, note, meal or quote"
+    about = (
+        "delete an event, activity, task, subtask, habit, session, note, (planned) meal or quote"
+    )
     some_days(command("delete", delete, about, "id"))
 
     listing = command("changes", show_changes, "what was changed lately, and by whom")

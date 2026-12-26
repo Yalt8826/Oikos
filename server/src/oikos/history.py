@@ -244,6 +244,19 @@ def _meal(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) 
     return f"{verb} the meal {name}"
 
 
+def _planned_meal(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
+    row = after or before
+    verb, name = _verb(op, before, after), _quoted(row["text"])
+    when = f"{_date(row['day'])}{f', {row["at"]}' if row['at'] else ''}"
+    if verb == "Added":
+        return f"Planned the meal {name} for {when}"
+    if verb == "Changed" and before["text"] != row["text"]:
+        return f"Changed the planned meal {_quoted(before['text'])} to {name}"
+    if verb == "Changed":
+        return f"Moved the planned meal {name} to {when}"
+    return f"{verb} the planned meal {name}"
+
+
 def _event(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
     row = after or before
     verb, name = _verb(op, before, after), _quoted(row["title"])
@@ -305,6 +318,7 @@ _WORDS: dict[str, Any] = {
     "quote": _quote,
     "note": _page,
     "meal": _meal,
+    "planned_meal": _planned_meal,
     "event": _event,
     "activity": _activity,
 }

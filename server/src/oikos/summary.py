@@ -10,7 +10,7 @@ from .activities import activities
 from .days import day_of, ends
 from .db import Row, rows
 from .events import on_day
-from .meals import meals
+from .meals import meals, planned
 from .notes import notebook
 
 
@@ -53,6 +53,7 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         "habits": _habits(db, day),
         "sessions": sessions,
         "meals": [meal for meal in meals(db, day) if meal["day"] == iso],
+        "planned_meals": planned(db, day, day) if day >= today else [],
         "notes": [note for note in notes if of_day(note)],
         "notebook": [page for page in notebook(db) if of_day(page)],
     }

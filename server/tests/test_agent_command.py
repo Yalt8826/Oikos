@@ -248,6 +248,26 @@ def test_a_meal_is_logged_and_estimated(run: Run) -> None:
     assert "0 kcal and 0 g protein, 1 waiting for an estimate" in run("today")
 
 
+def test_meals_are_planned_and_then_eaten(run: Run, data: sqlite3.Connection) -> None:
+    assert run("planned-meals") == "No meals are planned.\n"
+    said = run("plan-meal", "Rajma", "rice", "--for", "tomorrow", "--at", "13:00")
+    assert said.startswith("Planned the meal “Rajma rice” for ")
+    assert "- 13:00 | Rajma rice | by noesis | " in run("planned-meals")
+    assert "Rajma" not in run("today")
+    rajma = id_of(run("planned-meals"), "Rajma")
+    assert run("edit-planned-meal", rajma, "--for", "today", "--at", "never").startswith("Moved")
+    assert "Meals planned, not eaten yet\n- any time | Rajma rice" in run("today")
+    assert "Say what to change" in run("edit-planned-meal", rajma, fails=True)
+    assert "log-meal" in run("plan-meal", "Poha", "--for", "yesterday", fails=True)
+    assert run("ate", rajma).startswith("Logged the meal “Rajma rice”.")
+    assert "Rajma rice | waiting for an estimate" in run("waiting")
+    assert run("estimate", rajma, *FOOD, "--basis", "1 bowl").startswith("Estimated 410 kcal")
+    assert run("planned-meals") == "No meals are planned.\n"
+    run("plan-meal", "Dosa")
+    dosa = id_of(run("planned-meals"), "Dosa")
+    assert run("delete", dosa).startswith("Deleted the planned meal “Dosa”.")
+
+
 def test_a_meals_photo(run: Run, server: str, data: sqlite3.Connection, tmp_path: Path) -> None:
     picture = b"\xff\xd8\xff a bowl"
     key = agent_keys.add_key(data, "hygeia", NOW)

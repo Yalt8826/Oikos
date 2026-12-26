@@ -1,4 +1,4 @@
-"""/api/meals."""
+"""/api/meals and /api/planned-meals"""
 
 import logging
 from collections.abc import Callable
@@ -12,9 +12,10 @@ from pydantic import Field, StringConstraints
 
 from . import meals, photos
 from .api_sessions import Moment
-from .api_street import Body, Id, Today, Write, not_ahead
+from .api_street import Body, Clock, Id, Today, Write, not_ahead
 from .db import Row, row_at
 from .request import Actor, Db
+from .street import live
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -46,6 +47,26 @@ class Count(Body):
     fat: Grams | None = None
     basis: Basis = ""
     replace: bool = False
+
+
+class NewPlan(Body):
+    id: Id
+    day: date
+    at: Clock | None = None
+    text: Eaten
+
+
+class PlanEdit(Body):
+    """What is left out stays as it is."""
+
+    day: date = date.min
+    at: Clock | None = None
+    text: Eaten = ""
+
+
+class EatenNow(Body):
+    day: date
+    eaten_at: Moment
 
 
 def photo_dir(request: Request) -> Path:
@@ -103,6 +124,28 @@ def ask_again(meal_id: str, w: Write, wake: Wake) -> dict[str, Any]:
 def delete_meal(meal_id: str, w: Write) -> dict[str, Any]:
     w.remove("meal", meal_id)
     return {}
+
+
+@router.post("/planned-meals")
+def plan_meal(body: NewPlan, w: Write) -> dict[str, Any]:
+    return w.insert("planned_meal", body.model_dump(mode="json"))
+
+
+@router.patch("/planned-meals/{plan_id}")
+def edit_plan(plan_id: str, body: PlanEdit, w: Write) -> dict[str, Any]:
+    live(w, "planned_meal", plan_id)
+    return w.update("planned_meal", (plan_id,), body.model_dump(mode="json", exclude_unset=True))
+
+
+@router.delete("/planned-meals/{plan_id}")
+def delete_plan(plan_id: str, w: Write) -> dict[str, Any]:
+    w.remove("planned_meal", plan_id)
+    return {}
+
+
+@router.put("/planned-meals/{plan_id}/eaten")
+def eat(plan_id: str, body: EatenNow, today: Today, w: Write, wake: Wake) -> dict[str, Any]:
+    return wake(meals.eat(w, plan_id, {**body.model_dump(), "day": not_ahead(body.day, today)}))
 
 
 @router.get("/meals/{meal_id}/photo")

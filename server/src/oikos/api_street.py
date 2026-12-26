@@ -122,6 +122,7 @@ def state(request: Request, db: Db, actor: Actor, today: Today, now: Now) -> dic
         "activities": activities.activities(db),
         "notebook": notes.notebook(db),
         "meals": meals.meals(db, today),
+        "planned_meals": meals.planned(db, today),
         "food_days": meals.past_days(db, today),
         "changes": by_agents,
     }

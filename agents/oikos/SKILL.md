@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's calendar, activities, tasks, habits, notes, meals."
-version: 1.10.0
+version: 1.11.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -85,6 +85,9 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | replace any note's text | `edit-note ID the new text` |
 | log a meal | `log-meal 2 rotis, a cup of dal` (`--at 13:10`, `--day yesterday --at 20:30`) |
 | change what was eaten | `edit-meal ID 3 rotis, a cup of dal` |
+| plan a meal ahead | `plan-meal Rajma rice --for thursday --at 13:00` (`--at` only if the hour is known) |
+| see or change what is planned | `planned-meals`, `edit-planned-meal ID --for friday --at 20:00` (`--text "…"`, `--at never`) |
+| log a planned meal as eaten | `ate ID` (`--at 13:20`); it keeps its id and then waits for an estimate |
 | see the meals that wait for an estimate | `waiting` |
 | give a meal its numbers | `estimate ID --kcal 410 --protein 18 --carbs 66 --fat 5 --basis "…"` |
 | look at a meal's photo | `meal-photo ID` saves it to a file and prints where |
@@ -175,6 +178,8 @@ The phone rings before an event, also when it is locked, and so does the PC whil
 - A habit that follows a repeating task is ticked with it, both ways.
 - Set days are when a habit is planned. Done on another day it counts just as much, and on the days between nothing is missing:
   do not remind Yashas of it then.
+- A planned meal is not eaten yet: it has no numbers, and it is gone when its day is over. Do not log it as well once it was
+  eaten, use `ate`, and estimate it then like one you logged yourself.
 - One timer runs at a time. Starting another ends the first.
 - Any change of the last two weeks can be taken back: find it with `changes`, then `undo`.
 - "This agent key is wrong or was revoked": stop, and tell Yashas. Only they can make a new one.

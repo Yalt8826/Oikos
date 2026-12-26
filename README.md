@@ -14,7 +14,8 @@ app and any browser use the same home server.
   [one day of a repeating event](docs/adr/009-days-of-a-series.md),
   [activities](docs/adr/010-activities.md),
   [hours for a task](docs/adr/011-hours-for-a-task.md),
-  [set days for a habit](docs/adr/012-set-days-for-a-habit.md)
+  [set days for a habit](docs/adr/012-set-days-for-a-habit.md),
+  [planned meals](docs/adr/013-planned-meals.md)
 
 ## Work on it
 Needs [uv](https://docs.astral.sh/uv/), Node 24 or newer, and pnpm.

@@ -181,3 +181,92 @@ def test_deleting_and_undoing(http: TestClient, tmp_path: Path) -> None:
     http.post(f"/api/changes/{last}/undo")
     assert only(http)["photo"] is True
     assert http.get("/api/meals/meal-lunch/photo").content == JPEG
+
+
+def plan(http: TestClient, plan_id: str = "plan-rajma", who: dict | None = None, **more):
+    body = {"id": plan_id, "day": "2026-12-24", "at": "13:00", "text": "Rajma rice"}
+    return http.post("/api/planned-meals", json=body | more, **(who or {}))
+
+
+def eat(http: TestClient, plan_id: str = "plan-rajma", **more):
+    body = {"day": WEDNESDAY, "eaten_at": f"{WEDNESDAY}T07:40:00Z"}
+    return http.put(f"/api/planned-meals/{plan_id}/eaten", json=body | more)
+
+
+def plans(http: TestClient) -> list[tuple]:
+    return [(p["day"], p["at"], p["text"]) for p in state(http)["planned_meals"]]
+
+
+def test_meals_are_planned_by_the_day_and_the_clock(http: TestClient) -> None:
+    plan(http)
+    assert plan(http).is_success  # sent again after a lost answer
+    plan(http, "plan-anytime", at=None, text="Curd")
+    plan(http, "plan-late", at="00:30", text="Maggi")  # late that night, so after dinner
+    plan(http, "plan-today", day=WEDNESDAY, at="20:00", text="Dosa")
+    plan(http, "plan-gone", day="2026-12-22", text="Poha")
+    thursday = [("13:00", "Rajma rice"), ("00:30", "Maggi"), (None, "Curd")]
+    assert plans(http) == [
+        (WEDNESDAY, "20:00", "Dosa"),
+        *(("2026-12-24", at, text) for at, text in thursday),
+    ]
+    assert state(http)["meals"] == []
+    changed = {"day": "2026-12-25", "at": None}
+    http.patch("/api/planned-meals/plan-rajma", json=changed)
+    assert plans(http)[-1] == ("2026-12-25", None, "Rajma rice")
+    http.delete("/api/planned-meals/plan-rajma")
+    assert len(plans(http)) == 3
+    gone = http.patch("/api/planned-meals/plan-rajma", json={"text": "Poha"})
+    assert (gone.status_code, gone.json()["detail"]) == (404, "This planned meal was deleted.")
+
+
+@pytest.mark.parametrize("wrong", [{"text": " "}, {"at": "25:00"}, {"day": "soon"}])
+def test_a_plan_that_makes_no_sense_is_refused(http: TestClient, wrong: dict) -> None:
+    assert plan(http, **wrong).status_code == 422
+    assert plans(http) == []
+
+
+def test_a_planned_meal_is_eaten_once(http: TestClient, settings: Settings) -> None:
+    plan(http, day=WEDNESDAY)
+    assert not settings.meal_flag.exists()  # nothing to estimate before it is eaten
+    assert eat(http).is_success
+    assert settings.meal_flag.exists()
+    count(http, 640, "plan-rajma")
+    eat(http, eaten_at=f"{WEDNESDAY}T09:00:00Z")  # from another device
+    meal = only(http)
+    assert (meal["id"], meal["text"], meal["kcal"]) == ("plan-rajma", "Rajma rice", 640)
+    assert (meal["eaten_at"], plans(http)) == (f"{WEDNESDAY}T07:40:00Z", [])
+    http.delete("/api/meals/plan-rajma")
+    eat(http)  # sent late: the meal was deleted since, so it stays away
+    assert state(http)["meals"] == []
+    assert eat(http, "plan-none").status_code == 404
+
+
+def test_eaten_on_a_phone_that_did_not_know_the_plan_was_deleted(http: TestClient) -> None:
+    plan(http)
+    http.delete("/api/planned-meals/plan-rajma")
+    eat(http)
+    assert only(http)["text"] == "Rajma rice"
+
+
+def test_that_it_was_eaten_can_be_taken_back(http: TestClient) -> None:
+    plan(http, day=WEDNESDAY)
+    eat(http)
+    [eaten] = [c for c in http.get("/api/changes").json() if c["what"].startswith("Logged")]
+    assert http.post(f"/api/changes/{eaten['id']}/undo").is_success
+    assert (state(http)["meals"], len(plans(http))) == ([], 1)
+    eat(http, eaten_at=f"{WEDNESDAY}T08:00:00Z")
+    assert (only(http)["eaten_at"], plans(http)) == (f"{WEDNESDAY}T08:00:00Z", [])
+
+
+def test_plans_in_words(http: TestClient) -> None:
+    plan(http)
+    path = "/api/planned-meals/plan-rajma"
+    http.patch(path, json={"at": None})
+    http.patch(path, json={"text": "Rajma, 2 rotis"})
+    http.delete(path)
+    assert [change["what"] for change in http.get("/api/changes").json()][::-1] == [
+        "Planned the meal “Rajma rice” for 24 December, 13:00",
+        "Moved the planned meal “Rajma rice” to 24 December",
+        "Changed the planned meal “Rajma rice” to “Rajma, 2 rotis”",
+        "Deleted the planned meal “Rajma, 2 rotis”",
+    ]

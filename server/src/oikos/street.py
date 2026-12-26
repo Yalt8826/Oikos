@@ -202,7 +202,7 @@ def _lit_by(w: Writer, task_id: str) -> list[Row]:
 def live(w: Writer, table: str, row_id: str) -> Row:
     row = w.get(table, row_id)
     if row is None or row["deleted_at"]:
-        raise Missing(f"This {table.removeprefix('task_')} was deleted.")
+        raise Missing(f"This {table.removeprefix('task_').replace('_', ' ')} was deleted.")
     return row
 
 

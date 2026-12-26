@@ -8,7 +8,7 @@ from typing import Any
 
 from .db import Row, Writer, rows
 from .photos import keep
-from .street import RECENT, NotAllowed, live
+from .street import RECENT, Missing, NotAllowed, live
 
 NUMBERS = ("kcal", "protein", "carbs", "fat")
 UNCOUNTED: Row = {**dict.fromkeys(NUMBERS), "basis": "", "counted_by": None}
@@ -72,3 +72,32 @@ def count_meal(w: Writer, meal_id: str, values: Row, *, replace: bool) -> Row:
 def ask_again(w: Writer, meal_id: str) -> Row:
     live(w, "meal", meal_id)
     return w.update("meal", (meal_id,), {**UNCOUNTED, "asked_at": w.now})
+
+
+def planned(db: sqlite3.Connection, first: date, last: date | None = None) -> list[Row]:
+    """What is to be eaten from one day on, or until another. What was not eaten on its day is no
+    longer planned: only what was eaten is remembered."""
+    return rows(
+        db,
+        """select id, day, at, text, actor from planned_meal
+           where deleted_at is null and day >= ? and coalesce(day <= ?, true)
+           order by day, at is null, at < '04:00', at, created_at, id""",
+        (first.isoformat(), last and last.isoformat()),
+    )
+
+
+def eat(w: Writer, plan_id: str, values: Row) -> Row:
+    """It becomes a meal with the same id, so eaten twice, or on two devices, it is one. It counts
+    also when the plan was deleted before the phone could say so."""
+    plan, meal = w.get("planned_meal", plan_id), w.get("meal", plan_id)
+    if plan is None:
+        raise Missing("There is no such planned meal.")
+    if meal and (plan["deleted_at"] or not meal["deleted_at"]):
+        return meal
+    eaten = {**values, "text": plan["text"], **UNCOUNTED, "photo": 0, "asked_at": w.now}
+    if meal:  # that it was eaten had been taken back
+        meal = w.update("meal", (plan_id,), {**eaten, "deleted_at": None})
+    else:
+        meal = w.insert("meal", {"id": plan_id, **eaten})
+    w.remove("planned_meal", plan_id)
+    return meal
