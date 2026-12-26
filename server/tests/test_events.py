@@ -164,17 +164,24 @@ def test_the_reminder_of_whole_days_counts_from_nine(
 def test_what_was_done_long_ago_is_there_when_asked_for(http: TestClient) -> None:
     add_task(http, "task-library", None, subject="Return library books", due="2026-10-05")
     add_task(http, "task-gone", None, subject="A slip", due="2026-10-05")
+    step = {"id": "subtask-novel", "task_id": "task-library", "name": "The novel"}
+    http.post("/api/subtasks", json=step)
     session = {"started_at": "2026-10-05T09:00:00Z", "ended_at": "2026-10-05T09:40:00Z"}
     for task in ("library", "gone"):
         http.put(f"/api/tasks/task-{task}/done/2026-10-05")
         body = {"id": f"session-{task}", "task_id": f"task-{task}", "day": "2026-10-05"}
+        body["subtask_id"] = "subtask-novel" if task == "library" else None
         assert http.post("/api/sessions", json=body | session).status_code == 200
     http.delete("/api/tasks/task-gone")
     assert state(http)["tasks"] == []  # finished too long ago for the state
 
     past = http.get("/api/past?first=2026-09-28&last=2026-11-01").json()
     about = {"day": "2026-10-05", "task_id": "task-library", "subject": "Return library books"}
-    assert past == {"done": [about], "sessions": [{"id": "session-library", **about, **session}]}
+    worked = {"id": "session-library", **about, "subtask": "The novel", **session}
+    assert past == {"done": [about], "sessions": [worked]}
+    http.delete("/api/subtasks/subtask-novel")  # the work on it stays, without its name
+    past = http.get("/api/past?first=2026-09-28&last=2026-11-01").json()
+    assert past["sessions"] == [worked | {"subtask": None}]
     assert http.get("/api/past?first=2026-11-02&last=2026-11-29").json()["done"] == []
     for days in ("first=2026-10-01&last=2026-11-12", "first=2026-10-02&last=2026-10-01"):
         assert http.get(f"/api/past?{days}").status_code == 422

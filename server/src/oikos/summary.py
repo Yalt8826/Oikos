@@ -60,7 +60,7 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
 
 
 def worked_on(db: sqlite3.Connection, first: date, last: date) -> dict[str, list[Row]]:
-    """Every tick of a task and every session of these days, with the names of their tasks."""
+    """Every tick of a task and every session of these days, by the names of what they were for."""
     between = (first.isoformat(), last.isoformat())
     done = rows(
         db,
@@ -71,8 +71,10 @@ def worked_on(db: sqlite3.Connection, first: date, last: date) -> dict[str, list
     )
     sessions = rows(
         db,
-        """select session.id, day, task_id, subject, started_at, ended_at
-           from session join task on task.id = task_id
+        """select session.id, day, session.task_id, subject, subtask.name as subtask, started_at,
+                  ended_at
+           from session join task on task.id = session.task_id
+           left join subtask on subtask.id = subtask_id and subtask.deleted_at is null
            where session.deleted_at is null and task.deleted_at is null and day between ? and ?
            order by started_at, session.id""",
         between,
