@@ -120,7 +120,7 @@ def _habits(db: sqlite3.Connection, day: date) -> list[Row]:
     sunday = (day + timedelta(days=6 - day.weekday())).isoformat()
     habits = rows(
         db,
-        """select id, name, per_week, task_id, actor,
+        """select id, name, per_week, repeat_days, task_id, actor,
                   exists (select 1 from habit_tick where habit_id = habit.id and day = ?) as done,
                   (select count(*) from habit_tick
                    where habit_id = habit.id and day between ? and ?) as this_week

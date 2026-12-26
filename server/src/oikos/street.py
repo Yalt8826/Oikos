@@ -40,7 +40,7 @@ def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
     )
     habits = rows(
         db,
-        """select id, name, per_week, task_id, position, actor from habit
+        """select id, name, per_week, repeat_days, task_id, position, actor from habit
            where deleted_at is null order by position""",
     )
     ticks: dict[str, list[str]] = {habit["id"]: [] for habit in habits}
@@ -129,19 +129,33 @@ def set_done(w: Writer, task_id: str, day: str, done: bool) -> None:
 def add_habit(w: Writer, values: Row) -> Row:
     if w.get("habit", values["id"]) is None and values["task_id"]:
         _repeating(w, values["task_id"])
-    habit = w.insert("habit", {**values, "position": _next_position(w.db)})
+    habit = w.insert("habit", {**_on_its_days(values), "position": _next_position(w.db)})
     _light_past_days(w, habit)
     return habit
 
 
 def edit_habit(w: Writer, habit_id: str, values: Row) -> Row:
-    live(w, "habit", habit_id)
+    before = live(w, "habit", habit_id)
     if values.get("task_id"):
         _repeating(w, values["task_id"])
-    habit = w.update("habit", (habit_id,), values)
+    habit = w.update("habit", (habit_id,), _on_its_days(values, before))
     if "task_id" in values:
         _light_past_days(w, habit)
     return habit
+
+
+def _on_its_days(values: Row, before: Row | None = None) -> Row:
+    """Set days say how many times a week it is, and all seven are the same as none. They are given
+    up for a task, or for another number: that comes from an app that knows no set days yet."""
+    days = values.get("repeat_days")
+    if days and {**(before or {}), **values}["task_id"]:
+        raise NotAllowed("A habit that follows a task has the days of that task.")
+    if days:
+        return {**values, "per_week": len(days), "repeat_days": days if len(days) < 7 else None}
+    if before is None or before["repeat_days"] is None:
+        return values
+    others = values.get("per_week", before["per_week"]) != before["per_week"]
+    return {**values, "repeat_days": None} if others or values.get("task_id") else values
 
 
 def delete_habit(w: Writer, habit_id: str) -> None:

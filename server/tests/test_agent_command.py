@@ -509,6 +509,27 @@ def test_a_task_is_planned_from_the_command(run: Run, data: sqlite3.Connection) 
     assert "Say when it starts too" in run("edit-task", task, "--to", "20:00", fails=True)
 
 
+def test_a_habit_on_set_days(run: Run, data: sqlite3.Connection) -> None:
+    said = run("add-habit", "Gym", "--on", "mon,wed,fri")
+    assert said.startswith("Added the habit “Gym”, on Mon, Wed, Fri.")
+    assert re.search(r"\[ \] Gym \| 0 of 3 this week \| every Mon, Wed, Fri \|", run("today"))
+    gym = rows(data, "select id from habit")[0]["id"]
+    assert run("edit-habit", gym, "--on", "sat").startswith(
+        "Planned the habit “Gym” every Saturday"
+    )
+    taken = run("edit-habit", gym, "--per-week", "1")
+    assert taken.startswith("Took the set days off the habit “Gym”.")
+    assert rows(data, "select per_week, repeat_days from habit") == [
+        {"per_week": 1, "repeat_days": None}
+    ]
+    assert run("undo", taken.split()[-1]).startswith("Taken back")
+    assert "| 0 of 1 this week | every Sat |" in run("today")
+    run("add-task", "Read", "--every", "day")
+    read = id_of(run("tasks"), "Read")
+    follows = run("add-habit", "Books", "--on", "mon", "--follows", read, fails=True)
+    assert "has the days of that task" in follows
+
+
 def test_an_activity_ticks_a_habit_from_the_command(run: Run, data: sqlite3.Connection) -> None:
     run("add-habit", "Gym", "--per-week", "4")
     run("add-habit", "Moving", "--per-week", "7")

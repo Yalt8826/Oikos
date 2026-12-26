@@ -62,12 +62,14 @@ class NewHabit(Body):
     id: Id
     name: Name
     per_week: PerWeek
+    repeat_days: Weekdays | None = None
     task_id: Id | None = None
 
 
 class HabitEdit(Body):
     name: Name = ""
     per_week: PerWeek = 7
+    repeat_days: Weekdays | None = None
     task_id: Id | None = None
 
 

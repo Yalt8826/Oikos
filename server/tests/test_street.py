@@ -98,6 +98,41 @@ def test_a_habit_without_a_task_is_ticked_by_itself(http: TestClient) -> None:
     assert lit(http) == [TUESDAY]
 
 
+def test_a_habit_can_have_set_days(http: TestClient) -> None:
+    def now(**change) -> tuple:
+        answer = http.patch("/api/habits/habit-read", json=change) if change else None
+        assert answer is None or answer.is_success
+        [habit] = state(http)["habits"]
+        return habit["per_week"], habit["repeat_days"], habit["task_id"]
+
+    add_task(http)
+    add_habit(http, per_week=5, repeat_days="420")
+    assert now() == (3, "024", None)
+    http.put(f"/api/habits/habit-read/ticks/{TUESDAY}")  # another day counts too
+    assert lit(http) == [TUESDAY]
+    assert now(name="Books") == (3, "024", None)
+    assert now(repeat_days="16") == (2, "16", None)
+    assert now(repeat_days="0123456") == (7, None, None)
+    assert now(repeat_days="5") == (1, "5", None)
+    assert now(repeat_days=None, per_week=1) == (1, None, None)
+    # An older app only knows the number.
+    assert now(repeat_days="024", per_week=3) == (3, "024", None)
+    assert now(per_week=4) == (4, None, None)
+
+
+def test_a_habit_that_follows_a_task_has_no_days_of_its_own(http: TestClient) -> None:
+    add_task(http)
+    add_habit(http, repeat_days="024")
+    linked = http.patch("/api/habits/habit-read", json={"task_id": "task-read"}).json()
+    assert (linked["per_week"], linked["repeat_days"]) == (3, None)
+    refused = http.patch("/api/habits/habit-read", json={"repeat_days": "024"})
+    assert refused.json()["detail"] == "A habit that follows a task has the days of that task."
+    both = add_habit(http, "habit-both", task_id="task-read", repeat_days="024")
+    assert both.status_code == 422
+    alone = {"task_id": None, "repeat_days": "56"}
+    assert http.patch("/api/habits/habit-read", json=alone).json()["per_week"] == 2
+
+
 def test_a_new_link_lights_days_already_done_and_keeps_old_ones(http: TestClient) -> None:
     add_task(http)
     add_habit(http)

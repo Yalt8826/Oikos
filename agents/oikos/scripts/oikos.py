@@ -324,7 +324,8 @@ def show_day(given: argparse.Namespace) -> None:
     print("\nHabits")
     for habit in found["habits"]:
         week = f"{habit['this_week']} of {habit['per_week']} this week"
-        print(_line(_box(habit["done"]), habit["name"], week, _by(habit), data.short(habit["id"])))
+        about = (habit["name"], week, _repeats(habit["repeat_days"] or ""), _by(habit))
+        print(_line(_box(habit["done"]), *about, data.short(habit["id"])))
     if found["sessions"]:
         print(f"\nSessions, {_spell(sum(s['minutes'] for s in found['sessions']))}")
         for row in found["sessions"]:
@@ -728,6 +729,8 @@ def tick(given: argparse.Namespace) -> None:
 
 def add_habit(given: argparse.Namespace) -> None:
     body = {"id": str(uuid.uuid4()), "name": words(given.name), "per_week": given.per_week}
+    if given.on:
+        body["repeat_days"] = repeat(given.on)
     if given.follows:
         body["task_id"] = Data().find(given.follows, "tasks")["id"]
     change("POST", "/habits", body)
@@ -740,12 +743,14 @@ def edit_habit(given: argparse.Namespace) -> None:
     if given.name:
         body["name"] = given.name
     if given.per_week:
-        body["per_week"] = given.per_week
+        body |= {"per_week": given.per_week, "repeat_days": None}  # any days, so many times
+    if given.on:
+        body["repeat_days"] = repeat(given.on)
     if given.follows:
         nothing = given.follows == "nothing"
         body["task_id"] = None if nothing else data.find(given.follows, "tasks")["id"]
     if not body:
-        raise Problem("Say what to change: --name, --per-week or --follows.")
+        raise Problem("Say what to change: --name, --per-week, --on or --follows.")
     change("PATCH", f"/habits/{habit['id']}", body)
 
 
@@ -1023,7 +1028,11 @@ def _parser() -> argparse.ArgumentParser:
     editing = command("edit-habit", edit_habit, "change a habit", "habit")
     editing.add_argument("--name")
     adding.add_argument("--per-week", type=int, default=7, help="days a week, 1 to 7")
-    editing.add_argument("--per-week", type=int, help="days a week, 1 to 7")
+    editing.add_argument("--per-week", type=int, help="days a week, 1 to 7, whichever they are")
+    for each in (adding, editing):
+        each.add_argument(
+            "--on", metavar="DAYS", help="the days it is planned for, like mon,wed,fri"
+        )
     adding.add_argument("--follows", metavar="TASK", help="the repeating task that ticks it")
     editing.add_argument("--follows", metavar="TASK", help="the same, or nothing")
 

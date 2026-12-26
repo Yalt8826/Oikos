@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's calendar, activities, tasks, habits, notes, meals."
-version: 1.9.0
+version: 1.10.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -74,6 +74,7 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | say afterwards which subtask a session or note was for | `link ID SUBTASK`, `link ID nothing` |
 | tick a habit, or take the tick away | `tick ID`, `untick ID` (`--day yesterday`) |
 | add or change a habit | `add-habit Gym --per-week 4`, `edit-habit ID --per-week 3` |
+| plan a habit for set days | `add-habit Gym --on mon,wed,fri`, `edit-habit ID --on tue,thu` (`--per-week 3` makes it any days again) |
 | time work | `start ID`, `stop --note "Got to question 4"` |
 | add work that was not timed | `log-session ID --minutes 40 --note "…"` (`--day yesterday --at 16:40`) |
 | write a note on a task | `note ID the text` |
@@ -172,6 +173,8 @@ The phone rings before an event, also when it is locked, and so does the PC whil
   the task repeats: they track the work, not the day.
 - A one-time task that is not done moves on to the next day by itself. Do not make it again.
 - A habit that follows a repeating task is ticked with it, both ways.
+- Set days are when a habit is planned. Done on another day it counts just as much, and on the days between nothing is missing:
+  do not remind Yashas of it then.
 - One timer runs at a time. Starting another ends the first.
 - Any change of the last two weeks can be taken back: find it with `changes`, then `undo`.
 - "This agent key is wrong or was revoked": stop, and tell Yashas. Only they can make a new one.

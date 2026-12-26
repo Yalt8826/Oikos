@@ -13,7 +13,8 @@ app and any browser use the same home server.
   [reminders](docs/adr/008-reminders.md),
   [one day of a repeating event](docs/adr/009-days-of-a-series.md),
   [activities](docs/adr/010-activities.md),
-  [hours for a task](docs/adr/011-hours-for-a-task.md)
+  [hours for a task](docs/adr/011-hours-for-a-task.md),
+  [set days for a habit](docs/adr/012-set-days-for-a-habit.md)
 
 ## Work on it
 Needs [uv](https://docs.astral.sh/uv/), Node 24 or newer, and pnpm.

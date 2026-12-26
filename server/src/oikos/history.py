@@ -164,6 +164,13 @@ def _habit(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str)
     verb, name = _verb(op, before, after), _quoted(row["name"])
     if verb == "Changed" and before["name"] != row["name"]:
         return f"Renamed the habit {_quoted(before['name'])} to {name}"
+    # Rows from before there were set days do not have them.
+    was, days = before.get("repeat_days"), row.get("repeat_days")
+    if verb == "Added" and days:
+        return f"Added the habit {name}, {_on_days(days)}"
+    if verb == "Changed" and was != days and before["task_id"] == row["task_id"]:
+        planned = f"Planned the habit {name} {_on_days(days)}" if days else ""
+        return planned or f"Took the set days off the habit {name}"
     return f"{verb} the habit {name}"
 
 
@@ -308,8 +315,10 @@ _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 def _when(task: Row) -> str:
     """'for 24 December', 'every day', 'every Sunday', 'on Mon, Wed, Fri'"""
     days = task["repeat_days"]
-    if days is None:
-        return f"for {_date(task['due'])}"
+    return f"for {_date(task['due'])}" if days is None else _on_days(days)
+
+
+def _on_days(days: str) -> str:
     if len(days) == 7:
         return "every day"
     names = _named(days)
