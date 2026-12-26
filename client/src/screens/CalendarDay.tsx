@@ -7,7 +7,7 @@ import { StuckButtons } from '../parts/StuckButtons'
 import { ComingRow } from '../parts/TaskRow'
 import { TickBox } from '../parts/TickBox'
 import { timeIn } from '../street/activities'
-import { hoursOf, sessionsOn, workedOn, type DayTask } from '../street/calendar'
+import { alsoWorkedOn, hoursOf, sessionsOn, workedOn, workedOnParts, type DayTask } from '../street/calendar'
 import { dateName, minutesOn, type Day } from '../street/days'
 import { didntSave, markOf, tickInQueue } from '../street/marks'
 import { figure, mealsOf, totals } from '../street/meals'
@@ -41,9 +41,12 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity
   const { events, activities, tasks, habits, plans } = thingsOn({ street, past, today, hidden }, day)
   const meals = hidden.has('meals') ? [] : mealsOf(street, day)
   const sessions = sessionsOn(street, past, day, today)
+  const alsoWorked = hidden.has('tasks') || hidden.has('sessions') ? [] : alsoWorkedOn(street, tasks, sessions)
   const worked = workedOn(sessions)
+  const running = sessions.find(({ ended_at }) => !ended_at)?.task_id
   const { kcal, waiting } = totals(meals)
-  if (events.length + activities.length + tasks.length + habits.length + meals.length + plans.length === 0) {
+  const planned = events.length + tasks.length + habits.length + plans.length
+  if (planned + activities.length + alsoWorked.length + meals.length === 0) {
     if (coming) return null
     return <p className="card nothing">{day < today ? 'Nothing is known of this day.' : 'Nothing on this day yet.'}</p>
   }
@@ -67,12 +70,12 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity
           </ul>
         </Section>
       )}
-      {tasks.length > 0 && (
+      {tasks.length + alsoWorked.length > 0 && (
         <Section of="tasks" icon="tasks" title="Tasks" note={worked && `${worked} worked`}>
           <ul className="card">
             {tasks.map(({ id, subject, done, task, today: item }) => {
               const line = item ? todayLine(item, street.habits, today) : task ? taskLine(task, street.habits, day) : ''
-              const meta = joinLines(line, workedOn(sessions, id))
+              const meta = joinLines(line, workedOnParts(sessions, id))
               return task && day === today ? (
                 <TickableTask key={id} {...{ view, task, day, done }} held={heldTask({ id, subject, done, task }, day)} line={meta} onOpen={() => onTask(task)} />
               ) : (
@@ -85,6 +88,15 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity
                 />
               )
             })}
+            {alsoWorked.map(({ id, subject, task }) => (
+              <ComingRow
+                key={id}
+                subject={subject}
+                meta={workedOnParts(sessions, id) || (id === running ? 'Working on it now' : 'Under a minute')}
+                by={task ? agentName(task.actor) : ''}
+                onOpen={task && (() => onTask(task))}
+              />
+            ))}
           </ul>
         </Section>
       )}

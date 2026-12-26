@@ -386,7 +386,7 @@ games and the gym is in the calendar without having been a chore. **Step 6 is do
 at a glance. **Step 7 is done when** a problem set is put into that hour with the mouse, and the work on it is seen beside the
 plan. All four built 2026-12-26. **Step 8 is done when** the gym is seen in next week before anything else is put there. Built 2026-12-26.
 **Step 9 is done when** a week of meals was planned, and those eaten were logged with a tap. Built 2026-12-26.
-**Open:** reading Google Calendar may come later.
+**Left out:** reading Google Calendar. Yashas does not use it (2026-12-26).
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food

@@ -62,6 +62,18 @@ export function Hours({ view, days, today, hidden, onNew, moving, ...opens }: Pr
   )
 }
 
+/** How the names of a task and its subtask share a block, so that a long one of the task leaves room for the other. */
+function sharedBy(minutes: number) {
+  // An hour is 46 pixels on a PC and a line about 17.
+  const lines = Math.max(2, Math.floor(((minutes / 60) * 46 - 7) / 17))
+  const part = lines < 5 ? 1 : 2
+  return { title: cutAfter(Math.max(1, lines - part - 1)), part: cutAfter(part), hasRoom: lines > 2 }
+}
+/** A single line is cut anywhere, or a long second word would leave most of it empty. */
+const cutAfter = (lines: number): React.CSSProperties => ({ WebkitLineClamp: lines, ...(lines === 1 ? { wordBreak: 'break-all' } : {}) })
+/** From here on, in minutes, two names stand below each other, and at first only just. */
+const [TWO_LINES, WITH_EASE] = [42, 60]
+
 type ColumnProps = Opens & {
   view: View
   today: Day
@@ -106,7 +118,7 @@ function Column({ view, today, day, moving, blocks, meals, plans, current, first
       }}
     >
       {blocks.map((block) => {
-        const { key, title, about, from, to, lane, lanes, isInside, isCovered } = block
+        const { key, title, part, about, from, to, lane, lanes, isInside, isCovered } = block
         const task = 'session' in block ? taskOf(block.session.task_id) : undefined
         const open =
           'event' in block
@@ -120,12 +132,15 @@ function Column({ view, today, day, moving, blocks, meals, plans, current, first
         const held = ('event' in block || 'task' in block) && canMove(block) ? heldName({ kind, id: key, day }) : undefined
         const end = Math.min(to, last * 60)
         const inset = isInside ? 4 : 0
+        const long = end - from
+        const shared = part ? sharedBy(long) : null
         return (
           <button
             key={key}
             type="button"
             className={`block ${'event' in block || 'task' in block ? 'planned' : 'worked'} ${'task' in block || 'session' in block ? 'of-tasks' : ''}`.trim()}
-            data-short={end - from < 50 || undefined}
+            data-short={long < (part ? TWO_LINES : 50) || undefined}
+            data-tight={(part && long >= TWO_LINES && long < WITH_EASE) || undefined}
             data-held={held}
             data-left={(held !== undefined && held === left) || undefined}
             data-done={('done' in block && block.done) || undefined}
@@ -135,12 +150,13 @@ function Column({ view, today, day, moving, blocks, meals, plans, current, first
               left: `calc(${(lane / lanes) * 100}% + ${inset}px)`,
               width: `calc(${100 / lanes}% - ${2 * inset}px)`,
             }}
-            aria-label={`${title}, ${clockAt(from)} to ${clockAt(to)}`}
+            aria-label={`${title}${part ? `, ${part}` : ''}, ${clockAt(from)} to ${clockAt(to)}`}
             disabled={!open}
             onClick={open}
           >
-            {!isCovered && <strong>{title}</strong>}
-            {!isCovered && about && <span>{about}</span>}
+            {!isCovered && <strong style={shared?.title}>{title}</strong>}
+            {part && <em style={shared?.part}>{part}</em>}
+            {!isCovered && about && (!shared || shared.hasRoom || long < TWO_LINES) && <span>{about}</span>}
           </button>
         )
       })}

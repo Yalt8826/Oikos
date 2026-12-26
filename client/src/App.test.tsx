@@ -1488,6 +1488,36 @@ test('a day by the clock: the plan, the work and the meals, and back from a task
   expect(screen.getByRole('heading', { level: 1, name: 'Yesterday' })).toBeTruthy()
 })
 
+test('work on a subtask says which one, by the clock and under its task', async () => {
+  const at = (hour: number, minute = 0) => new Date(2026, 11, 23, hour, minute).toISOString()
+  street = {
+    ...street,
+    subtasks: [{ id: 'step-6', task_id: 'task-read', name: 'Chapter 6', done_on: null, actor: 'human' }],
+    sessions: [{ id: 's-1', task_id: 'task-read', subtask_id: 'step-6', day: WEDNESDAY, started_at: at(9), ended_at: at(10, 25), note: '', actor: 'human' }],
+  }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  expect(await screen.findByText(/1 h 25 min on Chapter 6$/)).toBeTruthy()
+  fireEvent.click(await screen.findByRole('tab', { name: 'Day' }))
+  const block = await button('Read 30 pages, Chapter 6, 09:00 to 10:25')
+  expect(Array.from(block.children, ({ textContent }) => textContent)).toEqual(['Read 30 pages', 'Chapter 6', '1 h 25 min'])
+})
+
+test('a day with work on a task that was not finished lists it', async () => {
+  const at = (hour: number) => new Date(2026, 11, 22, hour).toISOString()
+  const session = { id: 's-1', task_id: 'task-eggs', subtask_id: 'step-1', day: '2026-12-22', started_at: at(9), ended_at: at(10), note: '', actor: 'human' }
+  street = {
+    ...street,
+    subtasks: [{ id: 'step-1', task_id: 'task-eggs', name: 'Find a shop', done_on: null, actor: 'human' }],
+    sessions: [session, { ...session, id: 's-2', ended_at: at(11) }],
+  }
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button(/^22 December/))
+  expect(await screen.findByText('3 h on Find a shop')).toBeTruthy()
+  expect(screen.queryByText('Nothing is known of this day.')).toBeNull()
+})
+
 test('turned back to a month long past, it asks for what was done then', async () => {
   const then = { day: '2026-10-05', task_id: 'task-library', subject: 'Return library books' }
   past = { done: [then], sessions: [] }

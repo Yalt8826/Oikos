@@ -142,6 +142,40 @@ describe('by the clock', () => {
   })
 })
 
+describe('work on a subtask', () => {
+  const session = (id: string, subtask_id: string | null, minutes: number) => ({
+    ...{ id, task_id: 'dsa', subtask_id, day: TODAY, note: '', actor: 'human' },
+    ...{ started_at: '2026-12-23T09:00:00Z', ended_at: `2026-12-23T09:${minutes}:00Z` },
+  })
+  const step = (id: string, name: string) => ({ id, task_id: 'dsa', name, done_on: null, actor: 'human' })
+  const street = with_({
+    tasks: [{ id: 'dsa', subject: 'DSA', due: TODAY, repeat_days: null, actor: 'human' }],
+    subtasks: [step('trees', 'Trees'), step('graphs', 'Graphs')],
+    sessions: [session('a', 'trees', 20), session('b', 'graphs', 30), session('c', 'trees', 10), session('d', null, 15), session('e', 'deleted', 15)],
+  })
+  const sessions = calendar.sessionsOn(street, new Map(), TODAY, TODAY)
+  test('has its name beside that of the task', () => {
+    const blocks = calendar.blocksOn({ events: [], activities: [], tasks: [], sessions }, TODAY, new Date())
+    expect(Object.fromEntries(blocks.map(({ key, title, part }) => [key, [title, part]]))).toEqual({
+      ...{ a: ['DSA', 'Trees'], b: ['DSA', 'Graphs'], c: ['DSA', 'Trees'] },
+      ...{ d: ['DSA', undefined], e: ['DSA', undefined] },
+    })
+  })
+  test('is added up with each name once', () => {
+    expect(calendar.workedOnParts(sessions.slice(0, 3), 'dsa')).toBe('1 h on Trees, Graphs')
+    expect(calendar.workedOnParts(sessions, 'dsa')).toBe('1 h 30 min, 1 h of it on Trees, Graphs')
+    expect(calendar.workedOnParts(sessions.slice(3), 'dsa')).toBe('30 min')
+    expect(calendar.workedOnParts(sessions, 'other')).toBe('')
+  })
+  test('puts its task on the day, also when it was not finished then', () => {
+    const others = calendar.alsoWorkedOn(street, [], sessions)
+    expect(others).toMatchObject([{ id: 'dsa', subject: 'DSA', done: false }])
+    expect(calendar.alsoWorkedOn(street, others, sessions)).toEqual([])
+    const deleted = calendar.sessionsOn({ ...street, tasks: [] }, new Map(), TODAY, TODAY)
+    expect(calendar.alsoWorkedOn(street, [], deleted)).toEqual([])
+  })
+})
+
 describe('planned meals', () => {
   const plan = (id: string, day: string, at: string | null = null) => ({ id, day, at, text: id, actor: 'human' })
   const friday = '2026-12-25'

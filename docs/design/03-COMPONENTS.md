@@ -99,6 +99,8 @@ An **activity row** is the same, with its kind, how long it was and the place un
 hours the drawing of its kind stands in front: a screen, a die, a dumbbell, a spark for all the rest.
 **By the clock** what is planned is an outline, an event in lilac and a task in gold, and what was done is filled: an activity in lilac, a session in gold,
 from start to stop.
+**A session on a subtask** has both names, the task's in bold and the subtask's under it; a long name of the task is cut off before that one
+is. Under 42 minutes they share one line. In the lists the time says it: "1 h 25 min on Chapter 6", or "1 h 55 min, 25 min of it on Parser".
 **A session on a planned task** lies inside its outline, 4px in, and the name is on the session. A task that is done is a grey outline.
 A meal is a cup with its kcal at the right, only the cup when something is under it. A planned one is the cup in an orange outline with its
 name, also in a narrow column. Things at the same time

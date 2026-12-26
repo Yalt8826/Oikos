@@ -231,6 +231,23 @@
 .hours .block span {
   color: var(--text-quiet);
 }
+.hours .block em {
+  font: 400 14px/1.25 var(--body);
+  overflow-wrap: anywhere;
+}
+/* With a subtask each name has its share of the lines. */
+.hours .block:not([data-short]):has(em) :is(strong, em) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+.hours .block[data-tight] {
+  justify-content: center;
+  padding-block: 0;
+}
+.hours .block[data-tight] :is(strong, em) {
+  line-height: 1.12;
+}
 /* One line: the name, and what there is room for after it. */
 .hours .block[data-short] {
   flex-direction: row;
@@ -243,11 +260,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hours .block[data-short] strong {
+.hours .block[data-short] :is(strong, em, span) {
   flex: 0 1 auto;
 }
-.hours .block[data-short] span {
-  flex: 0 1 auto;
+/* The task gives way first: its name is the one that is known. */
+.hours .block[data-short]:has(em) strong {
+  flex-shrink: 3;
 }
 .hours .worked {
   border-color: var(--ground);
@@ -474,11 +492,17 @@ button.line {
   overflow-wrap: normal;
   font-size: 14px;
 }
+.hours[data-narrow] .block em {
+  font-size: 13px;
+}
+.hours[data-narrow] .block[data-short] {
+  gap: 6px;
+}
 .hours[data-narrow] .block span {
   overflow: hidden;
   white-space: nowrap;
 }
-/* A short one has only room for its name. */
+/* A short one has only room for its names. */
 .hours[data-narrow] .block[data-short]:not(.moving) span {
   display: none;
 }

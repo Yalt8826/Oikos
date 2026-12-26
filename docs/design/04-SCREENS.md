@@ -158,7 +158,7 @@ the month, hours and place first.
   weeks and then "Show two more weeks". Repeating tasks are left out: they would be on every day.
 **Which day a thing is on:** an event or an activity on its date, also at 01:30. A task that is done, on the day it was done; one that
 is open, on the day it is due, or on today if that is over. Sessions, meals and habits on the app's day, which ends at 04:00.
-**The past is a record:** only today's boxes can be ticked.
+**The past is a record:** only today's boxes can be ticked. A task that was worked on without being finished is there too, with its time.
 **What was done more than two weeks ago** is fetched for the month that is shown, and a sentence says so when there is no
 connection. Events are always there.
 **A reminder** is chosen in the event's sheet, which says when it will ring. A tap on the notification opens that day here.
