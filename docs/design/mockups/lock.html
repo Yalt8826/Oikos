@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The lock</title>
+<meta name="claude:search" content="A working mockup of an app blocker on a phone, drawn in pixel art. While a work session runs, a chain closes an ancient Greek harbour and the chosen apps stay shut. Over the daily limit you write a reason, a small boat takes it to the oracle, and the answer opens the app for a few minutes or leaves it closed. Step through every moment, write a reason, change the limits.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- A drawing that works, not the app. The apps, tasks, times and answers are samples. The scenes are drawn by the script at
+     the end, each point 3 x 3 pixels large, with the sky, sea and crew of focus.html. No pictures are loaded. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&amp;family=Source+Sans+3:wght@400;600&amp;family=IBM+Plex+Mono:wght@400;600&amp;display=swap">
+<style>
+:root { color-scheme: dark; --text: #f4efe0; --quiet: #b3ad9f; --frame: #8f8a7d; --edge: #4a463d; --rule: #2e2b25; --gold: #f0c24e; --olive: #a3c262; --clay: #f58a4e; --blue: #74bbf5; --lilac: #c6a8f7;
+  --title: Fraunces, Georgia, serif; --body: 'Source Sans 3', sans-serif; --figures: 'IBM Plex Mono', monospace;
+  --k: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='11'%3E%3Cpath d='M1 10V1.5H14.5V7.5H6V4.5H10' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E"); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #14130f; color: var(--text); font: 17px/1.5 var(--body); overflow-x: clip; }
+h1, h2, h3, h4, p, ul, dl, dd, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1, h2, h3 { font-family: var(--title); font-weight: 650; letter-spacing: -.01em; line-height: 1.12; }
+h1 { font-size: 44px; }
+h2 { font-size: 27px; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.page { width: min(100%, 1240px); margin: 0 auto; padding: 32px 28px 72px; }
+.lead { max-width: 640px; margin: 10px 0 28px; }
+
+/* The live phone, and the moments beside it */
+.live { display: grid; grid-template-columns: 411px minmax(0, 1fr); gap: 0 56px; align-items: start; }
+.phone { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 411px; height: 860px; overflow: hidden; border: 1px solid var(--edge); border-radius: 36px; background: #000; }
+.live .phone { grid-row: 1; }
+.moments h3 { margin: 24px 0 10px; font-size: 19px; font-weight: 500; }
+.moments h3:first-child { margin-top: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 9px; }
+.row button { min-height: 44px; padding: 0 15px; border: 1.5px solid var(--frame); border-radius: 8px; background: none; font-weight: 600; }
+.row button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #000; }
+.moments h2 { margin: 38px 0 14px; }
+.note { margin-top: 14px; max-width: 620px; font-size: 15px; color: var(--quiet); }
+
+/* A closed app */
+.lock { display: flex; flex: 1; flex-direction: column; --own: var(--text); }
+.lock.of-tasks { --own: var(--gold); }
+canvas { display: block; width: 100%; height: 390px; image-rendering: pixelated; }
+.key { display: flex; flex: none; height: 11px; margin-top: 3px; }
+.key i { flex: 1; background: var(--own); -webkit-mask: var(--k) 0 0 / 18px 11px repeat-x; mask: var(--k) 0 0 / 18px 11px repeat-x; }
+.say { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 22px; }
+.say h3 { font-size: 31px; letter-spacing: -.02em; }
+.say > p { margin-top: 7px; color: var(--quiet); }
+.say > :is(.digits, .answer, .mins) + p { margin-top: 13px; }
+.digits { margin-top: 10px; font: 600 60px/1 var(--figures); letter-spacing: -.04em; color: var(--own); }
+.card { margin-top: 16px; padding: 0 13px; border: 1px solid var(--edge); border-radius: 10px; }
+.card li { display: flex; align-items: center; gap: 11px; min-height: 42px; }
+.card li + li { border-top: 1px solid var(--rule); }
+.card li small { margin-left: auto; font: 400 13px var(--figures); color: var(--quiet); white-space: nowrap; }
+.box { flex: none; width: 18px; height: 18px; border: 1.8px solid var(--gold); border-radius: 4px; }
+.box.habit { border-color: var(--olive); }
+.say > .answer { margin-top: 14px; padding: 13px 15px; border: 1px solid var(--edge); border-radius: 10px; }
+.answer.waits { border: 1.3px dashed var(--frame); color: var(--quiet); }
+.answer small { display: block; margin-top: 5px; font: 400 13px var(--figures); color: var(--quiet); }
+.keys { display: grid; gap: 10px; margin-top: auto; padding-top: 14px; }
+.keys button { height: 54px; border: 0; border-radius: 10px; background: var(--own); color: #000; font-size: 18px; font-weight: 600; }
+.keys button.second { border: 1.5px solid var(--frame); background: none; color: var(--text); }
+.keys.two { grid-template-columns: 1fr 1fr; }
+.say label { font-weight: 600; }
+textarea { display: block; width: 100%; height: 104px; margin-top: 12px; padding: 11px 13px; border: 1.5px solid var(--frame); border-radius: 10px; background: none; font-size: 16px; line-height: 1.4; resize: none; }
+.mins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px; }
+.mins button { height: 48px; border: 1.5px solid var(--frame); border-radius: 8px; background: none; font-weight: 600; }
+.mins button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #000; }
+
+/* The app itself, open for a while */
+.open { flex: 1; padding: 0 0 20px; background: #101010; color: #8a8a8a; }
+.strip { display: flex; align-items: center; gap: 12px; height: 62px; margin: 14px 14px 0; padding: 0 16px 0 12px; border: 1px solid var(--edge); border-radius: 14px; background: #000; color: var(--text); font-weight: 600; }
+.strip b { margin-left: auto; font: 600 21px var(--figures); }
+.strip.of-tasks b { color: var(--gold); }
+.open h4 { margin: 20px 18px 14px; font: 600 21px var(--body); color: #c8c8c8; }
+.post { margin-bottom: 18px; }
+.post::before { content: ''; display: block; width: 130px; height: 12px; margin: 0 18px 10px; border-radius: 6px; background: #2a2a2a; }
+.post::after { content: ''; display: block; height: 285px; background: #1c1c1c; }
+
+/* Rules */
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; margin-top: 60px; }
+.rules h2 { margin-bottom: 14px; }
+.rules p { margin-bottom: 14px; color: #d6d0c0; }
+dl { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 18px; }
+dt, dd { padding: 10px 0; border-top: 1px solid var(--edge); }
+dt { font-weight: 600; }
+dd { color: #d6d0c0; }
+
+/* The two other phones */
+.pair { display: grid; grid-template-columns: 411px 411px minmax(0, 1fr); gap: 40px 56px; margin-top: 64px; align-items: start; }
+.pair h2 + p { min-height: 4.6em; margin: 6px 0 14px; color: #d6d0c0; }
+.pair .phone { height: 800px; margin-top: 14px; padding: 0 16px 16px; }
+.try dl { display: block; margin-top: 14px; }
+.try dt { padding-bottom: 0; }
+.try dd { padding-top: 2px; border: 0; }
+.top { display: flex; align-items: baseline; gap: 12px; padding: 30px 0 9px; border-bottom: 2.5px solid var(--text); }
+.top h3 { flex: 1; font-size: 31px; letter-spacing: -.02em; }
+.top small { font: 400 13px var(--figures); color: var(--quiet); }
+.app { padding: 12px 0; border-top: 1px solid var(--rule); }
+.app:first-child { border: 0; }
+.app > div { display: flex; align-items: center; gap: 11px; }
+.app .letter { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1.5px solid var(--frame); border-radius: 9px; font: 600 16px var(--figures); }
+.app b { display: block; line-height: 1.25; }
+.app small { display: block; font: 400 13px/1.4 var(--figures); color: var(--quiet); }
+.app .name { flex: 1; }
+.step { display: flex; align-items: center; }
+.step button { width: 44px; height: 44px; border: 1.5px solid var(--frame); border-radius: 8px; background: none; font-size: 22px; line-height: 1; }
+.step output { width: 44px; text-align: center; font: 600 17px var(--figures); }
+.used { height: 6px; margin-top: 10px; border: 1px solid var(--edge); border-radius: 3px; }
+.used i { display: block; height: 100%; border-radius: 2px; background: var(--text); }
+.later { margin-top: 7px; font-size: 14px; color: var(--quiet); }
+.dash { width: 100%; min-height: 50px; margin-top: 14px; border: 1.3px dashed var(--frame); border-radius: 10px; background: none; font-weight: 600; }
+.fact { display: flex; justify-content: space-between; gap: 14px; padding: 12px 3px; border-bottom: 1px solid var(--rule); }
+.fact span:last-child { color: var(--quiet); text-align: right; }
+.warn { margin-top: 14px; padding: 11px 13px; border: 1px solid var(--edge); border-radius: 10px; }
+.shut :is(.step button, .dash) { opacity: .35; }
+.ask { padding: 16px 0; border-top: 1px solid var(--rule); }
+.ask:first-of-type { border: 0; }
+.ask p { margin: 3px 0 11px; font-size: 16px; color: var(--quiet); }
+.ask button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--text); color: #000; font-weight: 600; }
+.ask button[aria-pressed=true] { border: 1.5px solid var(--frame); background: none; color: var(--quiet); }
+
+@media (max-width: 1200px) {
+  .pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 411px)); }
+}
+@media (max-width: 900px) {
+  .page { padding: 20px 16px 48px; }
+  h1 { font-size: 34px; }
+  .live, .rules { grid-template-columns: minmax(0, 1fr); }
+  .live .phone { grid-row: auto; margin: 0 auto 28px; }
+  .rules { gap: 40px; margin-top: 44px; }
+  .pair { justify-content: center; }
+  .pair h2 + p { min-height: 0; }
+}
+@media (max-width: 480px) { dl { grid-template-columns: 104px minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>The lock</h1>
+  <p class="lead">While you work, a chain closes the harbour and the apps you chose stay shut. When an app has used up its time for the day, only a good reason opens it, and only for a few minutes.</p>
+
+  <div class="live">
+    <div class="phone" id="phone">
+      <div class="lock" id="lock">
+        <canvas id="sea" role="img"></canvas>
+        <div class="key" aria-hidden="true"><i></i></div>
+        <div class="say" id="say" aria-live="polite"></div>
+      </div>
+      <div class="open" id="open" hidden></div>
+    </div>
+    <div class="moments">
+      <h3>While you work</h3><div class="row" id="work"></div>
+      <h3>Over the limit</h3><div class="row" id="over"></div>
+      <h3>Time of day</h3><div class="row" id="hours"></div>
+      <p class="note">The buttons in the phone work too: ask, write a reason, send it. This page makes the answer up: under 25 letters is a no, anything longer a yes. Noesis will really read it. Apps, tasks and times are samples.</p>
+      <h2>When it is closed</h2>
+      <dl>
+        <dt>A session</dt><dd>Closed completely, from start to stop. No pass, no agent. Android's Settings are closed too, so that it cannot be switched off.</dd>
+        <dt>A break</dt><dd>Open, unless the day's time is used up. The next round closes it by itself.</dd>
+        <dt>Stopped early</dt><dd>Closed for 10 more minutes, also when you tick the task, and after a normal session, which has no end of its own. A round that ran to its end opens at once.</dd>
+        <dt>Over the limit</dt><dd>Closed until 04:00, also when you start the next day by hand.</dd>
+        <dt>Events, activities</dt><dd>Close nothing. Only the timer of a session does.</dd>
+        <dt>The picture</dt><dd>The chain comes up in two seconds, then nothing moves. It should not be worth a visit.</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="rules">
+    <div>
+      <h2>When you ask</h2>
+      <dl>
+        <dt>Noesis sees</dt><dd>Your reason, the app, what is still open today, and what you asked for before.</dd>
+        <dt>A yes</dt><dd>5, 10 or 15 minutes for that one app. OIKOS holds the clock, and closes it when the time is up.</dd>
+        <dt>At most</dt><dd>15 minutes at a time and three answers a day, whatever Noesis says.</dd>
+        <dt>No answer</dt><dd>It stays closed, and the question does not count.</dd>
+        <dt>A session starts</dt><dd>Minutes that were given end there.</dd>
+        <dt>Afterwards</dt><dd>Every question and its answer is kept, to read back.</dd>
+      </dl>
+    </div>
+    <div>
+      <h2>What gets past it</h2>
+      <p>The lock is only on the phone, and only on the apps you chose. These stay open, and no app can close them all.</p>
+      <dl>
+        <dt>The PC</dt><dd>Nothing is closed there.</dd>
+        <dt>The browser</dt><dd>Instagram is a website too. Put the browser on the list if that is where you end up.</dd>
+        <dt>Floating video</dt><dd>One that was already playing in a small window may go on. Turn floating windows off for that app in Android.</dd>
+        <dt>Safe Mode</dt><dd>Android then starts without any app that was added.</dd>
+        <dt>Uninstalling</dt><dd>The way out you asked for. The data is on the server and stays.</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="pair">
+    <div>
+      <h2>Choosing the apps</h2>
+      <p>In Settings. Less time counts at once, more time and taking an app off the list only from 04:00. Try the buttons.</p>
+      <div class="row" id="when"></div>
+      <div class="phone"><div class="top"><h3>Closed apps</h3><small id="many"></small></div><div class="key five" aria-hidden="true"></div><div id="list"></div></div>
+    </div>
+    <div>
+      <h2>Setting it up</h2>
+      <p>Once, on the phone. If one of the two is taken away later, Today says so at the top until it is back.</p>
+      <div class="row" id="states"></div>
+      <div class="phone"><div id="setup"></div></div>
+    </div>
+    <div class="try">
+      <h2>To try on the phone</h2>
+      <dl>
+        <dt>Bank, payments</dt><dd>Some look into Android's Settings and may refuse to work during a session.</dd>
+        <dt>The answer</dt><dd>How long Noesis takes for one short question is not measured yet.</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id)
+const { round, sin, floor, abs, PI } = Math
+
+/* ---------------------------------------------------------------- points and colours */
+
+const C = {
+  K: '#000000', ivory: '#f4efe0', bone: '#d8cfb8', stone: '#b3ad9f', ash: '#6d685c',
+  gold: '#f0c24e', brass: '#b98a2e', bronze: '#6b4a1c',
+  clay: '#f58a4e', rust: '#b8552f', wood: '#7a3b24', bark: '#4a2318', tar: '#28130f',
+  olive: '#a3c262', leaf: '#5f7a3a', moss: '#2f4024',
+  sky: '#74bbf5', wave: '#4a739f', deep: '#2d4a73', ink: '#1d3152',
+  skin: '#d99a6c', shade: '#a9673f', fur: '#a35c36', furDark: '#6a3820', plum: '#9a4a6a', plumDark: '#6a2c48',
+}
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16)
+const bayer = (x, y) => BAYER[(y & 3) * 4 + (x & 3)]
+const hash = (a, b = 0) => {
+  let n = Math.imul(a + 1, 374761393) + Math.imul(b + 1, 668265263)
+  n = Math.imul(n ^ (n >>> 13), 1274126177)
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+}
+const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
+const mod = (a, n) => ((a % n) + n) % n
+const lerp = (a, b, k) => a + (b - a) * k
+
+/** Colours are kept as the numbers the canvas wants. */
+const known = new Map()
+const int = (c) => {
+  if (typeof c === 'number') return c
+  let v = known.get(c)
+  if (v === undefined) known.set(c, (v = (0xff000000 | (parseInt(c.slice(5, 7), 16) << 16) | (parseInt(c.slice(3, 5), 16) << 8) | parseInt(c.slice(1, 3), 16)) >>> 0))
+  return v
+}
+const blend = (a, b, k) => {
+  a = int(a); b = int(b)
+  const part = (s) => round(lerp((a >>> s) & 255, (b >>> s) & 255, k)) << s
+  return (0xff000000 | part(16) | part(8) | part(0)) >>> 0
+}
+
+let W, H, buf, picture, ctx
+function dot(x, y, c, w = 1, h = 1) {
+  x = round(x); y = round(y)
+  const v = int(c), right = Math.min(W, x + w), low = Math.min(H, y + h)
+  for (let j = Math.max(0, y); j < low; j++) for (let i = Math.max(0, x); i < right; i++) buf[j * W + i] = v
+}
+
+/* ---------------------------------------------------------------- the time of day */
+
+/** The app will work these out from the date and your town. */
+const SUN = { rise: 6.8, set: 17.8 }
+const DAY = {
+  //      sky, from the top down to the horizon                                                      sea, from near to far                                             clouds, light and shade  waves: line, crest     glitter             land: far, near        light
+  night: { sky: ['#000000', '#02040a', '#050a16', '#081124', '#0c1a34', '#112445', '#172f58', '#1f3d6c'], sea: ['#02050b', '#040b17', '#071325', '#0a1c35', '#0f2747', '#15325a'], cloud: ['#0f1c33', '#0a1426'], wave: ['#1d3152', '#4a739f'], glint: ['#d8cfb8', '#4a739f'], land: ['#0b1628', '#070e1a'], light: 0 },
+  dawn: { sky: ['#0a1430', '#142148', '#263260', '#454676', '#775a80', '#b27382', '#e89a80', '#fbd09a'], sea: ['#0a1630', '#122243', '#1f3156', '#39456c', '#6a5f7e', '#b98a8c'], cloud: ['#f0a898', '#8a6488'], wave: ['#33466f', '#c9939a'], glint: ['#ffd9a8', '#c98a8a'], land: ['#4a4a74', '#1c2442'], light: 0.35 },
+  gold: { sky: ['#3f78b8', '#5a88bb', '#7c9cb8', '#a3aeb0', '#c9b89c', '#e8bf82', '#f8c76c', '#ffe09a'], sea: ['#173f6e', '#24507c', '#3c6386', '#6b7e8c', '#a8967e', '#e2b876'], cloud: ['#ffe6bc', '#dba078'], wave: ['#4c7192', '#f3d49a'], glint: ['#fff0c0', '#f0c060'], land: ['#8f93a0', '#4d6472'], light: 0.8 },
+  day: { sky: ['#3f93dc', '#4b9ce0', '#5aa7e4', '#6cb3e9', '#82c0ed', '#9dcff1', '#bbdff4', '#dcf0f2'], sea: ['#0f5796', '#1464a4', '#1c74b2', '#2a87c0', '#4aa0cd', '#74bcd9'], cloud: ['#ffffff', '#cfe4ef'], wave: ['#3d95cb', '#d8f1f4'], glint: ['#ffffff', '#b5e4ef'], land: ['#8db4cd', '#5f8f9e'], light: 1 },
+  dusk: { sky: ['#0a0c22', '#151434', '#2a1c48', '#4c2650', '#7c3350', '#b34c48', '#e0743e', '#f9b45c'], sea: ['#080a1c', '#11122a', '#20193a', '#3d2344', '#6c3448', '#b05c48'], cloud: ['#a8506a', '#4a2850'], wave: ['#3a2850', '#c0685a'], glint: ['#ffc070', '#c8643c'], land: ['#3a2348', '#160f26'], light: 0.3 },
+}
+const CHANGES = [[SUN.rise - 1.3, 'night'], [SUN.rise - 0.2, 'dawn'], [SUN.rise + 0.7, 'gold'], [SUN.rise + 2, 'day'], [SUN.set - 1.8, 'day'], [SUN.set - 0.5, 'gold'], [SUN.set + 0.25, 'dusk'], [SUN.set + 1.3, 'night']]
+function airAt(hour) {
+  let a = DAY.night, b = DAY.night, k = 0
+  for (let n = 0; n < CHANGES.length - 1; n++) {
+    const [from, one] = CHANGES[n], [to, two] = CHANGES[n + 1]
+    if (hour >= from && hour < to) { a = DAY[one]; b = DAY[two]; k = (hour - from) / (to - from) }
+  }
+  const mixed = { light: lerp(a.light, b.light, k), hour }
+  for (const of of ['sky', 'sea', 'cloud', 'wave', 'glint', 'land']) mixed[of] = a[of].map((c, n) => blend(c, b[of][n], k))
+  return mixed
+}
+
+/* ---------------------------------------------------------------- sky and sea */
+
+function sky(air, horizon) {
+  const steep = lerp(2.8, 1.25, air.light)
+  for (let y = 0; y < horizon; y++) {
+    const level = 7 * (y / horizon) ** steep
+    for (let x = 0; x < W; x++) buf[y * W + x] = air.sky[Math.min(7, floor(level + bayer(x, y)))]
+  }
+}
+function water(air, horizon) {
+  for (let y = horizon; y < H; y++) {
+    const level = 5 * (1 - (y - horizon) / (H - horizon)) ** 1.7
+    for (let x = 0; x < W; x++) buf[y * W + x] = air.sea[Math.min(5, floor(level + bayer(x, y)))]
+  }
+}
+function stars(t, air, horizon) {
+  const bright = 1 - air.light * 2
+  for (let i = 0; i < W * 0.6; i++) {
+    const y = floor(hash(i, 1) * horizon * 0.9)
+    if (hash(i, 2) > bright * (1.1 - y / horizon)) continue
+    const blink = hash(i, floor(t * 0.7 + hash(i, 4) * 9)) > 0.9
+    dot(hash(i, 3) * W, y, blink ? C.deep : hash(i, 5) > 0.82 ? C.ivory : hash(i, 5) > 0.45 ? C.stone : C.wave)
+  }
+}
+/** Sun and moon go from right to left. Gives back where the light stands. */
+function lights(air, horizon) {
+  const long = SUN.set - SUN.rise, f = (air.hour - SUN.rise) / long
+  const g = mod(air.hour - SUN.set, 24) / (24 - long)
+  const across = (k) => round(W * (0.95 - 0.55 * k))
+  if (f > -0.06 && f < 1.06) {
+    const x = across(f), y = round(horizon + 5 - sin(PI * clamp(f, -0.1, 1.1)) * (horizon - 11)), low = clamp(1 - sin(PI * f) * 2.2)
+    const face = blend('#fff8d8', '#ffe08a', low), halo = blend(air.sky[6], '#ff8a3c', 0.25 + low * 0.5)
+    for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) {
+      const d = i * i + j * j
+      if (d <= 68) dot(x + i, y + j, face)
+      else if (d < 196 && bayer(x + i, y + j) > (d - 40) / 160) dot(x + i, y + j, halo)
+    }
+    return x
+  }
+  const x = across(g), y = round(horizon + 9 - sin(PI * g) * (horizon - 6)), r = 8
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const d = i * i + j * j
+    if (d > r * r + 3) continue
+    const dark = (i + 3) ** 2 + (j + 2) ** 2 < 7 || (i - 3) ** 2 + (j - 3) ** 2 < 5 || (i - 2) ** 2 + (j + 5) ** 2 < 3
+    dot(x + i, y + j, dark ? C.bone : i + j > 7 ? C.stone : C.ivory)
+  }
+  return x
+}
+function clouds(t, air, horizon) {
+  for (let n = 0; n < 6; n++) {
+    const span = W + 90, x = mod(hash(n, 20) * span - t * (0.5 + hash(n, 21) * 0.5), span) - 45, y = round(horizon * (0.16 + 0.62 * hash(n, 22))), big = 0.6 + hash(n, 23) * 0.6
+    for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 6; k++) {
+      const r = (3 + hash(n * 7 + k, 24) * 4.5) * big * (1 - abs(k - 2.5) / 5), cx = x + (k - 2.5) * 7 * big
+      for (let j = -floor(r); j <= 1; j++) { const w = round(Math.sqrt(Math.max(0, r * r - j * j)) * 1.7); for (let i = -w; i < w; i++) { const px = round(cx + i), py = y + j + (pass ? -1 : 1); dot(px, py, air.cloud[pass ? 0 : 1]) } }
+    }
+  }
+}
+function coast(t, air, horizon) {
+  const hill = (u) => 7 * sin(u * 0.021) + 5 * sin(u * 0.053 + 1) + 1.6 * sin(u * 0.17 + 2)
+  for (let x = 0; x < W; x++) {
+    const far = round(hill(x + t * 0.5 + 40) + 1), near = round(hill((x + t * 0.9) * 1.3 + 400) - 5)
+    if (far > 0) dot(x, horizon - far, air.land[0], 1, far)
+    if (near > 0) dot(x, horizon - near, air.land[1], 1, near)
+  }
+}
+function glitter(x, t, air, horizon) {
+  for (let y = horizon + 1; y < H; y += 2) {
+    const depth = (y - horizon) / (H - horizon), beat = floor(t * 3)
+    if (hash(y, beat) < 0.25 + depth * 0.5) continue
+    const w = 2 + floor(hash(y, beat + 7) * (5 + depth * 12))
+    dot(x - w / 2 + (hash(y, beat + 3) - 0.5) * (5 + depth * 18), y, air.glint[depth < 0.3 ? 0 : 1], w)
+  }
+}
+function waves(t, speed, air, horizon) {
+  for (let k = 0, y = horizon + 2; y < H; k++, y += 2 + floor(k * 0.5)) {
+    const depth = (y - horizon) / (H - horizon), long = 3 + floor(depth * 14), many = 3 + floor(W / (18 + depth * 42))
+    for (let n = 0; n < many; n++) {
+      const span = W + long * 2, x = mod(hash(k, n) * span - t * speed * (2 + depth * 26), span) - long
+      const swell = depth > 0.2 ? round(sin(t * 0.9 + x * 0.09 + k)) : 0
+      dot(x, y + swell, air.wave[hash(k, n + 40) > 0.74 ? 1 : 0], long)
+      if (depth > 0.35) dot(x + 2, y + swell - 1, air.wave[0], floor(long / 2))
+    }
+  }
+}
+function gulls(t, air, horizon) {
+  if (air.light < 0.6) return
+  for (let n = 0; n < 4; n++) {
+    const x = mod(hash(n, 70) * 400 + t * (5 + n), W + 60) - 30, y = horizon * (0.42 + n * 0.09) + sin(t * 0.7 + n * 2) * 4
+    const up = mod(t * 1.7 + n, 4) < 2 && floor(t * 6 + n) % 2 ? 1 : -1
+    for (const [i, j] of [[0, 0], [1, 0], [2, 1], [3, 1], [4, 0]]) { dot(x + i, y - j * up, C.ivory); dot(x - i, y - j * up, i > 3 ? C.ash : C.ivory) }
+  }
+}
+function smoke(x, y, t, from, to) {
+  for (let up = 0; up < 44; up++) {
+    const wide = 1.5 + up / 12, mid = x + sin(up * 0.16 - t * 1.1) * (1 + up / 16) + up * 0.12
+    for (let i = -wide; i <= wide; i++) { const px = round(mid + i); if (bayer(px, y - up + floor(t * 6)) > 0.2 + up / 58) dot(px, y - up, blend(from, to, up / 60)) }
+  }
+}
+/* ---------------------------------------------------------------- people */
+
+const CLOTH = [[C.olive, C.leaf], [C.clay, C.rust], [C.sky, C.wave], [C.gold, C.brass], [C.bone, C.stone], [C.plum, C.plumDark], [C.olive, C.leaf], [C.sky, C.wave]]
+/** One of the crew, 14 points tall. (x, y) is below the feet, `way` 1 looks right, `beat` goes from -1 to 1. */
+function person(x, y, [light, dark], pose, { way = 1, beat = 0, crest = false, put = dot } = {}) {
+  x = round(x); y = round(y)
+  const p = (i, j, c, w = 1, h = 1) => put(way > 0 ? x + i : x - i - w + 1, y + j, c, w, h)
+  const sits = pose === 'lyre', leans = pose === 'haul' ? -1 : pose === 'hammer' ? 1 : 0
+  if (pose === 'dance' && beat > 0.2) y -= 1
+  if (sits) { p(-3, -3, C.ash, 6, 3); p(1, -5, C.skin, 4, 2); p(4, -3, C.shade, 1, 3); p(4, 0, C.bark, 2) }
+  else {
+    const stride = pose === 'walk' || pose === 'carry' || pose === 'dance' ? round(beat * 1.6) : leans ? 1 : 0
+    p(-1 - stride, -4, C.skin, 1, 4); p(1 + stride, -4, C.shade, 1, 4)
+  }
+  const foot = sits ? -4 : -3
+  for (let j = 0; j < 7; j++) { const s = round((leans * j) / 4); p(-2 + s, foot - j, j === 3 ? dark : light, 5); p(-2 + s, foot - j, dark, 1) }
+  const top = foot - 7, s = leans * 2, skin = C.skin
+  p(-1 + s, top - 2, skin, 3, 3); p(-2 + s, top - 4, C.bark, 4, 2); p(-2 + s, top - 3, C.bark, 1, 2)
+  if (crest) { p(-2 + s, top - 4, C.gold, 5, 2); p(-2 + s, top - 2, C.brass, 1, 2); p(-3 + s, top - 6, C.clay, 5, 2); p(-4 + s, top - 5, C.rust, 1, 4) }
+  const a = top + 2
+  if (pose === 'dance') { p(3, a - 1, skin, 2); p(5, a - 2, skin); p(-4, a - 1, skin, 2); p(-5, a - 2, skin) }
+  else if (pose === 'haul') { p(1, a, skin, 4); p(1, a + 2, C.shade, 3) }
+  else if (pose === 'hammer') { const up = beat > 0; p(4, up ? a - 3 : a + 1, skin, 1, 3); p(5, up ? a - 4 : a + 4, C.wood, 3); p(7, up ? a - 6 : a + 4, C.ash, 2, 3) }
+  else if (pose === 'carry') { p(3, a - 3, skin, 1, 4); amphora(way > 0 ? x + 2 : x - 2, y + top - 2) }
+  else if (pose === 'drink') {
+    if (beat > 0) { p(3, a - 1, skin); p(4, a - 4, skin, 1, 3); p(3, a - 5, C.clay, 4); p(4, a - 4, C.K, 2) }
+    else { p(3, a, skin, 2); p(5, a - 2, skin, 1, 2); p(4, a - 3, C.clay, 4); p(5, a - 2, C.K, 2) }
+  }
+  else if (pose === 'pipes') { p(3, a - 1, skin, 2); for (let n = 0; n < 7; n++) { p(3 + n, top + round(n * 0.25), C.ivory); p(3 + n, top + 1 + round(n * 0.7), C.bone) } }
+  else if (pose === 'lyre') {
+    p(3, a + 1, skin, 2); p(5, a - 5, C.gold, 1, 7); p(10, a - 5, C.gold, 1, 7); p(5, a + 2, C.brass, 6, 2); p(4, a - 5, C.wood, 8)
+    p(7, a - 4, C.ivory, 1, 6); p(9, a - 4, C.ivory, 1, 6); p(7 + (beat > 0 ? 1 : 0), a - 1, skin, 2)
+  }
+  else if (pose === 'spit') p(3, a, skin, 4)
+  else if (pose === 'look') { p(3, a, skin, 3); p(5, a - 1, skin, 2); p(-3, a - 9, C.wood, 1, 20); p(-3, a - 11, C.stone, 1, 3) }
+  else if (pose === 'steer') { p(3, a, skin, 2) }
+  else p(-1, a, skin, 1, 4)
+}
+function amphora(x, y) {
+  dot(x - 2, y - 10, C.K, 5); dot(x - 1, y - 9, C.clay, 3, 2); dot(x - 3, y - 7, C.clay, 7, 5); dot(x - 3, y - 5, C.K, 7, 2); dot(x - 2, y - 2, C.rust, 5); dot(x - 1, y - 1, C.K, 3)
+  dot(x - 3, y - 9, C.K, 1, 2); dot(x + 3, y - 9, C.K, 1, 2)
+}
+
+/** (x, y): the stern on the water line, or the bow when it comes back. */
+function farShip(x, y, t, sailing, [light, dark], air, back = false) {
+  const bob = round(sin(t * 1.2 + x) * 0.8), put = (i, j, c, w = 1, h = 1) => dot(back ? x + 39 - i - w : x + i, y + j + bob, c, w, h)
+  if (sailing) {
+    put(19, -30, C.wood, 1, 27); put(9, -28, C.wood, 22); for (let i = 0; i < 5; i++) put(18 - i, -32 + round(sin(t * 5 + i) * 0.6), light)
+    for (let j = 0; j < 17; j++) { const puff = round(sin((PI * j) / 17) * 4), left = 10 + round(puff * 0.3); put(left, j - 26, j > 5 && j < 10 ? light : C.bone, 19 + puff); put(left, j - 26, j > 5 && j < 10 ? dark : C.stone, 3) }
+    for (let n = 0; n < 5; n++) { const i = 7 + n * 6 + round(sin(t * 2.2) * 0.8); put(i, -7, n % 2 ? light : dark, 2, 3); put(i, -9, C.skin, 2, 2) }
+    for (let n = 0; n < 5; n++) { const s = round(sin(t * 2.2) * 2); put(8 + n * 5 + s, 1, C.brass, 1, 2) }
+  }
+  for (let i = 0; i < 39; i++) {
+    const top = round(-4 - clamp((8 - i) / 8) ** 1.6 * 8 - clamp((i - 32) / 7) ** 1.5 * 4), low = round(2 - clamp((8 - i) / 8) ** 1.4 * 11 - clamp((i - 34) / 5) * 5)
+    for (let j = top; j < low; j++) put(i, j, j === top ? C.rust : j > 0 ? C.tar : C.bark)
+  }
+  put(36, 0, C.brass, 5); put(33, -3, C.ivory, 2)
+  for (let i = 1; i < 39; i += 3) if (hash(i, floor(t * 5)) > 0.4) dot(x + i, y + 2, air.wave[1], 2)
+}
+
+/* ---------------------------------------------------------------- the harbour */
+
+const SIREN = ['..hhh....', '..hss....', '..hss....', '...ff....', '.wwffff..', 'wwwwfff..', '.vwwwff..', '..vvv.f..', '...l.l...', '...l.l...']
+const PLUME = { h: C.bark, s: C.skin, f: C.plum, w: C.bone, v: C.stone, l: C.gold }
+/** What calls from out there. They look at each other, and at you. */
+function siren(x, y, way) {
+  SIREN.forEach((row, j) => [...row].forEach((c, i) => c !== '.' && dot(x + (way > 0 ? i - 4 : 4 - i), y - 10 + j, PLUME[c])))
+}
+function sirens(t, air, horizon) {
+  const mid = round(W * 0.5)
+  for (let i = -21; i <= 21; i++) {
+    const h = round((1 - (i / 22) ** 2) ** 0.6 * 9 + sin(i * 0.9) * 1.6 + (abs(i) < 6 ? 4 : 0))
+    for (let j = 0; j < h; j++) dot(mid + i, horizon - h + j + 1, blend(j < 2 ? C.stone : bayer(mid + i, j) > 0.5 ? C.ash : '#4b483f', air.land[1], 0.35))
+  }
+  siren(mid - 13, horizon - 6, 1); siren(mid, horizon - 12, 1); siren(mid + 13, horizon - 6, -1)
+  for (let n = 0; n < 3; n++) {
+    const age = mod(t * 7 + n * 9, 27), x = mid - 12 + n * 12 + sin(age * 0.3 + n) * 3, y = horizon - 20 - age * 0.7, c = air.light > 0.55 ? C.rust : C.gold
+    dot(x, y, c, 2, 2); dot(x + 2, y - 4, c, 1, 5); dot(x + 3, y - 4, c)
+  }
+}
+/** A tower at the end of its wall. (x, y) is the middle of its foot. */
+function tower(x, y, side, t, air) {
+  const lit = air.light < 0.55, wall = side < 0 ? [0, x] : [x, W - x]
+  for (let j = 0; j < 17; j++) for (let i = wall[0]; i < wall[0] + wall[1]; i++) {
+    const seam = j % 5 === 0 || (i + (floor(j / 5) % 2) * 5) % 10 === 0
+    dot(i, y - 12 + j, j === 0 ? C.bone : seam ? C.ash : hash(i, j) > 0.9 ? C.ash : C.stone)
+  }
+  for (let j = 0; j < 46; j++) for (let i = -9; i <= 9; i++) {
+    const seam = j % 6 === 0 || (i + 40 + (floor(j / 6) % 2) * 4) % 8 === 0
+    dot(x + i, y + 4 - j, i > 5 ? C.ash : seam ? C.stone : i < -6 ? C.ivory : C.bone)
+  }
+  dot(x - 11, y - 44, C.stone, 23, 3); dot(x - 11, y - 45, C.ivory, 23)
+  for (let i = -11; i < 11; i += 6) dot(x + i, y - 50, C.bone, 4, 5)
+  dot(x - 2, y - 35, lit ? C.gold : C.tar, 4, 7); dot(x - 1, y - 36, lit ? C.gold : C.tar, 2)
+  dot(x, y - 64, C.wood, 1, 14)
+  for (let i = 0; i < 10; i++) dot(x - 1 - i, y - 64 + round(i * 0.15 + sin(i * 0.6 - t * 5) * i * 0.13), side < 0 ? C.clay : C.sky, 1, i < 7 ? 5 : 2)
+  dot(x - 3, y - 18, C.tar, 7, 6); dot(x - 2, y - 17, C.K, 5, 4) // where the chain comes out
+}
+/** up: from 0, on the ground of the sea, to 1, across the mouth. */
+function chain(x0, x1, y, up, t) {
+  const at = (x) => { const k = (x - x0) / (x1 - x0); return y - 15 + 4 * k * (1 - k) * lerp(74, 13, up) }
+  const sea = y + 5, long = x1 - x0
+  // Laid from both ends to the middle, one link every 5 points along the curve, however steep it hangs.
+  const half = [[x0, round(at(x0))]]
+  for (let x = x0, from = half[0]; x < x0 + long / 2; x += 0.25) if (Math.hypot(x - from[0], at(x) - from[1]) >= 5) half.push((from = [x, at(x)]))
+  const all = [...half, ...half.map(([x, h]) => [x0 + x1 - x, h]).reverse()]
+  for (let n = 0; n < all.length; n++) {
+    const x = round(all[n][0]), h = round(all[n][1])
+    if (h > sea) continue
+    if (n % 2) { dot(x - 1, h - 1, C.K, 6, 4); dot(x, h, C.stone, 4, 2); dot(x, h, C.ivory, 3) }
+    else {
+      dot(x - 2, h - 3, C.K, 8, 8); dot(x - 1, h - 2, C.ash, 6, 6); dot(x - 1, h - 2, C.bone, 6); dot(x - 1, h - 2, C.stone, 1, 6); dot(x + 1, h, C.K, 2, 2)
+    }
+    if (h > sea - 5) dot(x - 4, sea, C.ivory, 9)
+    if (up > 0.35 && up < 1) { const fall = mod(t * 34 + n * 7, 22); if (h + 4 + fall < sea) dot(x + 1, h + 4 + fall, C.sky, 1, 2) }
+  }
+}
+/** The way out to sea, with the chain across it or not. */
+function harbour(t, up, air, crew = true) {
+  const horizon = round(H * 0.46), foot = horizon + 24, x0 = round(W * 0.17), x1 = W - x0
+  sky(air, horizon); stars(t, air, horizon)
+  const light = lights(air, horizon)
+  clouds(t, air, horizon); gulls(t, air, horizon)
+  sirens(t, air, horizon)
+  water(air, horizon); waves(t, 0.35, air, horizon); glitter(light, t, air, horizon)
+  tower(x0, foot, -1, t, air); tower(x1, foot, 1, t, air)
+  chain(x0 + 5, x1 - 4, foot, up, t)
+  if (!crew) return
+  // your boat, which was about to leave
+  farShip(round(W * 0.5 - 20), H - 13, t, false, CLOTH[1], air)
+  person(W * 0.5 - 6, H - 16, CLOTH[2], up > 0.95 ? 'stand' : 'look', { way: 1 })
+}
+
+/* ---------------------------------------------------------------- the oracle */
+
+function temple(x, y, lit) {
+  dot(x - 27, y - 3, C.stone, 54, 5); dot(x - 25, y - 6, C.bone, 50, 3); dot(x - 25, y - 6, C.ivory, 50)
+  dot(x - 23, y - 27, lit ? C.bronze : C.tar, 46, 21)
+  if (lit) for (let j = 0; j < 21; j++) for (let i = -10; i <= 10; i++) if (bayer(x + i, j) > 0.25 + abs(i) / 16) dot(x + i, y - 27 + j, C.brass)
+  for (let n = 0; n < 6; n++) { const i = x - 23 + round(n * 8.4); dot(i, y - 27, C.ivory, 2, 21); dot(i + 2, y - 27, C.stone, 2, 21); dot(i - 1, y - 27, C.bone, 6, 2) }
+  dot(x - 26, y - 32, C.bone, 52, 5); for (let i = -25; i < 25; i += 5) dot(x + i, y - 31, i % 2 ? C.wave : C.rust, 3, 3)
+  for (let j = 0; j < 10; j++) dot(x - 27 + j * 2.7, y - 33 - j, j ? C.bone : C.rust, 54 - j * 5.4)
+  dot(x - 2, y - 38, C.gold, 4, 3); dot(x - 1, y - 45, C.gold, 2, 3)
+}
+/** way: where the boat is, from 0, here, to 1, at the island. home: it comes back. */
+function oracle(t, way, home, awake, air) {
+  const horizon = round(H * 0.6), hx = round(W * 0.66), lit = awake && air.light < 0.55
+  sky(air, horizon); stars(t, air, horizon)
+  const light = lights(air, horizon)
+  clouds(t, air, horizon); coast(0, air, horizon); gulls(t, air, horizon)
+  water(air, horizon); waves(t, 0.4, air, horizon); glitter(light, t, air, horizon)
+  for (let i = -58; i <= 58; i++) {
+    const h = round(Math.min(26, (1 - (i / 59) ** 2) ** 0.8 * 32) + sin(i * 0.4) * 1.2)
+    for (let j = 0; j < h; j++) dot(hx + i, horizon + 5 - h + j, blend(j < 2 ? C.leaf : bayer(hx + i + 60, j) > 0.45 ? C.moss : '#1d2a1a', j < 2 ? C.olive : '#8a9a54', air.light * 0.8))
+    if (h > 0) dot(hx + i, horizon + 5, i % 5 ? C.bone : C.stone, 1, 2)
+  }
+  if (awake) smoke(hx + 19, horizon - 26, t, lit ? '#8f8a7d' : '#efece2', air.sky[4])
+  temple(hx, horizon - 20, lit)
+  dot(hx + 32, horizon - 23, C.brass, 7, 2); dot(hx + 34, horizon - 21, C.bronze, 3, 5)
+  if (awake) for (let i = 0; i < 5; i++) { const h = 2 + floor(hash(i, floor(t * 8)) * 6); dot(hx + 33 + i, horizon - 23 - h, i % 2 ? C.gold : C.clay, 1, h) }
+  const moving = way > 0 && way < 1
+  farShip(round(lerp(-44, W * 0.26, way)), horizon + 21, t, moving, CLOTH[1], air, home)
+  // who carried it up
+  if (way === 1 && !home) person(hx - 34, horizon - 16, CLOTH[1], 'stand')
+}
+
+/* ---------------------------------------------------------------- the water clock */
+
+/** What an Athenian court gave a speaker: as long as the water ran. left: from 1 to 0. */
+function waterClock(t, left, air) {
+  const x = round(W * 0.5), y = H - 6
+  const pot = (px, py, w, h, level) => {
+    for (let j = 0; j < h; j++) {
+      const half = round(w / 2 - (j / h) ** 2 * w * 0.16)
+      dot(px - half - 2, py - h + j, C.K, half * 2 + 4)
+      dot(px - half - 1, py - h + j, C.clay, 2); dot(px + half - 1, py - h + j, C.rust, 2)
+      if (j > h * (1 - level) && j < h - 2) dot(px - half + 1, py - h + j, j < h * (1 - level) + 1.5 ? C.ivory : bayer(px, j) > 0.5 ? C.sky : C.wave, half * 2 - 2)
+      else if (j < h - 2) dot(px - half + 1, py - h + j, C.tar, half * 2 - 2)
+    }
+    dot(px - w / 2 - 3, py - h - 2, C.K, w + 6, 4); dot(px - w / 2 - 2, py - h - 1, C.clay, w + 4, 2)
+    dot(px - w / 2 + 2, py - 2, C.clay, w - 4, 2)
+  }
+  dot(0, y - 2, C.stone, W, 8); dot(0, y - 2, C.ivory, W); for (let i = 4; i < W; i += 17) dot(i, y - 1, C.ash, 1, 7)
+  dot(x - 31, y - 20, C.K, 32, 19); dot(x - 30, y - 19, C.stone, 30, 17); dot(x - 30, y - 19, C.ivory, 30); dot(x - 30, y - 10, C.ash, 30); dot(x - 16, y - 18, C.ash, 1, 8)
+  pot(x - 15, y - 19, 26, 26, lerp(0.08, 0.86, left))
+  pot(x + 18, y - 1, 24, 18, lerp(0.8, 0.06, left))
+  dot(x - 4, y - 25, C.K, 7, 4); dot(x - 4, y - 24, C.clay, 6, 2)
+  if (left > 0 && left < 1) for (let n = 0; n < 9; n++) { const k = n / 8, py = y - 22 + k * k * 18; dot(x + 2 + k * 14, py, floor(t * 12 + n) % 3 ? C.sky : C.ivory, 2, 3) }
+}
+
+/* ---------------------------------------------------------------- the moments */
+
+const two = (n) => String(n).padStart(2, '0')
+const digits = (s) => `${floor(s / 60)}:${two(floor(s) % 60)}`
+const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const TASKS = `<ul class="card"><li><i class="box"></i>Problem set 3<small>17:00</small></li><li><i class="box"></i>Read 30 pages<small>every day</small></li><li><i class="box habit"></i>Gym<small>2 of 4</small></li></ul>`
+const keys = (...all) => `<div class="keys">${all.map(([name, to, second]) => `<button type="button" data-to="${to}" class="${second ? 'second' : ''}">${name}</button>`).join('')}</div>`
+
+let why = 'Send Meera the photos from Saturday, she needs them tonight', minutes = 10, asked = 0
+const left = () => 3 - asked
+const times = (n) => (n === 1 ? 'once more' : `${n} more times`)
+
+/** Each: its name on the page, the hour it is shown at, the picture, the words. `from`: seconds on its clock. */
+const M = {
+  round: { of: 'work', name: 'A round runs', own: 1, from: 760, alt: 'A chain across the mouth of a harbour',
+    draw: (s, air) => harbour(still(s), rise(s), air),
+    say: () => `<h3>Instagram is closed</h3><div class="digits" data-clock></div><p>until round 2 of 4 is over. You are on Read 30 pages.</p>${keys(['Back to work', 'round'])}` },
+  break: { of: 'work', name: 'In a break', from: 252, strip: 'Break. It closes in' },
+  early: { of: 'work', name: 'Stopped early', own: 1, from: 461, alt: 'A chain across the mouth of a harbour',
+    draw: (s, air) => harbour(still(s), rise(s), air),
+    say: () => `<h3>Instagram is closed</h3><div class="digits" data-clock></div><p>You stopped before the round was over, so it stays closed for 10 minutes after that.</p>${keys(['All right', 'early'])}` },
+  android: { of: 'work', name: "Android's Settings", own: 1, from: 760, alt: 'A chain across the mouth of a harbour',
+    draw: (s, air) => harbour(still(s), rise(s), air),
+    say: () => `<h3>Settings are closed</h3><div class="digits" data-clock></div><p>The lock could be switched off in there. Wi-Fi, Bluetooth and sound are still in the panel at the top of the screen.</p>${keys(['Back to work', 'android'])}` },
+  limit: { of: 'over', name: 'The limit is reached', alt: 'A chain across the mouth of a harbour',
+    draw: (s, air) => harbour(still(s), rise(s), air),
+    say: () => `<h3>That was today's Instagram</h3><p>45 of 45 minutes. It opens again at 04:00.</p>${TASKS}<div class="keys two"><button type="button" class="second" data-to="${left() ? 'ask' : 'enough'}">Ask Noesis</button><button type="button" data-to="limit">Leave it</button></div>` },
+  ask: { of: 'over', name: 'Write the reason', alt: 'A chain across the mouth of a harbour',
+    draw: (s, air) => harbour(still(9), 1, air),
+    say: () => `<h3><label for="why">What do you need it for?</label></h3><textarea id="why" maxlength="300">${esc(why)}</textarea><div class="mins" role="group" aria-label="For how long">${[5, 10, 15].map((n) => `<button type="button" data-min="${n}" aria-pressed="${n === minutes}">${n} min</button>`).join('')}</div><p>You can ask ${times(left())} today.</p>${keys(['Send it', 'send'])}` },
+  wait: { of: 'over', name: 'Waiting', alt: 'A small boat takes the question to a temple on an island',
+    draw: (s, air) => oracle(100 + s, clamp(s / 5), false, true, air),
+    say: () => `<h3>On its way to Noesis</h3><p class="answer waits">${esc(why)}<small>Instagram, ${minutes} min</small></p><p>You can put the phone away. It rings when there is an answer.</p>${keys(['Never mind', 'limit', 1])}` },
+  yes: { of: 'over', name: 'Yes', alt: 'The chain is down, and a water clock stands ready',
+    draw: (s, air) => { const t = 100 + Math.min(s, 6); harbour(t, 1 - clamp((s - 0.4) / 1.6), air, false); waterClock(t, 1, air) },
+    say: () => `<h3>Yes, ${minutes} minutes</h3><p class="answer">Send them, then close it again. Problem set 3 is still open.<small>Noesis, 21:14</small></p><p>The water runs from the moment you open it.</p>${keys(['Open Instagram', 'minutes'], ['Leave it', 'limit', 1])}` },
+  minutes: { of: 'over', name: 'The last minute', from: 58, strip: 'Instagram closes in' },
+  no: { of: 'over', name: 'No', alt: 'The boat comes back from the island',
+    draw: (s, air) => oracle(100 + Math.min(s, 6), 1 - clamp(s / 5) * 0.55, true, true, air),
+    say: () => `<h3>Not now</h3><p class="answer">That does not say what for, and problem set 3 is still open.<small>Noesis, 21:14</small></p><p>${left() ? `You can ask ${times(left())} today.` : 'That was the last time today.'}</p><div class="keys two"><button type="button" class="second" data-to="${left() ? 'ask' : 'enough'}">Ask again</button><button type="button" data-to="limit">Leave it</button></div>` },
+  silent: { of: 'over', name: 'No answer', alt: 'The temple is dark and no smoke rises',
+    draw: (s, air) => oracle(100 + Math.min(s, 2), 1, false, false, air),
+    say: () => `<h3>No answer</h3><p>Noesis said nothing for 10 minutes. Instagram stays closed, and this question does not count.</p><p class="answer waits">${esc(why)}<small>Instagram, ${minutes} min</small></p><div class="keys two"><button type="button" class="second" data-to="send">Send it again</button><button type="button" data-to="limit">Leave it</button></div>` },
+  enough: { of: 'over', name: 'Asked three times', alt: 'A chain across the mouth of a harbour',
+    draw: (s, air) => harbour(still(s), rise(s), air),
+    say: () => `<h3>No more questions today</h3><p>You asked three times. Instagram opens again at 04:00.</p>${TASKS}${keys(['Leave it', 'enough'])}` },
+}
+/** How often was asked by then, when a moment is picked by hand. */
+const COUNT = { yes: 1, minutes: 1, no: 1, enough: 3 }
+/** The chain is up after two seconds, and from then on nothing moves. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const still = (s) => 100 + Math.min(s, 2.4)
+const rise = (s) => { const k = clamp((s - 0.2) / 1.7); return 1 - (1 - k) ** 2 }
+
+const HOURS = [['Now', null], ['Sunrise', SUN.rise + 0.1], ['Noon', 12.2], ['Sunset', SUN.set - 0.3], ['Night', 22.5]]
+const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 }
+
+const canvas = $('sea')
+ctx = canvas.getContext('2d')
+let moment = 'round', since = performance.now(), before = null, hour = null, answer = 0, shown = ''
+const seconds = () => (calm ? 60 : (performance.now() - since) / 1000)
+
+const pot = (share) => `<svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="#f58a4e" stroke-width="1.8" aria-hidden="true"><path d="M3 3h14l-2 12H5zM13 19h14l-2 12H15z"/><path d="M16 13q5 0 5 5" stroke="#74bbf5"/><path d="M${4.4 + 2 * (1 - share) * 0.6} ${13.4 - 9 * share}h${11.2 - 2.4 * (1 - share) * 0.6}L14.2 14H5.8z" fill="#74bbf5" stroke="none"/><path d="M${15.6 - share * 0.6} ${22 + 7 * share}h${8.8 + share * 1.2}L24.2 30h-8.4z" fill="#74bbf5" stroke="none"/></svg>`
+
+function fit() {
+  if (!canvas.clientWidth) return
+  W = round(canvas.clientWidth / 3); H = round(canvas.clientHeight / 3)
+  canvas.width = W; canvas.height = H
+  picture = ctx.createImageData(W, H); buf = new Uint32Array(picture.data.buffer)
+}
+function show(name) {
+  clearTimeout(answer)
+  const m = M[name]
+  before = buf && !calm && !$('lock').hidden ? buf.slice() : null
+  moment = name; since = performance.now(); shown = ''
+  $('lock').hidden = !!m.strip; $('open').hidden = !m.strip
+  $('lock').classList.toggle('of-tasks', !!m.own)
+  if (m.strip) $('open').innerHTML = `<div class="strip ${name === 'break' ? 'of-tasks' : ''}">${name === 'break' ? '' : pot(0.1)}<span>${m.strip}</span><b data-clock></b></div><h4>Instagram</h4><div class="post"></div><div class="post"></div>`
+  else { $('say').innerHTML = m.say(); canvas.setAttribute('aria-label', m.alt); if (!buf || canvas.width !== round(canvas.clientWidth / 3)) fit() }
+  for (const b of document.querySelectorAll('[data-moment]')) b.setAttribute('aria-pressed', b.dataset.moment === name)
+  draw()
+}
+function draw() {
+  const m = M[moment], s = seconds()
+  const clock = document.querySelector('[data-clock]')
+  if (clock) { const at = digits(Math.max(0, m.from - (performance.now() - since) / 1000)); if (clock.textContent !== at) clock.textContent = at }
+  if (m.strip || !buf) return
+  m.draw(s, airAt(hour ?? realHour()))
+  const k = s / 0.6
+  if (before && k < 1 && before.length === buf.length) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bayer(x, y) > k) buf[y * W + x] = before[y * W + x]
+  ctx.putImageData(picture, 0, 0)
+}
+/** Here the answer is only a rule. */
+function send() {
+  const good = why.trim().length >= 25
+  show('wait')
+  answer = setTimeout(() => { asked = Math.min(3, asked + 1); show(good ? 'yes' : 'no') }, 8500)
+}
+
+for (const [name, m] of Object.entries(M)) {
+  const b = document.createElement('button')
+  b.type = 'button'; b.textContent = m.name; b.dataset.moment = name
+  b.onclick = () => { asked = COUNT[name] ?? 0; show(name); if (innerWidth <= 900) $('phone').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }) }
+  $(m.of).append(b)
+}
+HOURS.forEach(([name, at], n) => {
+  const b = document.createElement('button')
+  b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', !n)
+  b.onclick = () => { hour = at; for (const o of $('hours').children) o.setAttribute('aria-pressed', o === b); draw() }
+  $('hours').append(b)
+})
+$('phone').onclick = (e) => {
+  const { to, min } = e.target.dataset
+  if (min) { minutes = Number(min); for (const b of e.target.parentNode.children) b.setAttribute('aria-pressed', b === e.target) }
+  if (to === 'send') send()
+  else if (to) show(to)
+}
+$('phone').oninput = (e) => { if (e.target.id === 'why') why = e.target.value }
+
+/* ---------------------------------------------------------------- the list, and setting it up */
+
+const FIVE = ['--lilac', '--gold', '--olive', '--clay', '--blue'].map((c) => `<i style="--own:var(${c})"></i>`).join('')
+for (const band of document.querySelectorAll('.five')) band.innerHTML = FIVE
+
+/** time: what counts today. next: what counts from 04:00, if that is something else. */
+let apps = [{ name: 'Instagram', used: 32, time: 45 }, { name: 'YouTube', used: 51, time: 60 }, { name: 'Reddit', used: 4, time: 20 }], working = false
+function list() {
+  $('many').textContent = `${apps.length} apps`
+  $('list').className = working ? 'shut' : ''
+  $('list').innerHTML = `${working ? '<p class="warn">A session is running. You can change this when it is over.</p>' : ''}<div>${apps.map(({ name, used, time, next }, n) => {
+    const off = working ? 'disabled' : '', want = next ?? time
+    const later = next === 0 ? `Off the list from tomorrow, 04:00.` : next ? `${next} minutes from tomorrow, 04:00. Today it stays ${time}.` : ''
+    return `<div class="app"><div><span class="letter">${name[0]}</span><span class="name"><b>${name}</b><small>${used} of ${time} min</small></span>
+      <span class="step"><button type="button" ${off} data-n="${n}" data-by="-5" aria-label="5 minutes less for ${name}">−</button><output>${want || 'off'}</output><button type="button" ${off} data-n="${n}" data-by="5" aria-label="5 minutes more for ${name}">+</button></span></div>
+      <div class="used"><i style="width:${Math.min(100, (used / time) * 100)}%"></i></div>${later ? `<p class="later">${later}</p>` : ''}</div>`
+  }).join('')}</div><button type="button" class="dash" ${working || apps.length > 3 ? 'disabled' : ''} data-add>Add an app</button>
+  <div style="margin-top:14px"><p class="fact"><span>In breaks</span><span>open</span></p><p class="fact"><span>After stopping early</span><span>closed for 10 min</span></p><p class="fact"><span>Noesis may give</span><span>15 min, 3 times a day</span></p></div>`
+}
+$('list').onclick = (e) => {
+  const { n, by, add } = e.target.dataset
+  if (add !== undefined) apps.push({ name: 'Netflix', used: 0, time: 30 })
+  if (by) {
+    const app = apps[n], want = clamp((app.next ?? app.time) + Number(by), 0, 240)
+    // Off the list is as much time as there is, so it waits like more.
+    if (want > app.time || want === 0) app.next = want
+    else { app.time = want; delete app.next }
+  }
+  if (add === undefined && !by) return
+  list()
+  if (by) $('list').querySelector(`[data-n="${n}"][data-by="${by}"]`).focus()
+}
+const choice = (into, names, go) => names.forEach((name, n) => {
+  const b = document.createElement('button')
+  b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', !n)
+  b.onclick = () => { for (const o of $(into).children) o.setAttribute('aria-pressed', o === b); go(n) }
+  $(into).append(b)
+})
+choice('when', ['Usually', 'During a session'], (n) => { working = n === 1; list() })
+
+const given = [false, false]
+const ASKS = [
+  ['See which app is open', 'Android calls this Accessibility. OIKOS hears the name of the app that opens, and nothing of what is on the screen.'],
+  ['See how long it was open', 'Android calls this Usage access. It is how the minutes of today are counted.'],
+]
+function setup(later) {
+  const head = (name, small) => `<div class="top"><h3>${name}</h3><small>${small}</small></div><div class="key" aria-hidden="true">${FIVE}</div>`
+  $('setup').innerHTML = later
+    ? `${head('Wednesday', '30 December')}<div class="warn"><b>The lock is off</b><p style="margin:3px 0 11px;color:var(--quiet)">Android no longer tells OIKOS which app is open, so nothing is closed.</p><div class="ask" style="padding:0 0 5px;border:0"><button type="button" data-on>Turn it on again</button></div></div>${TASKS}`
+    : `${head('Closed apps', given.filter(Boolean).length + ' of 2')}<p style="margin-top:14px">Android has to allow two things. It asks in its own Settings, and OIKOS takes you to the right page.</p>${ASKS.map(([name, text], n) => `<div class="ask"><b>${name}</b><p>${text}</p><button type="button" data-give="${n}" aria-pressed="${given[n]}">${given[n] ? 'Allowed' : 'Allow'}</button></div>`).join('')}
+      <p class="warn">Android may first say "Restricted setting", because OIKOS is not from the Play Store. Then: OIKOS in the list of apps, the three dots, Allow restricted settings.</p>`
+}
+$('setup').onclick = (e) => {
+  const { give, on } = e.target.dataset
+  if (give) { given[give] = !given[give]; setup(false); $('setup').querySelector(`[data-give="${give}"]`).focus() }
+  if (on !== undefined) $('states').children[0].click()
+}
+choice('states', ['The first time', 'It was switched off'], (n) => setup(n === 1))
+
+const FRAME = 1000 / 12
+let last = 0
+function tick(time) {
+  requestAnimationFrame(tick)
+  if (time - last < FRAME) return
+  last = time - ((time - last) % FRAME)
+  draw()
+}
+const resized = new ResizeObserver(() => { if (canvas.clientWidth) { fit(); before = null; draw() } })
+
+// #limit, #wait-night and so on open at that moment
+const [what, when] = location.hash.slice(1).split('-')
+const T = ['now', 'sunrise', 'noon', 'sunset', 'night'].indexOf(when)
+if (T > 0) $('hours').children[T].click()
+asked = COUNT[what] ?? 0
+list(); setup(false); show(M[what] ? what : 'round')
+resized.observe(canvas)
+requestAnimationFrame(tick)
+}
+</script>
+</body>
+</html>
