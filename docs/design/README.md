@@ -6,7 +6,7 @@ stamps, on pure black, with one colour for each page.
 ## Hard constraints (Phase 0 — nothing below overrides these)
 1. A real Android app with the screens inside it (ADR-003) — system back gesture, drawn behind the status and
    navigation bars. The same screens open in a PC browser
-2. Exactly 10 screens (Login, Today, Calendar, Tasks, Task page, Notes, Food, Habits, Settings, Agents); everything else
+2. Exactly 11 screens (Login, Today, Calendar, Tasks, Task page, Notes, Food, Habits, Settings, Agents, Closed apps); everything else
    is a sheet over one of them (capture, log a meal, new/edit task or event, log a session, new habit, switcher)
 3. Offline is a first-class state — queued/pending visually distinct everywhere
 4. Two authors — human + agents; agent-written items always attributed
@@ -47,5 +47,6 @@ PC). It is static, and its tasks, meals, notes and histories are sample data.
 Habits B and Add task A, chosen 2026-12-24 (03 §Phone widgets).
 **Calendar:** `mockups/calendar.html`, a working drawing for the PC and the phone, chosen 2026-12-24. All of
 it is built (PLAN §Phase 8).
+**The lock:** `mockups/lock.html`, a working drawing, chosen 2026-12-28. Built so far: closed during a session (PLAN §Phase 9).
 Historical, do not take values from them: lit-windows, lit-windows-pc (v0.1), hearth, iron, ledger,
 almanac, almanac-prototype.

@@ -116,6 +116,12 @@ in ~2–3 weekends.
 - PC: **an app with its own window** (ADR-004), with the same screens inside it, laid out wide
   (design/04 §Desktop). The same address also shows them in any browser.
 
+### 6. The lock (phone only, since `v1.4`)
+- **The apps you choose are closed while a session runs** (ADR-014), completely, and Android's Settings with them. Open in the breaks of
+  a pomodoro; closed for 10 more minutes after a session was stopped. Events and activities close nothing.
+- The list can only be changed when no session runs. It stays on the phone.
+- To come: a limit for each app and day, and Noesis to ask for a few minutes more.
+
 ## OUT of v1 (explicit)
 Weekly review · vault adapters · push notifications from the server · agent console UI ·
 email ingest · goals/projects boards · multi-user anything.
@@ -132,7 +138,7 @@ email ingest · goals/projects boards · multi-user anything.
 | **Notes** | shared notes feed, author badge (you / agent name), quick-add |
 | **Food** | today's entries (text, optional photo), pending and late entries, kcal/protein totals |
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
-| **Settings** | the quotes, sign out |
+| **Settings** | the quotes, sign out; on the phone, the apps that are closed during a session |
 
 Sheets: capture · log a meal · new/edit task · new/edit event · new/edit activity · new/edit session · edit note · quote · new habit · switch screens.
 
@@ -387,6 +393,18 @@ at a glance. **Step 7 is done when** a problem set is put into that hour with th
 plan. All four built 2026-12-26. **Step 8 is done when** the gym is seen in next week before anything else is put there. Built 2026-12-26.
 **Step 9 is done when** a week of meals was planned, and those eaten were logged with a tap. Built 2026-12-26.
 **Left out:** reading Google Calendar. Yashas does not use it (2026-12-26).
+
+### Phase 9 — The lock (`v1.4`)
+Asked for by Yashas on 2026-12-28, after seeing Threshold, an app blocker that has no Android version yet.
+1. A mockup, `design/mockups/lock.html`, approved the same day: `docs: the lock, a mockup for closing apps during a session`
+2. The session lock (ADR-014): `feat(android): the lock, which closes apps during a session`, `feat(client): the lock`
+3. A limit for each app and day. More time, or taking an app off the list, counts from 04:00.
+4. Asking Noesis for a few minutes more: at most 15 at a time, three times a day. First measure how fast a short question is answered.
+
+**Step 2 is done when** a week of sessions went by with the chosen apps closed in every one of them, and bank and payment apps still worked.
+Built 2026-12-29. On an emulator with Android 16 the chosen apps and Settings were closed in a session, for 10 minutes after it was stopped,
+after a restart without opening OIKOS, and at the start of a round while one of them was open. Open: how it runs on the Nothing phone, with
+Android 17.
 
 **Why this order:** Phase 1 is the motivation loop (the habits) plus the list opened daily, and
 needs no agents. Agents come next because tasks and habits are enough to make them useful. Food

@@ -114,7 +114,7 @@ the streak line.
 **Purpose:** the quotes for Today, the way to what agents changed, and signing out.
 **Worst moment:** a quote heard somewhere, to be kept before it is forgotten → the action button opens
 the sheet with the keyboard up; Add quote saves and closes it.
-**Structure:** header → Quotes, newest first, "Add a quote" → Agents, one line that opens their page →
+**Structure:** header → Quotes, newest first, "Add a quote" → Agents, one line that opens their page → on the phone Closed apps, one line too →
 Stopped working, the last seven days that were ended by hand and when, absent until there is one → on a PC its keys → Sign out, which warns only when
 something unsaved would be lost.
 **Not on this screen:** theme, notifications, account.
@@ -166,6 +166,16 @@ connection. Events are always there.
 **A free hour for a problem set:** on a PC it is dragged from the row above the hours into the gap. On a phone, Edit task, From and to.
 **A task with hours that was not done** stands on the next day without them, among those that have none.
 **Not on this screen:** guests, sharing, video links, other time zones.
+
+### 12. Closed apps (phone only)
+**Purpose:** which apps are shut while a session runs (ADR-014).
+**Worst moment:** in the middle of a session, with a good reason why just this one app does not count → nothing here can be
+changed until the session is over, and a sentence says from when.
+**Structure:** back arrow → "First, allow it", only until Android does: what it asks for, a button to the right page, and the way past "Restricted
+setting" → While you work: the apps with their pictures, "Take off", "Add an app" → When they are closed, four lines.
+**Add an app** covers the screen: a field that finds one by name, and all apps of the phone. OIKOS, the home screen, the app for calls and Settings
+are not among them.
+**Not on this screen:** switching the lock off, times of day, a limit for each day (still to come).
 
 ---
 

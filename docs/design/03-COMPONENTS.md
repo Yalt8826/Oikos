@@ -92,6 +92,18 @@ another brings the rest back. Back and `Esc` leave it; the timer runs on.
 **Bells.** One notification, replaced each time: "Round 1 is done. Break for 5 min, until 11:05", "The break is over. Round
 2 of 4", "Home. All 4 rounds are done". Two short buzzes. A tap opens the voyage. While the voyage is in view the phone only buzzes.
 
+## The lock
+Stands in front of a closed app, over the whole screen (ADR-014). In gold, the colour of tasks.
+| Part | What it is |
+|---|---|
+| Picture | 390px high: a harbour with the Sirens outside it. A chain rises across its mouth in two seconds, then nothing moves. Under the sky of the hour, like the voyage |
+| Words | "Instagram is closed", the digits (60px), a sentence |
+| Digits | what is left of the round; in a session without rounds the time worked so far, counting up; after stopping, what is left of the 10 minutes |
+| Button | one: "Back to work", which opens the voyage, or "All right" after stopping, which goes home. Back goes home too |
+
+**Android's Settings** say why they are closed, and count to the end of the last round. When an app is open again the lock steps aside by itself.
+**On Today** a card says "The lock is off" when Android has taken the permission away, only for someone who chose apps.
+
 ## Events
 An **event row** has its hours in front in the typewriter face, lilac until it is over, then grey; "All day" when it has
 none. Under the name: label, place, how it repeats. A tap opens Edit event.

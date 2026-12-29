@@ -32,6 +32,7 @@ The screen for a running session moves all the time and is there to be looked at
 - Sea, break and home come through each other point by point in about a second. Day turns to night as slowly as outside.
 - With `prefers-reduced-motion` it is a still picture, drawn anew once a second.
 - It is drawn only while it is seen.
+- **The lock** has the same kind of picture, but it stands still after two seconds: it should not be worth a visit.
 
 ## Budget & gate
 - Animate `opacity` and `transform` only. The ring's line is the one exception, on 74px for 130ms
