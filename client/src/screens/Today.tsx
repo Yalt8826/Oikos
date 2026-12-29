@@ -25,6 +25,7 @@ import { HabitCards } from './Habits'
 import { NewVersion } from './NewVersion'
 import { writtenLine } from './Notes'
 import { TickableTask } from './TickableTask'
+import { LockOff } from './ToLock'
 import { ToAgents } from './ToAgents'
 import { agentName, capital, joinLines, lostLine, taskLine, todayLine } from './words'
 import './Today.css'
@@ -45,6 +46,7 @@ type Props = {
   onNotes: () => void
   onNewQuote: () => void
   onAgents: () => void
+  onLock: () => void
   onCapture: () => void
   onEndDay: (day: Day) => void
 }
@@ -52,7 +54,7 @@ type Props = {
 /** The day on one page. On a PC all of it is in view, so there it needs no tally. */
 export function Today(props: Props) {
   const { view, today, onTask, onEvent, onAddTomorrow, onNewHabit, onTasks, onHabits, onNewQuote, onAgents } = props
-  const { onFood, onNewMeal, onPlan, onEaten, onNotes, onCapture, onEndDay } = props
+  const { onFood, onNewMeal, onPlan, onEaten, onNotes, onLock, onCapture, onEndDay } = props
   const toEnd = useDayToEnd()
   const now = useMinutes()
   const wide = useWide()
@@ -107,6 +109,7 @@ export function Today(props: Props) {
   const notices = (
     <>
       <NewVersion />
+      <LockOff onOpen={onLock} />
       {toEnd && loaded && (
         <section className="card next-day" aria-label="The next day">
           <p>It's past midnight, and still {weekdayName(toEnd)}.</p>

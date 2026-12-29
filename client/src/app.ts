@@ -115,6 +115,8 @@ export type Part = (typeof PARTS)[number]
 export type Spot =
   | { place: Place }
   | { place: 'agents' }
+  /** The apps that are closed during a session. Only on the phone. */
+  | { place: 'lock' }
   /** What was eaten on a day that is over. */
   | { place: 'day'; day: Day }
   | { place: 'task'; id: string; part: Part; subtask?: string | undefined }
@@ -134,6 +136,7 @@ function spotNow(): Spot {
     return { place: 'task', id, part: PARTS.find((part) => part === last) ?? 'sessions', subtask }
   }
   if (first === 'agents') return { place: 'agents' }
+  if (first === 'lock' && onPhone) return { place: 'lock' }
   if (first === 'food' && id && isDay(id)) return { place: 'day', day: id }
   return { place: PLACES.find((place) => place === first) ?? 'today' }
 }

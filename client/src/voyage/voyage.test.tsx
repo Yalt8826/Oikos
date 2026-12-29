@@ -1,8 +1,10 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Pomodoro } from '../street/pomodoro'
-import { airAt, sunOn } from './air'
+import { airAt, sunOn, wayOf } from './air'
 import { AIRS } from './colours'
+import { harbour } from './harbour'
+import { size } from './paint'
 import { Voyage } from './Voyage'
 
 const clock = (hours: number) => `${Math.floor(hours)}:${String(Math.round((hours % 1) * 60)).padStart(2, '0')}`
@@ -95,6 +97,21 @@ test.each([0, 6.5, 7.5, 12, 17.5, 18, 22])('at %s h there is a whole picture, wh
     expect(share(second, (point, n) => point !== first[n])).toBeGreaterThan(0.01)
     unmount()
   }
+})
+
+test.each([0, 7, 12, 18])('the harbour at %s h: a whole picture, and the chain comes up in it', (hour) => {
+  const sun = { rise: 6.8, set: 17.6 }
+  const outside = { air: airAt(hour, sun), way: wayOf(hour, sun) }
+  const paint = (up: number) => {
+    const picture = size(137, 130)
+    harbour(100, up, outside)
+    return new Uint32Array(picture.data.buffer)
+  }
+  const [open, closed] = [paint(0), paint(1)]
+  expect(share(closed, (point) => point >>> 24 !== 255)).toBe(0)
+  expect(share(closed, (point) => point === 0xff000000)).toBeLessThan(0.3)
+  expect(share(closed, (point, n) => point !== open[n])).toBeGreaterThan(0.02)
+  expect(paint(1)).toEqual(closed) // it can stand still
 })
 
 test('a break comes through the round before it, point by point', () => {

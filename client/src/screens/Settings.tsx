@@ -9,10 +9,11 @@ import { waiting } from '../street/marks'
 import type { Quote } from '../street/ops'
 import type { View } from '../street/store'
 import { ToAgents } from './ToAgents'
+import { ToLock } from './ToLock'
 import { lostLine, timeOf } from './words'
 import './Settings.css'
 
-type Props = { view: View; onQuote: (quote?: Quote) => void; onAgents: () => void }
+type Props = { view: View; onQuote: (quote?: Quote) => void; onAgents: () => void; onLock: () => void }
 
 const KEYS: [string[], string][] = [
   [['N'], 'Capture, from any page'],
@@ -22,7 +23,7 @@ const KEYS: [string[], string][] = [
   [['Esc'], 'Close a window, or leave a field'],
 ]
 
-export function Settings({ view, onQuote, onAgents }: Props) {
+export function Settings({ view, onQuote, onAgents, onLock }: Props) {
   const { queue, lostSince, street } = view
   const nights = street.day_ends.slice(-7).toReversed()
   const quotes = street.quotes.toReversed() // the newest is the one just added
@@ -53,6 +54,11 @@ export function Settings({ view, onQuote, onAgents }: Props) {
           <Section of="home" icon="agents" title="Agents" note="The last two weeks">
             <ToAgents changes={street.changes} onOpen={onAgents} />
           </Section>
+          {onPhone && (
+            <Section of="home" icon="lock" title="Closed apps" note="While you work">
+              <ToLock onOpen={onLock} />
+            </Section>
+          )}
           {nights.length > 0 && (
             <Section of="home" icon="today" title="Stopped working" note="When you started the next day">
               <ul className="card nights">

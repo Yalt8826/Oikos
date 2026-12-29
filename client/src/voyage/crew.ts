@@ -28,7 +28,7 @@ export function amphora(x: number, y: number) {
   dot(x + 3, y - 9, C.black, 1, 2)
 }
 
-export type Pose = 'steer' | 'look' | 'walk' | 'carry' | 'haul' | 'hammer' | 'dance' | 'drink' | 'pipes' | 'lyre' | 'spit'
+export type Pose = 'steer' | 'look' | 'walk' | 'carry' | 'haul' | 'hammer' | 'dance' | 'drink' | 'pipes' | 'lyre' | 'spit' | 'stand'
 type How = {
   /** 1 looks to the right, -1 to the left. */
   way?: number
@@ -138,6 +138,7 @@ export function person(x: number, y: number, [light, dark]: Cloth, pose: Pose, {
       p(3, a, skin, 2)
       break
     case 'walk':
+    case 'stand':
       p(-1, a, skin, 1, 4)
   }
 }

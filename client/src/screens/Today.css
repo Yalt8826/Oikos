@@ -35,7 +35,7 @@
   margin: 14px var(--gutter) 0;
 }
 
-.today :is(.new-version, .next-day, .unsaved, .tally) {
+.today :is(.new-version, .lock-off, .next-day, .unsaved, .tally) {
   margin: 14px var(--gutter) 0;
 }
 
@@ -88,6 +88,7 @@
 }
 
 .new-version,
+.lock-off,
 .next-day {
   display: flex;
   align-items: center;
@@ -96,6 +97,7 @@
   min-height: 62px;
 }
 .new-version > button,
+.lock-off > button,
 .next-day > button {
   flex: none;
   border-top: 1.5px solid var(--frame);

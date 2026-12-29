@@ -21,6 +21,8 @@ export const C = paints({
   smoke: '#efece2',
   // an island ahead, and the one they camp on, by night and by day
   forest: '#1d2a1a', hill: '#141b12', meadow: '#7f9a4c', slope: '#94a85a',
+  // the rock of the Sirens
+  rock: '#4b483f',
   // the beach by day
   shell: '#fff0c4', sand: '#ecd49c', pebble: '#b8935a', wet: '#dfc284',
   // and at night, from the fire outwards

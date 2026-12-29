@@ -18,12 +18,13 @@ export function water(air: Air, horizon: number) {
   }
 }
 
-export function stars(t: number, air: Air, horizon: number) {
+/** All: also where the time stands on the voyage. */
+export function stars(t: number, air: Air, horizon: number, all = false) {
   const bright = 1 - air.light * 2
   for (let i = 0; i < W * 0.6; i++) {
     const y = floor(hash(i, 1) * horizon * 0.9)
     if (hash(i, 2) > bright * (1.1 - y / horizon)) continue
-    if (y > 5 && y < 47 && hash(i, 3) < 0.34) continue // the time stands here
+    if (!all && y > 5 && y < 47 && hash(i, 3) < 0.34) continue // the time stands here
     const blinks = hash(i, floor(t * 0.7 + hash(i, 4) * 9)) > 0.9
     const kind = hash(i, 5)
     dot(hash(i, 3) * W, y, blinks ? C.deep : kind > 0.82 ? C.ivory : kind > 0.45 ? C.stone : C.wave)
@@ -59,8 +60,8 @@ export function lights(air: Air, { sun, moon }: { sun: number; moon: number }, h
   return x
 }
 
-/** They dissolve before they reach the time. */
-export function clouds(t: number, air: Air, horizon: number) {
+/** They dissolve before they reach the time, unless they may go all the way. */
+export function clouds(t: number, air: Air, horizon: number, all = false) {
   for (let n = 0; n < 6; n++) {
     const span = W + 90
     const x = mod(hash(n, 20) * span - t * (0.5 + hash(n, 21) * 0.5), span) - 45
@@ -73,7 +74,7 @@ export function clouds(t: number, air: Air, horizon: number) {
           const w = round(Math.sqrt(Math.max(0, r * r - j * j)) * 1.7)
           for (let i = -w; i < w; i++) {
             const px = round(x + (k - 2.5) * 7 * big + i)
-            if (bayer(px, y + j + down) < (px / W - 0.33) * 9) dot(px, y + j + down, colour)
+            if (all || bayer(px, y + j + down) < (px / W - 0.33) * 9) dot(px, y + j + down, colour)
           }
         }
       }

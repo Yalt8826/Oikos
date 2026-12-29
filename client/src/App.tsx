@@ -21,10 +21,12 @@ import { TopRight } from './parts/Header'
 import { Places } from './parts/Places'
 import { Sheet } from './parts/Sheet'
 import type { AsKind } from './parts/WhatKind'
+import { useLock } from './lock/keep'
 import { useReminders } from './reminders'
 import { Focus, useRounds } from './rounds'
 import { Agents } from './screens/Agents'
 import { Calendar, type CalendarShows } from './screens/Calendar'
+import { ClosedApps } from './screens/ClosedApps'
 import { FocusPage } from './screens/FocusPage'
 import { Food, type FoodShows } from './screens/Food'
 import { FoodDayPage } from './screens/FoodDayPage'
@@ -116,6 +118,7 @@ export function App() {
   useKeepingUp()
   useWidgets()
   useRounds()
+  useLock()
   useReminders()
   if (view.phase === 'opening') return null
   return view.phase === 'signed-out' ? <Login /> : <Street />
@@ -202,7 +205,7 @@ function Street() {
       else if (part === 'now' && spot.place === 'task') go({ ...spot, part: 'sessions' })
       else if (subtask && spot.place === 'task') go({ place: 'task', id: spot.id, part: 'subtasks' })
       else if (place === 'day') go({ place: 'food' })
-      else if (place !== 'today') go({ place: task || place === 'agents' ? from : 'today' })
+      else if (place !== 'today') go({ place: task || place === 'agents' || place === 'lock' ? from : 'today' })
       else return false
       return true
     }, [open, place, part, spot, task, subtask, from, close, go, leaveVoyage]),
@@ -311,7 +314,7 @@ function Street() {
       return isThere ? { of: 'home' as const, label: 'Capture', icon: 'add' as const, onTap: capture } : null
     }
     if (task && part === 'now') return null // the Stop bar is there instead
-    if (place === 'agents') return null // each change has its own button
+    if (place === 'agents' || place === 'lock') return null // the rows have their own buttons
     if (place === 'day') return null // a new meal would be one of today's
     if (task && part === 'subtasks' && !subtask) {
       const onTap = () => show({ sheet: 'new-subtasks', task })
@@ -367,7 +370,7 @@ function Street() {
     else show({ sheet: 'session', task, session })
   }
 
-  const here = place === 'task' ? 'tasks' : place === 'agents' ? 'settings' : place === 'day' ? 'food' : place
+  const here = place === 'task' ? 'tasks' : place === 'agents' || place === 'lock' ? 'settings' : place === 'day' ? 'food' : place
   const places = wide && <Places here={here} exact={here === place} onGo={(to) => go({ place: to })} />
   return (
     <TopRight value={places}>
@@ -492,7 +495,10 @@ function Street() {
             view={view}
             onQuote={(quote) => show({ sheet: 'quote', quote })}
             onAgents={() => go({ place: 'agents' })}
+            onLock={() => go({ place: 'lock' })}
           />
+        ) : place === 'lock' ? (
+          <ClosedApps onBack={() => go({ place: from })} backTo={NAMES[from]} />
         ) : place === 'agents' ? (
           <Agents view={view} today={today} onBack={() => go({ place: from })} backTo={NAMES[from]} />
         ) : (
@@ -514,6 +520,7 @@ function Street() {
               show({ sheet: 'quote' })
             }}
             onAgents={() => go({ place: 'agents' })}
+            onLock={() => go({ place: 'lock' })}
             onCapture={capture}
             onEndDay={(day) => show({ sheet: 'end-day', day })}
           />
@@ -551,7 +558,7 @@ function Street() {
         {what.sheet === 'places' && (
           <Switcher
             key={number}
-            here={place === 'task' || place === 'agents' || place === 'day' ? undefined : place}
+            here={place === 'task' || place === 'agents' || place === 'lock' || place === 'day' ? undefined : place}
             lines={{
               today: doneLine(tasksToday(street, today)) || 'No tasks today',
               calendar: eventsLine(street, today),

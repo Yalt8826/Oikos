@@ -1,0 +1,52 @@
+/* In front of a closed app, and nothing else is on the screen. docs/design/mockups/lock.html */
+.lock-page {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+.harbour {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: min(390px, 46dvh);
+  image-rendering: pixelated;
+}
+.lock-page .greek-key {
+  flex: none;
+  margin-top: 3px;
+}
+.lock-page .say {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 18px 20px calc(22px + env(safe-area-inset-bottom));
+}
+.lock-page h1 {
+  font: 650 31px/1.12 var(--title);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.lock-page .digits {
+  margin-top: 10px;
+  font: 600 60px/1 var(--figures);
+  letter-spacing: -0.04em;
+  color: var(--own);
+}
+.lock-page p {
+  margin-top: 13px;
+  line-height: 1.5;
+  color: var(--text-quiet);
+  overflow-wrap: anywhere;
+}
+.lock-page button {
+  flex: none;
+  height: 54px;
+  margin-top: auto;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--own);
+  color: var(--ink);
+  font: 600 18px var(--body);
+}
