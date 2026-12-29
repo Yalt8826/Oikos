@@ -8,6 +8,9 @@
     <string name="rounds_about">When a round of a pomodoro session or its break is over.</string>
     <string name="reminders">Reminders</string>
     <string name="reminders_about">Before an event in the calendar.</string>
+    <string name="lock">Closed apps</string>
+    <string name="lock_summary">Closes the apps you chose while you work.</string>
+    <string name="lock_about">While a session runs, OIKOS closes the apps you chose, and Android\'s Settings. For that it hears the name of the app that opens. It can\'t see what is on the screen, and nothing of it leaves this phone.</string>
     <string name="widget_habits">Habits</string>
     <string name="widget_habits_about">Your habits with their last weeks. A tap ticks today.</string>
     <string name="widget_today">Today</string>

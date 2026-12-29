@@ -6,6 +6,7 @@ import android.os.Environment;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.yalt8826.oikos.lock.LockPlugin;
 import com.yalt8826.oikos.widgets.WidgetsPlugin;
 import java.io.File;
 
@@ -15,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         registerPlugin(FocusPlugin.class);
+        registerPlugin(LockPlugin.class);
         registerPlugin(UpdaterPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         // Opened again from the list of recent apps, which is no new tap on a widget.
