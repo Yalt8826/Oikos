@@ -5,10 +5,10 @@ import './Linked.css'
 export function Linked({ text }: { text: string }) {
   return (
     <p className="linked">
-      {partsOf(text).map(({ text, href }, n) =>
+      {partsOf(text).map(({ text, href, named }, n) =>
         href ? (
           <a key={n} href={href} target="_blank" rel="noreferrer">
-            {shortened(text)}
+            {named ? text : shortened(text)}
           </a>
         ) : (
           text

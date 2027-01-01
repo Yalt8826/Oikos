@@ -1008,6 +1008,22 @@ test('Notes: written ones and those of sessions, in one list', async () => {
   await waitFor(() => expect(street.notes).toMatchObject([{ task_id: 'task-read', text: 'Library copy' }]))
 })
 
+test('Notes: a link in one can be tapped, and the note still opens', async () => {
+  const href = 'https://anagnosis.yalt8826.com/open/c1/p2'
+  street = {
+    ...LIVED_IN,
+    sessions: [{ ...session('s-1', '2026-12-22T05:00:00Z', '2026-12-22T05:55:00Z'), day: '2026-12-22', note: `• [2.1 Entropy](${href})` }],
+  }
+  await start()
+  await openReading()
+  fireEvent.click(await screen.findByRole('tab', { name: /^Notes/ }))
+  const link = await screen.findByRole('link', { name: '2.1 Entropy' })
+  expect(link.getAttribute('href')).toBe(href)
+  expect(link.closest('button')).toBeNull()
+  fireEvent.click(await button(/Session of 55 min/))
+  expect(screen.getByRole('dialog', { name: 'Session' }).closest('.sheet')?.getAttribute('data-open')).toBe('true')
+})
+
 test('quotes: adding one closes the sheet, and Today shows it', async () => {
   await start()
   fireEvent.click(await button('Add your first quote'))

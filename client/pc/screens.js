@@ -19,6 +19,12 @@ const RULES =
 /** What a link in a note may open, in the browser: never a file or a program of this PC. */
 export const isOutside = (address) => /^https?:\/\//i.test(address)
 
+/** A link to a note in Anagnosis, as its own app on this PC takes it. In the browser it would only ask whether to go there. */
+export const inAnagnosis = (address) => {
+  const [, path] = /^https:\/\/anagnosis\.yalt8826\.com(\/open\/[\w/-]+)$/i.exec(address) ?? []
+  return path ? `anagnosis:/${path}` : null
+}
+
 /** The built file at an address. Addresses without an ending, like /tasks, are the page's own. */
 export async function screenAt(root, pathname) {
   const name = extname(pathname) ? decodeURIComponent(pathname) : 'index.html'

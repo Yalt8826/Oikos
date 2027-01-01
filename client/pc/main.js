@@ -2,7 +2,7 @@
 import { app, BrowserWindow, Menu, net, protocol, shell } from 'electron'
 import { join } from 'node:path'
 import process from 'node:process'
-import { isOutside, screenAt } from './screens.js'
+import { inAnagnosis, isOutside, screenAt } from './screens.js'
 
 const SERVER = process.env.OIKOS_SERVER ?? 'https://oikos.yalt8826.com'
 const HOME = 'app://oikos'
@@ -91,9 +91,11 @@ function open() {
   window.on('closed', () => (window = undefined))
 
   const page = window.webContents
-  // A link in a note opens in the browser, never in a window of the app.
+  // A link in a note opens in the browser, never in a window of the app. One to Anagnosis opens that, if it is on this PC.
   page.setWindowOpenHandler(({ url }) => {
-    if (isOutside(url)) void shell.openExternal(url)
+    const note = inAnagnosis(url)
+    if (note && app.getApplicationNameForProtocol(note)) void shell.openExternal(note)
+    else if (isOutside(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
   page.on('will-navigate', (event) => {

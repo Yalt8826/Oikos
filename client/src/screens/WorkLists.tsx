@@ -3,9 +3,11 @@ import { useView } from '../app'
 import { By } from '../parts/By'
 import { Elapsed } from '../parts/Elapsed'
 import { Icon } from '../parts/Icon'
+import { Linked } from '../parts/Linked'
 import '../parts/Log.css'
 import { Section } from '../parts/Section'
 import { dayOf, type Day } from '../street/days'
+import { partsOf } from '../street/links'
 import type { Note, Session, Subtask } from '../street/ops'
 import { secondsOf, spell, totalOf, type Written } from '../street/sessions'
 import { agentName, dayTitle, startOf, timeOf } from './words'
@@ -153,13 +155,16 @@ export function Notes({ written, today, subtasks, onNote, onSession }: NotesProp
       {written.map((item) => {
         const session = 'session' in item ? item.session : null
         const running = session?.ended_at === null
+        // A link can't be tapped inside a button, so such a note stands above its own.
+        const links = partsOf(item.text).some(({ href }) => href)
         return (
           <li key={session?.id ?? ('note' in item ? item.note.id : '')}>
+            {links && <Linked text={item.text} />}
             <button
               type="button"
               onClick={() => ('note' in item ? onNote(item.note) : onSession(item.session))}
             >
-              <span className="text">{item.text}</span>
+              {!links && <span className="text">{item.text}</span>}
               <Step of={'note' in item ? item.note : item.session} subtasks={subtasks} />
               <span className="meta">
                 <By

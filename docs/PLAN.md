@@ -87,6 +87,8 @@ in ~2–3 weekends.
 - **Birthdays and reminders** (ADR-015) are events of their own kind. A birthday comes every year and says how old someone gets, if
   the year is known. A reminder is an hour at which it rings, without an end.
 - **Notes with links** can be written on all of them. What has notes opens to be read, and a tap on a link opens the browser.
+- Links in the notes of a task can be tapped too, also named ones: `[2.1 Entropy](https://…)`. Anagnosis, the reading app, adds
+  links to what was studied that day, as the agent `anagnosis`; on the phone and the PC they open the note there.
 - **An event is on its date and at the hour on the wall.** 01:30 on Friday is Friday, not Thursday's evening as for a tick;
   an end before the start is the next morning.
 - **Activities** are what was done for its own sake: a film or a show, a game, the gym. A kind (watched, played, trained,

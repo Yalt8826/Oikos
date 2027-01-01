@@ -17,6 +17,17 @@ test.each([
   expect(partsOf(text).map((part) => part.text).join('')).toBe(text) // nothing is lost
 })
 
+test('a link with a name shows the name', () => {
+  const href = 'https://anagnosis.yalt8826.com/open/c1/p2'
+  expect(partsOf(`Maths\n• [2.1 Entropy](${href})\nand https://a.in/1`)).toEqual([
+    { text: 'Maths\n• ' },
+    { text: '2.1 Entropy', href, named: true },
+    { text: '\nand ' },
+    { text: 'https://a.in/1', href: 'https://a.in/1' },
+  ])
+  expect(partsOf('[x](javascript:alert(1)) and [1] (see p. 3)')).toEqual([{ text: '[x](javascript:alert(1)) and [1] (see p. 3)' }])
+})
+
 test('a long address is cut off where it is shown', () => {
   expect(shortened('https://www.example.com/')).toBe('example.com')
   expect(shortened(`https://example.com/${'a'.repeat(60)}`)).toHaveLength(40)

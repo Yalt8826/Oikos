@@ -1,8 +1,11 @@
-/** A piece of a text: words, or with href an address in it. */
-export type Part = { text: string; href?: string }
+/** A piece of a text: words, or with href an address in it. A named one was written as [its name](address). */
+export type Part = { text: string; href?: string; named?: true }
 
 /** With https:// or www. in front, or like meet.google.com/abc: without a path it could be any words with a dot. */
 const ADDRESS = /(?<![\w@./-])(?:https?:\/\/[^\s<>"“”]+|www\.[^\s<>"“”]+|(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s<>"“”]*)/gi
+
+/** How other apps write a link that has a name, such as Anagnosis for a section of a book. */
+const NAMED = /\[([^[\]\n]+)\]\((https?:\/\/[^\s()<>"“”]+)\)/gi
 
 /** What ends a sentence is not part of the address, nor is a bracket that was opened before it. */
 function withoutEnd(found: string): string {
@@ -13,6 +16,16 @@ function withoutEnd(found: string): string {
 }
 
 export function partsOf(text: string): Part[] {
+  const parts: Part[] = []
+  let done = 0
+  for (const { 0: found, 1: name = '', 2: href = '', index } of text.matchAll(NAMED)) {
+    parts.push(...plainPartsOf(text.slice(done, index)), { text: name, href, named: true })
+    done = index + found.length
+  }
+  return [...parts, ...plainPartsOf(text.slice(done))]
+}
+
+function plainPartsOf(text: string): Part[] {
   const parts: Part[] = []
   let done = 0
   for (const { 0: found, index } of text.matchAll(ADDRESS)) {

@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { isOutside, screenAt } from './screens.js'
+import { inAnagnosis, isOutside, screenAt } from './screens.js'
 
 const folder = mkdtempSync(join(tmpdir(), 'oikos-'))
 const root = join(folder, 'screens')
@@ -30,4 +30,11 @@ test('nothing outside the screens is ever handed out', async () => {
 test('only an address on the web is opened in the browser', () => {
   expect(['https://meet.google.com/abc', 'HTTP://a.in'].map(isOutside)).toEqual([true, true])
   expect(['file:///etc/passwd', 'app://oikos/', 'javascript:alert(1)', 'smb://x', ''].some(isOutside)).toBe(false)
+})
+
+test('a link to Anagnosis can go straight to that app, and no other link can', () => {
+  expect(inAnagnosis('https://anagnosis.yalt8826.com/open/c1/p2')).toBe('anagnosis://open/c1/p2')
+  for (const other of ['https://a.in/open/c1', 'https://anagnosis.yalt8826.com/v1/app', 'https://anagnosis.yalt8826.com/open/c1?x=1 y']) {
+    expect(inAnagnosis(other)).toBeNull()
+  }
 })
