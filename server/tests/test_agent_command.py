@@ -193,6 +193,15 @@ def test_longer_text_comes_from_standard_input(run: Run, monkeypatch: pytest.Mon
     assert run("delete", note).startswith("Deleted a note on “Thesis”.")
 
 
+def test_a_named_link_stays_whole(run: Run) -> None:
+    run("add-task", "Thesis")
+    thesis = id_of(run("tasks"), "Thesis")
+    link = "[2.1 Entropy](https://anagnosis.yalt8826.com/open/c1/p2)"
+    run("note", thesis, link)
+    assert link in run("task", thesis)
+    assert link in run("today")
+
+
 def test_tags_and_a_photo_in_the_notebook(run: Run) -> None:
     run("write", "Heaps", "--tag", "DSA", "--tag", "to read")
     picture = b"\xff\xd8\xff a board"

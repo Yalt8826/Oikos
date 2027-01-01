@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's calendar, activities, tasks, habits, notes, meals."
-version: 1.12.0
+version: 1.13.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -37,6 +37,7 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 - "Split X into steps", "I am done with question 3 of X".
 - "I finished X", "I went to the gym", "I worked on X for 40 minutes", "note on X that …",
   "write down that …", "what did I note about X?"
+- "What did I study today?", "which sections did I read for X?", "put this link on X". See Study notes below.
 - "I had two rotis and dal", "how much protein today?", "that was three rotis, not two".
 - Planning a day or a week, or looking back on one.
 
@@ -82,6 +83,7 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | time work | `start ID`, `stop --note "Got to question 4"` |
 | add work that was not timed | `log-session ID --minutes 40 --note "…"` (`--day yesterday --at 16:40`) |
 | write a note on a task | `note ID the text` |
+| put a link with a name on a task | `note ID "[Lecture 4](https://example.com/4)"`, in quotes |
 | read the notebook | `notebook`, `notebook --find hostel`, `notebook --tag DSA` |
 | write a note that belongs to no task | `write The text` (`--tag DSA --tag "to read"`) |
 | replace a notebook note's tags | `tag-note ID DSA "to read"`, `tag-note ID nothing` |
@@ -154,6 +156,26 @@ open there.
 - The phone hears of what you add within about 15 minutes. If it should ring sooner than that, say that it
   may come late.
 - A repeating event has one reminder for all its days. Tasks and habits have none.
+
+## Study notes from Anagnosis
+
+Anagnosis is the app Yashas reads and takes study notes in. There they tick what they studied and choose a task, and that task
+gets a note here, `by anagnosis`. It belongs to the task, or to one of its subtasks, not to a session. It looks like this:
+
+    Information Theory
+    • [2.1 Entropy](https://anagnosis.yalt8826.com/open/c1/p2)
+
+- The first line is the book ("Concepts" for notes outside a book), then one line for each chapter, section or concept.
+- "What did I study?": `today` or `summary DAY` shows these notes with the day's sessions, `task ID` all of a task's. Answer
+  with the names, and give the links when they help. They say what was worked on, not for how long: sessions do.
+- A link opens the note in Anagnosis, on Yashas's own devices only. You cannot read what is in it, so never say or guess
+  what the note says, and do not open the link.
+- Never make up or change an Anagnosis link. You may copy one exactly as it was printed. If Yashas wants a note linked that
+  is not here yet, they add it in Anagnosis: "Studied today", on the library page.
+- Leave these notes as they are unless Yashas asks. `edit-note` replaces the whole text, so a link you leave out is gone. To
+  add a thought, write a `note` of your own.
+
+Any link in a note on a task or a session can be tapped in the app, as `https://…` or with a name as `[name](https://…)`.
 
 ## Good to know
 
