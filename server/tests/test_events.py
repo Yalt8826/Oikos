@@ -292,3 +292,75 @@ def test_nothing_is_cut_when_what_comes_instead_is_wrong(http: TestClient) -> No
     add(http, "event-lecture", **LECTURE)
     assert cut(http, "2026-12-25", ONCE | {"ends_at": "10:00"}).status_code == 422
     assert titles_on(http, "2026-12-25") == ["DSA lecture"]
+
+
+ANA = {"kind": "birthday", "title": "Ana", "day": "1999-03-14", "born": 1999, "repeat_days": "year"}
+CALL = {
+    **{"kind": "reminder", "title": "Call the bank", "day": "2026-12-26"},
+    **{"starts_at": "17:00", "ends_at": "17:00", "remind": 0},
+}
+
+
+def test_an_event_can_have_notes(http: TestClient) -> None:
+    add(http)
+    assert (state(http)["events"][0]["kind"], state(http)["events"][0]["notes"]) == ("event", "")
+    notes = "Bring the X-ray.\nhttps://example.com/visit?id=7"
+    assert edit(http, notes=f" {notes}\n").json()["notes"] == notes
+    assert told(http) == "Changed the notes of the event “Dentist”"
+    assert edit(http, notes="").json()["notes"] == ""
+    assert told(http) == "Deleted the notes of the event “Dentist”"
+    assert edit(http, notes="x" * 5001).status_code == 422
+
+
+def test_a_birthday_comes_every_year(http: TestClient) -> None:
+    assert add(http, "event-ana", **ANA, remind=0).status_code == 200
+    assert told(http) == (
+        "Added the birthday “Ana”, every year on 14 March, with a reminder at 09:00 that day"
+    )
+    days = ("1999-03-14", "2027-03-14", "2027-03-15", "1998-03-14")
+    assert [bool(titles_on(http, day)) for day in days] == [True, True, False, False]
+    edit(http, "event-ana", day="2001-03-14", born=2001)
+    assert told(http) == "Changed the birthday “Ana”"
+    edit(http, "event-ana", day="2024-02-29", born=None)
+    assert told(http) == "Moved the birthday “Ana”: every year on 29 February"
+    assert titles_on(http, "2027-02-28") == ["Ana"]
+
+
+def test_a_reminder_is_a_moment(http: TestClient) -> None:
+    assert add(http, "event-call", **CALL).status_code == 200
+    assert told(http) == "Added the reminder “Call the bank”, 26 December, 17:00"
+    edit(http, "event-call", starts_at="18:30", ends_at="18:30")
+    assert told(http) == "Moved the reminder “Call the bank”: 26 December, 18:30"
+    assert add(http, "event-rent", **CALL | {"repeat_days": "month"}).status_code == 200
+    # Only one day of it: the same as with any other series.
+    later = CALL | {"id": "event-instead", "day": "2027-01-27"}
+    http.post("/api/events/event-rent/days/2027-01-26", json={"instead": later})
+    assert told(http) == ("Changed the reminder “Call the bank” on 26 January: 27 January, 17:00")
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        ANA | {"repeat_days": "month"},
+        ANA | {"repeat_days": None},
+        ANA | {"until": "2030-01-01"},
+        ANA | {"starts_at": "10:00", "ends_at": "11:00"},
+        ANA | {"born": 2000},  # a year after the first one
+        CALL | {"ends_at": "17:10"},
+        CALL | {"starts_at": None, "ends_at": None},
+        CALL | {"remind": None},
+        CALL | {"remind": 10},
+        CALL | {"born": 1999},
+        {"born": 1999},
+        {"kind": "party"},
+    ],
+)
+def test_what_a_birthday_and_a_reminder_cannot_be(http: TestClient, wrong: dict) -> None:
+    assert add(http, **wrong).status_code == 422
+    assert state(http)["events"] == []
+
+
+def test_the_kind_stays(http: TestClient) -> None:
+    add(http, "event-call", **CALL)
+    assert edit(http, "event-call", kind="event").status_code == 422
+    assert edit(http, "event-call", ends_at="17:10").status_code == 422

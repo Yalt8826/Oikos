@@ -1,7 +1,7 @@
 ---
 name: oikos
 description: "Yashas's calendar, activities, tasks, habits, notes, meals."
-version: 1.11.0
+version: 1.12.0
 author: Yashas
 platforms: [linux]
 metadata:
@@ -21,7 +21,7 @@ required_environment_variables:
 
 # OIKOS
 
-OIKOS is the app Yashas plans the day in: a calendar, activities (films, games, the gym), tasks and their subtasks, habits, work sessions, a
+OIKOS is the app Yashas plans the day in: a calendar with events, birthdays and reminders, activities (films, games, the gym), tasks and their subtasks, habits, work sessions, a
 notebook, meals, and quotes. You see and change the same data as the phone. Every change you make is shown in the app under your name.
 
 ## When to use
@@ -31,7 +31,8 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
   are Monday and Wednesday at 10".
 - "Add X for tomorrow", "remind me to X on Friday", "X every Sunday". Without an hour that is a task: it
   appears on its day and nothing rings.
-- "Remind me at 5 to call the bank", "tell me an hour before the exam". Only events ring: see Reminders below.
+- "Remind me at 5 to call the bank", "tell me an hour before the exam". See Reminders below.
+- "Ana's birthday is on 14 March", "when is Ana's birthday?", "put the Meet link on tomorrow's seminar".
 - "I watched Dune last night", "played Elden Ring for two hours", "how long did I play this month?"
 - "Split X into steps", "I am done with question 3 of X".
 - "I finished X", "I went to the gym", "I worked on X for 40 minutes", "note on X that …",
@@ -50,16 +51,19 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | see what is in the calendar | `events` (two weeks), `events --days 60`, `events --find lab` |
 | put something in the calendar | `add-event Dentist --for saturday --at 11:00 --to 11:45 --place "MG Road"` |
 | put in something that repeats | `add-event DSA lecture --at 10:00 --every mon,wed --until 2027-01-29 --label College` |
-| put in what comes by month or year | `add-event Rent --for 2027-01-05 --every month`, `add-event Birthday --for 2027-03-14 --every year` |
+| put in what comes by month or year | `add-event Rent --for 2027-01-05 --every month` (`--every year`) |
+| put in a birthday | `add-birthday Ana --on 1999-03-14`, or `--on 03-14` when the year is not known |
+| have the phone ring at an hour | `add-reminder Call the bank --at 17:00 --for friday` (`--every`, `--until`) |
+| put notes and links on any of these | `--notes "https://meet.google.com/abc"` with `add-event`, `add-birthday`, `add-reminder` or `edit-event`; it replaces what was there |
 | put in whole days | `add-event Hampi trip --for 2026-12-31 --last 2027-01-02` |
-| change an event | `edit-event ID --at 12:00` (`--title`, `--for`, `--to`, `--every never`, `--at all-day`) |
+| change an event, a birthday or a reminder | `edit-event ID --at 12:00` (`--title`, `--for`, `--to`, `--every never`, `--at all-day`; a birthday has `--on`) |
 | change one day of a repeating event | `edit-event ID --only friday --place "Lab 3"`; from a day on: `edit-event ID --from 2027-02-01 --at 12:00` |
 | cancel one day of it | `delete ID --only friday`; from a day on: `delete ID --from 2027-02-01` |
 | log what was watched, played or trained | `log-activity Dune part two --kind watched --at 20:00 --to 22:45 --day yesterday` |
 | the same when it has just ended, or only the day is known | `log-activity Elden Ring --kind played --minutes 90`, `log-activity Gym --kind trained --day yesterday` |
 | see activities, with the time in all | `activities` (two weeks), `activities --days 30 --kind played`, `activities --find dune` |
 | change an activity | `edit-activity ID --at 20:00 --to 23:00` (`--title`, `--kind`, `--day`, `--place`) |
-| choose when the phone rings for it | `--remind 1h` with `add-event` or `edit-event` (`10m`, `1d`, `0`; `--remind never` for none) |
+| choose how long before an event the phone rings | `--remind 1h` with `add-event` or `edit-event` (`10m`, `1d`, `0`; `--remind never` for none) |
 | see every task | `tasks` |
 | see one task with its subtasks, sessions and notes | `task ID` |
 | write a task | `add-task Buy eggs --for tomorrow` (`--for friday`, `--for 2027-01-04`; today if left out) |
@@ -138,12 +142,15 @@ the app. If you log or change one yourself, estimate it straight away: nobody el
 
 ## Reminders
 
-The phone rings before an event, also when it is locked, and so does the PC while the app is open there.
+The phone rings before an event and at the hour of a reminder, also when it is locked, and so does the PC while the app is
+open there.
 
 - An event with an hour rings 10 minutes before if you say nothing else. Whole days stay silent unless you give
   `--remind`: `0` is 09:00 on the first day, `1d` 09:00 the day before.
-- "Remind me at 5 to call the bank" is an event at 17:00 with `--remind 0`, 10 minutes long: `add-event Call the
-  bank --at 17:00 --to 17:10 --remind 0`.
+- "Remind me at 5 to call the bank" is a reminder: `add-reminder Call the bank --at 17:00`. It is a moment, without an end,
+  and it cannot be ticked. If no hour was said, it is a task, or ask for one.
+- "Tell me an hour before the exam" is not one: that is `--remind 1h` on the event that is there already.
+- A birthday rings at 09:00 that morning if you say nothing else. Write only the name, "Ana", not "Ana's birthday".
 - The phone hears of what you add within about 15 minutes. If it should ring sooner than that, say that it
   may come late.
 - A repeating event has one reminder for all its days. Tasks and habits have none.
@@ -156,7 +163,7 @@ The phone rings before an event, also when it is locked, and so does the PC whil
 - **An event or a task?** What takes place at an hour, whether Yashas does anything about it or not, is an
   event: a lecture, an exam, a trip. What has to get done is a task. Never write both for one thing.
 - **A task can have hours,** for when Yashas means to do it: "Problem set 3 on Friday from 5 to half past 6". Only write
-  them when they were said or asked for. They do not ring; if it should, it is an event with `--remind`. Not done on its
+  them when they were said or asked for. They do not ring; if it should, it is a reminder. Not done on its
   day, the task is carried over without its hours. One at 00:30 is late that night, not the next morning.
 - **An activity** is what Yashas did for its own sake: a film or a show, a game, the gym, a walk. It is logged
   afterwards. What is still to come is an event, and work on a task is a session. Kinds: `watched`,

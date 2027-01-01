@@ -1,4 +1,5 @@
-"""Events: what takes place at a time. A series is one row, and its days are worked out from it."""
+"""Events: what takes place at a time. A series is one row, and its days are worked out from it.
+Birthdays and reminders are events too, of their own kind: docs/adr/015."""
 
 import sqlite3
 from calendar import monthrange
@@ -15,8 +16,8 @@ def events(db: sqlite3.Connection) -> list[Row]:
     """Every event, those over long ago too: the calendar can be turned back."""
     return rows(
         db,
-        """select id, title, day, last_day, starts_at, ends_at, repeat_days, until, place, label,
-                  remind, skip, actor
+        """select id, kind, title, day, last_day, starts_at, ends_at, repeat_days, until, place,
+                  label, remind, skip, born, notes, actor
            from event where deleted_at is null order by day, starts_at, created_at, id""",
     )
 
@@ -105,7 +106,7 @@ def change_days(w: Writer, event_id: str, day: date, later: bool, instead: Row |
 
 def _sound(w: Writer, event: Row) -> Row:
     """The event with its label spelled as on the others, unless it makes no sense."""
-    check_hours(event, "An event", "lasts the whole day")
+    _check_kind(event)
     if event["last_day"] < event["day"]:
         raise NotAllowed("The last day is before the first.")
     if event["last_day"] > event["day"] and (event["starts_at"] or event["repeat_days"]):
@@ -117,3 +118,20 @@ def _sound(w: Writer, event: Row) -> Row:
     others = [each for each in events(w.db) if each["id"] != event["id"]]
     known = {each["label"].casefold(): each["label"] for each in others}
     return {**event, "label": known.get(event["label"].casefold(), event["label"])}
+
+
+def _check_kind(event: Row) -> None:
+    if event["kind"] == "reminder":
+        if event["starts_at"] is None or event["ends_at"] != event["starts_at"]:
+            raise NotAllowed("A reminder has one hour: it ends when it starts.")
+        if event["remind"] != 0:
+            raise NotAllowed("A reminder rings at its hour.")
+    else:
+        check_hours(event, "An event", "lasts the whole day")
+    if event["kind"] == "birthday":
+        if event["starts_at"] or event["repeat_days"] != "year" or event["until"]:
+            raise NotAllowed("A birthday is the whole day, every year.")
+        if event["born"] and event["born"] > int(event["day"][:4]):
+            raise NotAllowed("Nobody has a birthday before they are born.")
+    elif event["born"]:
+        raise NotAllowed("Only a birthday has a year of birth.")

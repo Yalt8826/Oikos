@@ -460,6 +460,34 @@ def test_reminders_from_the_command(run: Run, data: sqlite3.Connection) -> None:
     assert "Use 10m, 1h, 1d or never" in run("edit-event", trip_id, "--remind", "soon", fails=True)
 
 
+def test_birthdays_reminders_and_notes_from_the_command(run: Run, data: sqlite3.Connection) -> None:
+    said = run("add-birthday", "Ana", "--on", "1999-03-14", "--notes", "Likes tea")
+    assert "every year on 14 March, with a reminder at 09:00 that day" in said
+    assert (
+        "- all day | Ana | birthday | born 1999 | every year on 03-14 | reminder at 09:00 | "
+        in (run("events", "--find", "birthday"))
+    )
+    assert "Use 1999-03-14, or 03-14" in run("add-birthday", "Ben", "--on", "March", fails=True)
+    run("add-birthday", "Ben", "--on", "02-29", "--remind", "1d")
+    [ben] = rows(data, "select * from event where title = 'Ben'")
+    assert (ben["day"], ben["born"], ben["remind"]) == ("2024-02-29", None, 1440)
+    run("edit-event", ben["id"], "--on", "2000-02-29")
+    [ben] = rows(data, "select * from event where title = 'Ben'")
+    assert (ben["day"], ben["born"]) == ("2000-02-29", 2000)
+
+    said = run("add-reminder", "Call", "the", "bank", "--at", "17:00", "--for", "saturday")
+    assert "Added the reminder “Call the bank”, 26 December, 17:00." in said
+    assert "- 17:00 | Call the bank | reminder | by" in run("events", "--find", "bank")
+    [call] = rows(data, "select id from event where title = 'Call the bank'")
+    assert "26 December, 18:00" in run("edit-event", call["id"], "--at", "18:00")
+    said = run("edit-event", call["id"], "--notes", "https://example.com/help")
+    assert "Changed the notes of the reminder “Call the bank”" in said
+    assert "| notes: https://example.com/help |" in run("events", "--find", "example.com")
+    assert "Only a birthday has --on" in run("edit-event", call["id"], "--on", "03-14", fails=True)
+    run("add-reminder", "Water", "the", "plants", "--at", "9:00", "--every", "sunday")
+    assert run("events").count("Water the plants") == 2
+
+
 def test_one_day_of_a_series_from_the_command(run: Run, data: sqlite3.Connection) -> None:
     lecture = ("add-event", "DSA", "lecture", "--at", "10:00", "--every", "mon,wed", "--label")
     run(*lecture, "College")

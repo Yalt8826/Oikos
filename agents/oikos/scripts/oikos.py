@@ -209,6 +209,17 @@ def _ahead(text: str) -> int | None:
     return int(number) * {"m": 1, "h": 60, "d": 24 * 60}[unit]
 
 
+def _born_on(text: str) -> tuple[str, int | None]:
+    """The first day of a birthday, and its year: '1999-03-14', or '03-14' when nobody knows it."""
+    known = len(text) > 5
+    try:
+        # A leap year, so 29 February is a day too.
+        day = date.fromisoformat(text if known else f"2024-{text}")
+    except ValueError:
+        raise Problem(f"{text} is not a birthday. Use 1999-03-14, or 03-14.") from None
+    return day.isoformat(), day.year if known else None
+
+
 def words(given: list[str]) -> str:
     """The text as given, or from standard input for a single '-'."""
     return sys.stdin.read() if given == ["-"] else " ".join(given)
@@ -250,20 +261,27 @@ def _falls_on(event: dict, day: date) -> bool:
 
 def _event_line(data: Data, event: dict) -> str:
     hours = f"{event['starts_at']}-{event['ends_at']}" if event["starts_at"] else "all day"
+    if event["kind"] == "reminder":
+        hours = event["starts_at"]
+    kind = "" if event["kind"] == "event" else event["kind"]
+    born = f"born {event['born']}" if event["born"] else ""
     several = event["last_day"] > event["day"]
     until = f" until {event['until']}" if event["until"] else ""
     when = _repeats(event["repeat_days"]) + until if event["repeat_days"] else ""
     if several:
         when = f"{event['day']} to {event['last_day']}"
     place = f"at {event['place']}" if event["place"] else ""
-    about = (event["title"], place, event["label"], when, _reminder(event), _by(event))
-    return _line("-", hours, *about, data.short(event["id"]))
+    if kind == "birthday":
+        when = f"every year on {event['day'][5:]}"
+    notes = f"notes: {event['notes']}" if event["notes"] else ""
+    about = (event["title"], kind, born, place, event["label"], when, _reminder(event), notes)
+    return _line("-", hours, *about, _by(event), data.short(event["id"]))
 
 
 def _reminder(event: dict) -> str:
     """'reminder 10 min before', 'reminder 1 day before 09:00' for whole days"""
     minutes, starts = event["remind"], "" if event["starts_at"] else " 09:00"
-    if minutes is None:
+    if minutes is None or event["kind"] == "reminder":
         return ""
     if minutes == 0:
         return f"reminder at{starts or ' its start'}"
@@ -400,7 +418,7 @@ def show_events(given: argparse.Namespace) -> None:
     listed = data.state["events"]
     if given.find:
         word = given.find.casefold()
-        about = ("title", "place", "label")
+        about = ("title", "place", "label", "notes", "kind")
         found = [e for e in listed if any(word in e[name].casefold() for name in about)]
         for event in found:
             day = "" if event["repeat_days"] or event["last_day"] > event["day"] else event["day"]
@@ -634,7 +652,7 @@ def _event_body(data: Data, given: argparse.Namespace) -> dict:
     if given.until:
         never = given.until == "never"
         body["until"] = None if never else data.day(given.until, coming=True).isoformat()
-    names = {"place": given.place, "label": given.label}
+    names = {"place": given.place, "label": given.label, "notes": given.notes}
     return body | {name: text for name, text in names.items() if text is not None}
 
 
@@ -647,6 +665,28 @@ def add_event(given: argparse.Namespace) -> None:
     change("POST", "/events", {"id": str(uuid.uuid4()), "title": words(given.title), **body})
 
 
+def add_birthday(given: argparse.Namespace) -> None:
+    """Rings that morning, unless another was asked for, or none."""
+    day, born = _born_on(given.on)
+    body = {"id": str(uuid.uuid4()), "kind": "birthday", "title": words(given.name), "day": day}
+    remind = _ahead(given.remind) if given.remind else 0
+    about = {"born": born, "repeat_days": "year", "remind": remind, "notes": given.notes or ""}
+    change("POST", "/events", body | about)
+
+
+def add_reminder(given: argparse.Namespace) -> None:
+    """It ends when it starts, and rings then."""
+    data = Data()
+    day, hour = data.day(given.day, coming=True).isoformat(), _hour(given.at)
+    body = {"id": str(uuid.uuid4()), "kind": "reminder", "title": words(given.title), "day": day}
+    body |= {"starts_at": hour, "ends_at": hour, "remind": 0, "notes": given.notes or ""}
+    if given.every:
+        body["repeat_days"] = _every(given.every)
+    if given.until:
+        body["until"] = data.day(given.until, coming=True).isoformat()
+    change("POST", "/events", body)
+
+
 def edit_event(given: argparse.Namespace) -> None:
     """Moved to another hour, it stays as long as it was."""
     data = Data()
@@ -654,6 +694,10 @@ def edit_event(given: argparse.Namespace) -> None:
     body = _event_body(data, given)
     if given.title:
         body["title"] = given.title
+    if given.on:
+        if event["kind"] != "birthday":
+            raise Problem("Only a birthday has --on. For anything else use --for.")
+        body["day"], body["born"] = _born_on(given.on)
     body |= _hours_said(given, event, none="all-day")
     if not body:
         raise Problem("Say what to change, like --at 11:00 or --for friday.")
@@ -1009,9 +1053,27 @@ def _parser() -> argparse.ArgumentParser:
     listing.add_argument("--find", metavar="WORD", help="in any event, over or not")
     adding = command("add-event", add_event, "put something in the calendar")
     adding.add_argument("title", nargs="+")
-    editing = command("edit-event", edit_event, "change an event, every time it repeats", "event")
+    birthday = command("add-birthday", add_birthday, "put someone's birthday in the calendar")
+    birthday.add_argument("name", nargs="+")
+    reminder = command("add-reminder", add_reminder, "have the phone ring at an hour")
+    reminder.add_argument("title", nargs="+")
+    reminder.add_argument("--at", metavar="TIME", required=True, help="when it rings, like 17:00")
+    about = "tomorrow, friday, 2026-12-31; today if left out"
+    reminder.add_argument("--for", dest="day", metavar="DAY", help=about)
+    about = "day, weekdays, mon,wed,fri, month, year"
+    reminder.add_argument("--every", metavar="DAYS", help=about)
+    reminder.add_argument("--until", metavar="DAY", help="the last day it repeats")
+    about = "an event, birthday or reminder, every time it repeats"
+    editing = command("edit-event", edit_event, f"change {about}", "event")
     editing.add_argument("--title")
     some_days(editing)
+    for each, needed in ((birthday, True), (editing, False)):
+        about = "1999-03-14, or 03-14 if the year is not known"
+        each.add_argument("--on", metavar="DATE", required=needed, help=f"of a birthday: {about}")
+    about = "when the phone rings: 0 for 09:00 that day, 1d for the day before, or never"
+    birthday.add_argument("--remind", metavar="TIME", help=about)
+    for each in (adding, birthday, reminder, editing):
+        each.add_argument("--notes", help="anything worth having at hand then, links too")
     for each, whole, never in ((adding, "", ""), (editing, ", or all-day", ", or never")):
         each.add_argument("--for", dest="day", metavar="DAY", help="tomorrow, friday, 2026-12-31")
         each.add_argument("--at", metavar="TIME", help=f"when it starts, like 10:00{whole}")

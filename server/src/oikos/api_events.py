@@ -17,11 +17,14 @@ Place = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)]
 Repeat = Weekdays | Literal["month", "year"]
 Remind = Annotated[int, Field(ge=0, le=28 * 24 * 60)]  # minutes before it starts
+Born = Annotated[int, Field(ge=1800, le=2200)]
+Notes = Annotated[str, StringConstraints(strip_whitespace=True, max_length=5000)]
 MOST_DAYS = timedelta(days=42)  # six weeks, as many as a month can touch
 
 
 class NewEvent(Body):
     id: Id
+    kind: Literal["event", "birthday", "reminder"] = "event"
     title: Subject
     day: date
     last_day: date | None = None
@@ -32,10 +35,12 @@ class NewEvent(Body):
     place: Place = ""
     label: Label = ""
     remind: Remind | None = None
+    born: Born | None = None
+    notes: Notes = ""
 
 
 class EventEdit(Body):
-    """What is left out stays as it is."""
+    """What is left out stays as it is. The kind always does."""
 
     title: Subject = ""
     day: date = date.min
@@ -47,6 +52,8 @@ class EventEdit(Body):
     place: Place = ""
     label: Label = ""
     remind: Remind | None = None
+    born: Born | None = None
+    notes: Notes = ""
 
 
 class DaysEdit(Body):

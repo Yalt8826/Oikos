@@ -259,19 +259,28 @@ def _planned_meal(_: sqlite3.Connection, op: str, before: Row, after: Row, _toda
 
 def _event(_: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
     row = after or before
-    verb, name = _verb(op, before, after), _quoted(row["title"])
+    verb, kind = _verb(op, before, after), _kind(row)
+    name = f"{kind} {_quoted(row['title'])}"
     if verb == "Added":
-        reminder = f", with a reminder {_ahead(row)}" if row["remind"] is not None else ""
-        return f"Added the event {name}, {_takes_place(row)}{reminder}"
+        rings = row["remind"] is not None and kind != "reminder"
+        reminder = f", with a reminder {_ahead(row)}" if rings else ""
+        return f"Added the {name}, {_takes_place(row)}{reminder}"
     if verb == "Changed" and before["title"] != row["title"]:
-        return f"Renamed the event {_quoted(before['title'])} to {name}"
+        return f"Renamed the {kind} {_quoted(before['title'])} to {_quoted(row['title'])}"
     if verb == "Changed" and _takes_place(before) != _takes_place(row):
-        return f"Moved the event {name}: {_takes_place(row)}"
+        return f"Moved the {name}: {_takes_place(row)}"
     if verb == "Changed" and before["remind"] != row["remind"]:
         if row["remind"] is None:
-            return f"Took the reminder off the event {name}"
-        return f"Set the reminder for the event {name}: {_ahead(row)}"
-    return f"{verb} the event {name}"
+            return f"Took the reminder off the {name}"
+        return f"Set the reminder for the {name}: {_ahead(row)}"
+    if verb == "Changed" and (before.get("notes") or "") != (row.get("notes") or ""):
+        return f"{'Changed' if row['notes'] else 'Deleted'} the notes of the {name}"
+    return f"{verb} the {name}"
+
+
+def _kind(event: Row) -> str:
+    """Older changes do not have the column."""
+    return event.get("kind") or "event"
 
 
 def _activity(db: sqlite3.Connection, op: str, before: Row, after: Row, _today: str) -> str:
@@ -291,15 +300,15 @@ def _days_of_series(db: sqlite3.Connection, written: list[Row], before: Row, aft
     """'Took 28 December out of the event …'. Nothing for a change to all its days, or to none."""
     if written[0]["tbl"] != "event" or not before:
         return ""
-    name = _quoted(before["title"])
+    name = f"{_kind(before)} {_quoted(before['title'])}"
     skipped = set((after.get("skip") or "").split()) - set((before.get("skip") or "").split())
     day = _date(min(skipped)) if skipped else ""
     made = next((_after(db, change) for change in written[1:] if change["op"] == "insert"), None)
     if made is None:
-        return f"Took {day} out of the event {name}" if day else ""
+        return f"Took {day} out of the {name}" if day else ""
     which = f"on {day}" if day else f"from {_date(made['day'])} on"
     renamed = f"{_quoted(made['title'])}, " if made["title"] != before["title"] else ""
-    return f"Changed the event {name} {which}: {renamed}{_takes_place(made)}"
+    return f"Changed the {name} {which}: {renamed}{_takes_place(made)}"
 
 
 def _day_end(_: sqlite3.Connection, _op: str, _before: Row, after: Row, _today: str) -> str:
@@ -355,8 +364,12 @@ def _takes_place(event: Row) -> str:
 
 
 def _hours(row: Row) -> str:
-    """', 17:00 to 18:30', if it has any. Older changes of tasks do not have the column."""
-    return f", {row['starts_at']} to {row['ends_at']}" if row.get("starts_at") else ""
+    """', 17:00 to 18:30', if it has any. Older changes of tasks do not have the column. A reminder
+    has only the one."""
+    if not row.get("starts_at"):
+        return ""
+    until = "" if row["ends_at"] == row["starts_at"] else f" to {row['ends_at']}"
+    return f", {row['starts_at']}{until}"
 
 
 def _ahead(event: Row) -> str:
