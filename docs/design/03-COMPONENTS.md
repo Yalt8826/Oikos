@@ -107,10 +107,13 @@ Stands in front of a closed app, over the whole screen (ADR-014). In gold, the c
 ## Events
 An **event row** has its hours in front in the typewriter face, lilac until it is over, then grey; "All day" when it has
 none. Under the name: label, place, how it repeats. A tap opens Edit event.
+A **birthday** has a cake in front, and "Birthday. Turns 28" under the name; a **reminder** its one hour with a bell under it, and "Reminder.
+Every month". What has notes has the small page of Notes after its name, and a tap opens it to be read.
 An **activity row** is the same, with its kind, how long it was and the place under the name: "Watched. 2 h 45 min. PVR". Without
 hours the drawing of its kind stands in front: a screen, a die, a dumbbell, a spark for all the rest.
 **By the clock** what is planned is an outline, an event in lilac and a task in gold, and what was done is filled: an activity in lilac, a session in gold,
 from start to stop.
+A reminder is one line high, with its bell. Without an hour a birthday is an outline with its cake.
 **A session on a subtask** has both names, the task's in bold and the subtask's under it; a long name of the task is cut off before that one
 is. Under 42 minutes they share one line. In the lists the time says it: "1 h 25 min on Chapter 6", or "1 h 55 min, 25 min of it on Parser".
 **A session on a planned task** lies inside its outline, 4px in, and the name is on the session. A task that is done is a grey outline.
@@ -132,7 +135,8 @@ have names, four to a day and then "2 more".
 whole days with No. An agent's own choice, like 90 min, is one more button. Below it stands when: "Rings Saturday at
 11:20.", "Rings each time, next Tuesday at 14:00.", "That time has passed, so it will not ring.", or that notifications are off.
 **The notification** has the event's name, then "10:00 to 11:00. Hall 2", "Tomorrow, 14:30 to 16:30" or "Tomorrow, until
-2 January". One for each event; it goes when the event is over, moved or deleted.
+2 January". For a birthday "Birthday today, turns 28", for a reminder "17:00". One for each event; it goes when the event is over, moved or
+deleted, for a reminder a day later.
 
 ## Quote
 Centered under the band on Today: the title face at 19px, who said it in the typewriter face. Around
@@ -161,7 +165,7 @@ Black, an ivory line on top, the band in the colour of what is being changed, a 
 colour, one filled main button and a plain Close. Close by picking, tapping outside, or system back.
 | Sheet | Opens from | Contents |
 |---|---|---|
-| Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Event, Activity, Meal or Note files it. The first three go on to their own sheet with the text filled in, and are off with a photo. Meal needs a few words, Note takes a photo alone |
+| Capture | the action button on Today; `N` on PC | text and an optional photo, then Task, Event, Reminder, Activity, Meal or Note files it, in two rows of three. The first four go on to their own sheet with the text filled in, and are off with a photo. Meal needs a few words, Note takes a photo alone |
 | Switch screens | holding the action button | "Capture anything", which opens Capture; the places with icon, colour and one line of status |
 | Log a meal | the action button on Food | what you ate, optional photo (taken or chosen), Log meal |
 | Plan a meal | "Plan a meal" on Food, or Meal in the calendar's New event | what you will eat; When: Today, Tomorrow, a date; At what time: Any time, At an hour |
@@ -170,8 +174,11 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Note | the action button on Notes; a note there | the text, a photo, tags: a field for a new one, then those in use, the chosen ones filled. A photo opens over the whole screen; a tap there brings it closer |
 | New task | Capture → Task; "Add for tomorrow" | What needs doing?; When: Today, Tomorrow, Pick a date; At what time: Any time, From and to; Repeats: Never, Every day, Some days |
 | Edit task | Edit on the task page | the same, plus Counts for a habit; Save and Delete. When only for one-time tasks |
-| New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event, Task, Activity or Meal, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Belongs to: one label, new or in use |
+| New event | the action button on Calendar; New event or an empty hour on a PC; Capture → Event | Event, Reminder, Birthday, Task, Activity or Meal, in two rows of three, which keeps the words and the day; What is it?; How long: From and to, Whole days; the day; Repeats: Never, Every day, Some days, Every month, Every year, with Until; Place; Notes and links; Belongs to: one label, new or in use |
 | Edit event | an event, anywhere | the same; Save and Delete. For one that repeats, first which days both are for: Only this one, From this one on, All. It opens on the day that was tapped, with Only this one chosen |
+| New reminder | New event → Reminder; Capture → Reminder | Remind me to; Day and At; Repeats; when it will ring; Notes and links. Edit reminder is the same, and asks which days as for an event |
+| New birthday | New event → Birthday | Whose is it?; Day, Month, and Year, which can stay empty; "Turns 28 on Sunday, 14 March.", or "Next on Sunday, 14 March."; Remind me, That morning chosen; Notes and links. Edit birthday is the same |
+| Notes of an event | an event, birthday or reminder that has notes | its name, day and hours, the line from its row, then the notes with their links underlined, in rows of 44px, cut off after 40 letters; Close and Edit |
 | New activity | New event → Activity; Capture → Activity | Watched, Played, Trained, Other; What did you watch?; the last four names of that kind, which bring their place along; From and to, or Only the day; the habit it counts for, already chosen for a name that had one or is the habit's own. It has just ended after an hour, unless a day before was open. Below the hours how long it was. One still to come cannot be saved |
 | Edit activity | an activity, anywhere | the same; Save and Delete |
 | New subtasks | the action button on Subtasks | one on each line, Add 3 subtasks |

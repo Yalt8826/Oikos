@@ -11,15 +11,16 @@ type Props = {
   onNote: (text: string, photo: string | null) => void
   /** A task still needs its day, so it goes on to its own sheet. */
   onTask: (text: string) => void
-  /** The same for an event and an activity. */
+  /** The same for an event, a reminder and an activity. */
   onEvent: (text: string) => void
+  onReminder: (text: string) => void
   onActivity: (text: string) => void
   onMeal: (text: string, photo: string | null) => void
   onClose: () => void
 }
 
 /** Write first, or take a photo, and decide what it is afterwards. */
-export function CaptureSheet({ onNote, onTask, onEvent, onActivity, onMeal, onClose }: Props) {
+export function CaptureSheet({ onNote, onTask, onEvent, onReminder, onActivity, onMeal, onClose }: Props) {
   const [text, setText] = useState('')
   const { photo, ...picture } = useNewPhoto(TO_READ)
   const said = text.trim()
@@ -28,6 +29,7 @@ export function CaptureSheet({ onNote, onTask, onEvent, onActivity, onMeal, onCl
   const kinds: Kind[] = [
     { of: 'tasks', icon: 'tasks', label: 'Task', can: fits(200) && !photo, onChoose: () => onTask(said) },
     { of: 'calendar', icon: 'calendar', label: 'Event', can: fits(200) && !photo, onChoose: () => onEvent(said) },
+    { of: 'calendar', icon: 'reminder', label: 'Reminder', can: fits(200) && !photo, onChoose: () => onReminder(said) },
     { of: 'calendar', icon: 'played', label: 'Activity', can: fits(200) && !photo, onChoose: () => onActivity(said) },
     { of: 'food', icon: 'food', label: 'Meal', can: fits(1000), onChoose: () => onMeal(said, photo) },
     { of: 'notes', icon: 'notes', label: 'Note', can: fits(10_000) || photo !== null }, // the form's own: Ctrl+Enter

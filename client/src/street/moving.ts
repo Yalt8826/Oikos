@@ -19,19 +19,19 @@ export const canMove = (one: { event: CalendarEvent } | { task?: Task | undefine
   'event' in one ? one.event.starts_at !== null : one.task?.repeat_days === null && !one.done
 
 const AN_HOUR = 60
-/** What a planned meal takes up while it is moved. It has no end. */
-const A_MEAL = 30
+/** What a planned meal or a reminder takes up while it is moved. They have no end. */
+const A_MOMENT = 30
 
 /** Its name, and for how many minutes it is planned. */
 export function heldOne(street: Street, { kind, id, day }: Held): { title: string; long: number } | null {
   if (kind === 'event') {
     const event = street.events.find((one) => one.id === id)
     const hours = event && hoursOf(event)
-    return hours ? { title: event.title, long: hours.to - hours.from } : null
+    return hours ? { title: event.title, long: event.kind === 'reminder' ? A_MOMENT : hours.to - hours.from } : null
   }
   if (kind === 'meal') {
     const plan = street.planned_meals.find((one) => one.id === id)
-    return plan ? { title: plan.text, long: A_MEAL } : null
+    return plan ? { title: plan.text, long: A_MOMENT } : null
   }
   const task = street.tasks.find((one) => one.id === id)
   if (!task) return null
@@ -63,7 +63,7 @@ export function moveOp(street: Street, held: Held, to: Place, today: Day, newId:
   }
   const event = street.events.find(({ id }) => id === held.id)
   if (!event || (day === held.day && hours.starts_at === event.starts_at)) return null
-  const there = { day, last_day: day, ...hours }
+  const there = { day, last_day: day, ...hours, ...(event.kind === 'reminder' ? { ends_at: hours.starts_at } : {}) }
   if (event.repeat_days === null) return { do: 'edit-event', id: event.id, change: there }
   const { actor: _, skip: __, ...values } = event
   const instead = { ...values, ...there, id: newId, repeat_days: null, until: null }

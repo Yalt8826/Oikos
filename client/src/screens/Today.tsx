@@ -139,7 +139,7 @@ export function Today(props: Props) {
     <Section of="calendar" icon="calendar" title="Events" label="Events today">
       <ul className="card">
         {events.map((event) => (
-          <EventRow key={event.id} event={event} over={isOver(event, today, now)} onOpen={() => onEvent(event, today)} />
+          <EventRow key={event.id} event={event} day={today} over={isOver(event, today, now)} onOpen={() => onEvent(event, today)} />
         ))}
       </ul>
     </Section>
@@ -222,7 +222,7 @@ export function Today(props: Props) {
         {tomorrow.length + eventsTomorrow.length > 0 && (
           <ul className="card">
             {eventsTomorrow.map((event) => (
-              <EventRow key={event.id} event={event} onOpen={() => onEvent(event, addDays(today, 1))} />
+              <EventRow key={event.id} event={event} day={addDays(today, 1)} onOpen={() => onEvent(event, addDays(today, 1))} />
             ))}
             {tomorrow.map((task) => (
               <ComingRow

@@ -1,3 +1,4 @@
+import { turns } from './birthdays'
 import { clockAt, hoursOf } from './calendar'
 import { addDays, dateName, dateOf, daysFrom, type Day } from './days'
 import type { CalendarEvent, Op } from './ops'
@@ -62,6 +63,7 @@ function momentOf(event: CalendarEvent, day: Day): number | null {
   return wallClock(day, (hoursOf(event)?.from ?? WHOLE_DAYS_FROM) - event.remind)
 }
 
+/** A reminder ends when it starts, so its hours come to a whole day: that long it can still ring late. */
 function endOf(event: CalendarEvent, day: Day): number {
   const hours = hoursOf(event)
   if (hours) return wallClock(day, hours.to)
@@ -75,11 +77,12 @@ function wallClock(day: Day, minutes: number): number {
 }
 const clockOf = (at: number) => clockAt(new Date(at).getHours() * 60 + new Date(at).getMinutes())
 
-/** '10:00 to 11:00. Hall 2', 'Tomorrow, 14:30 to 16:30', 'Tomorrow, until 2 January' */
+/** '10:00 to 11:00. Hall 2', 'Tomorrow, 14:30 to 16:30', 'Tomorrow, until 2 January', 'Birthday today, turns 28' */
 function textOf(event: CalendarEvent, day: Day, today: Day): string {
-  const { starts_at, ends_at, last_day, repeat_days, place } = event
+  const { kind, starts_at, ends_at, last_day, repeat_days, place } = event
   const date = day === today ? 'today' : dayFrom(day, today)
-  const hours = starts_at === null ? '' : `${starts_at} to ${ends_at}`
+  if (kind === 'birthday') return [`Birthday ${date}`, turns(event, day)].filter(Boolean).join(', ')
+  const hours = starts_at === null ? '' : kind === 'reminder' ? starts_at : `${starts_at} to ${ends_at}`
   const until = repeat_days === null && last_day > day ? `until ${dateName(last_day)}` : ''
   const when = [day === today && hours ? '' : date, hours, until].filter(Boolean).join(', ')
   return [when.charAt(0).toUpperCase() + when.slice(1), place].filter(Boolean).join('. ')

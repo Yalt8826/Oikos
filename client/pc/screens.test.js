@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { screenAt } from './screens.js'
+import { isOutside, screenAt } from './screens.js'
 
 const folder = mkdtempSync(join(tmpdir(), 'oikos-'))
 const root = join(folder, 'screens')
@@ -25,4 +25,9 @@ test('nothing outside the screens is ever handed out', async () => {
   for (const path of ['/../secret.js', '/%2e%2e/secret.js', '/assets/..%2f..%2fsecret.js']) {
     expect(await textAt(path)).toBeUndefined()
   }
+})
+
+test('only an address on the web is opened in the browser', () => {
+  expect(['https://meet.google.com/abc', 'HTTP://a.in'].map(isOutside)).toEqual([true, true])
+  expect(['file:///etc/passwd', 'app://oikos/', 'javascript:alert(1)', 'smb://x', ''].some(isOutside)).toBe(false)
 })

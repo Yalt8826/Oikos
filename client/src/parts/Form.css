@@ -295,3 +295,22 @@ ul.said li + li {
   flex: 1;
   min-width: 0;
 }
+/* The month needs the most room. */
+.two-fields.born > :nth-child(1) {
+  flex: 0.55;
+}
+.two-fields.born > :nth-child(2) {
+  flex: 1.35;
+}
+/* Six kinds in two rows of three. */
+.what-kind .options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* What an event has to read, between two lines. */
+.to-read {
+  margin-top: 14px;
+  padding: 12px 0;
+  border: solid var(--rule);
+  border-width: 1px 0;
+}

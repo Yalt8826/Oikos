@@ -1,5 +1,6 @@
+import { turns } from '../street/birthdays'
 import { dayFrom, repeats, type TodayTask } from '../street/views'
-import { dateName, dayOf, type Day, type DayEnd } from '../street/days'
+import { dateName, dayOf, weekdayName, type Day, type DayEnd } from '../street/days'
 import { ACTIVITY_KINDS, timeIn } from '../street/activities'
 import type { Activity, CalendarEvent, Change, Habit, Page, Session, Task } from '../street/ops'
 import { endOf, isHome, type Pomodoro, type Work } from '../street/pomodoro'
@@ -31,13 +32,23 @@ export function laterLine(task: Task, day: Day, habits: readonly Habit[], today:
   return joinLines(task.due > today ? `From ${dayFrom(day, today)}` : '', taskLine(task, habits))
 }
 
-/** 'College. Hall 2. Mon, Wed, Fri' */
-export const eventLine = ({ label, place, repeat_days, day, last_day }: CalendarEvent) =>
-  joinLines(
+/** 'College. Hall 2. Mon, Wed, Fri', 'Reminder. Every month', and on one of its days: 'Birthday. Turns 28' */
+export function eventLine(event: CalendarEvent, on: Day): string {
+  const { kind, label, place, repeat_days, day, last_day } = event
+  if (kind === 'birthday') return joinLines('Birthday', capital(turns(event, on)), place)
+  return joinLines(
+    kind === 'reminder' ? 'Reminder' : '',
     label,
     place,
     repeat_days !== null ? repeats(repeat_days) : last_day > day ? `${dateName(day)} to ${dateName(last_day)}` : '',
   )
+}
+
+/** 'Monday, 4 January, 10:00 to 11:00', for a reminder 'Monday, 4 January, 17:00' */
+export function eventWhen({ kind, starts_at, ends_at }: CalendarEvent, on: Day): string {
+  const hours = starts_at === null ? '' : kind === 'reminder' ? `, ${starts_at}` : `, ${starts_at} to ${ends_at}`
+  return `${weekdayName(on)}, ${dateName(on)}${hours}`
+}
 
 /** 'Watched. 2 h 30 min. PVR' */
 export const activityLine = (activity: Activity) =>

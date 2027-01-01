@@ -43,7 +43,8 @@ export function Reminds({ event, onChange }: Props) {
   )
 }
 
-function When({ event }: Pick<Props, 'event'>) {
+/** 'Rings Saturday at 11:20.', or why it will not. */
+export function When({ event }: Pick<Props, 'event'>) {
   const now = useMinutes()
   const [silent, setSilent] = useState(false)
   useEffect(() => {

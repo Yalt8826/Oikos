@@ -41,8 +41,10 @@ import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
 import { doneLine, pagesLine } from './screens/words'
 import { ActivitySheet } from './sheets/ActivitySheet'
+import { BirthdaySheet } from './sheets/BirthdaySheet'
 import { CaptureSheet } from './sheets/CaptureSheet'
 import { EndDaySheet } from './sheets/EndDaySheet'
+import { EventLook } from './sheets/EventLook'
 import { EventSheet } from './sheets/EventSheet'
 import { HabitSheet } from './sheets/HabitSheet'
 import { MealSheet, NewMealSheet } from './sheets/MealSheet'
@@ -74,7 +76,10 @@ type Shown =
   | { sheet: 'capture' }
   /** AnyKind: a new one from the calendar, which may still turn out to be another kind. */
   | { sheet: 'task'; task?: Task; subject?: string; due?: Day; from?: string | undefined; anyKind?: boolean }
-  | { sheet: 'event'; event?: CalendarEvent; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
+  | { sheet: 'event' | 'reminder'; event?: CalendarEvent; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
+  | { sheet: 'birthday'; event?: CalendarEvent; title?: string; day?: Day; anyKind?: boolean }
+  /** An event of any kind that has notes, to read them. */
+  | { sheet: 'look'; event: CalendarEvent; day: Day }
   | { sheet: 'activity'; activity?: Activity; title?: string; day?: Day; from?: string | undefined; anyKind?: boolean }
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'new-session'; task: Task; subtask: string | null }
@@ -95,6 +100,9 @@ const SHEETS: Record<Shown['sheet'], { label: string; of: Owner }> = {
   capture: { label: 'Capture', of: 'home' },
   task: { label: 'Task', of: 'tasks' },
   event: { label: 'Event', of: 'calendar' },
+  reminder: { label: 'Reminder', of: 'calendar' },
+  birthday: { label: 'Birthday', of: 'calendar' },
+  look: { label: 'Notes', of: 'calendar' },
   activity: { label: 'Activity', of: 'calendar' },
   habit: { label: 'Habit', of: 'habits' },
   'new-session': { label: 'New session', of: 'tasks' },
@@ -226,8 +234,11 @@ function Street() {
   }
   const capture = () => show({ sheet: 'capture' })
   const newEvent = (day: Day, from?: string) => show({ sheet: 'event', day, from, anyKind: true })
+  const editEvent = (event: CalendarEvent, day: Day) => show({ sheet: event.kind ?? 'event', event, day })
+  const openEvent = (event: CalendarEvent, day: Day) => (event.notes ? show({ sheet: 'look', event, day }) : editEvent(event, day))
   const asKind: AsKind = (kind, title, day, from) => {
-    if (kind === 'event' || kind === 'activity') return show({ sheet: kind, title, day, from, anyKind: true })
+    if (kind === 'birthday') return show({ sheet: kind, title, day, anyKind: true })
+    if (kind === 'event' || kind === 'reminder' || kind === 'activity') return show({ sheet: kind, title, day, from, anyKind: true })
     const evening = from && isNight(from) ? addDays(day, -1) : day
     if (kind === 'task') show({ sheet: 'task', subject: title, due: evening, from, anyKind: true })
     else show({ sheet: 'plan', text: title, day: evening, at: from, anyKind: true })
@@ -475,7 +486,7 @@ function Street() {
             onShow={setCalendarShows}
             onNew={newEvent}
             onMove={move}
-            onEvent={(event, on) => show({ sheet: 'event', event, day: on })}
+            onEvent={openEvent}
             onActivity={(activity) => show({ sheet: 'activity', activity })}
             onTask={openTask}
             onMeal={(meal) => show({ sheet: 'meal', meal })}
@@ -506,7 +517,7 @@ function Street() {
             view={view}
             today={today}
             onTask={openTask}
-            onEvent={(event, on) => show({ sheet: 'event', event, day: on })}
+            onEvent={openEvent}
             onAddTomorrow={() => show({ sheet: 'task', due: addDays(today, 1) })}
             onNewHabit={() => show({ sheet: 'habit' })}
             onTasks={() => go({ place: 'tasks' })}
@@ -581,6 +592,7 @@ function Street() {
             key={number}
             onTask={(subject) => show({ sheet: 'task', subject })}
             onEvent={(title) => show({ sheet: 'event', title })}
+            onReminder={(title) => show({ sheet: 'reminder', title })}
             onActivity={(title) => show({ sheet: 'activity', title })}
             onNote={(text, photo) => {
               addPage({ text, photo })
@@ -616,9 +628,32 @@ function Street() {
             }}
           />
         )}
-        {what.sheet === 'event' && (
+        {what.sheet === 'look' && (
+          <EventLook
+            key={number}
+            event={what.event}
+            day={what.day}
+            onEdit={() => editEvent(what.event, what.day)}
+            onClose={close}
+          />
+        )}
+        {what.sheet === 'birthday' && (
+          <BirthdaySheet
+            key={number}
+            today={today}
+            event={what.event}
+            title={what.title}
+            day={what.day}
+            onKind={what.anyKind ? asKind : undefined}
+            onAdded={showAdded}
+            onClose={close}
+            onDelete={remove}
+          />
+        )}
+        {(what.sheet === 'event' || what.sheet === 'reminder') && (
           <EventSheet
             key={number}
+            kind={what.sheet}
             today={today}
             events={street.events}
             event={what.event}

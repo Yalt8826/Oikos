@@ -56,7 +56,7 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity
         <Section of="calendar" icon="calendar" title="Events">
           <ul className="card">
             {events.map((event) => (
-              <EventRow key={event.id} event={event} over={day === today && isOver(event, day, now)} onOpen={() => onEvent(event, day)} />
+              <EventRow key={event.id} {...{ event, day }} over={day === today && isOver(event, day, now)} onOpen={() => onEvent(event, day)} />
             ))}
           </ul>
         </Section>
@@ -126,7 +126,7 @@ export function DayLists({ view, day, today, hidden, coming, onEvent, onActivity
 
 export function isOver(event: CalendarEvent, day: Day, now: number): boolean {
   const hours = hoursOf(event)
-  return hours !== null && hours.to <= minutesOn(day, new Date(now))
+  return hours !== null && (event.kind === 'reminder' ? hours.from : hours.to) <= minutesOn(day, new Date(now))
 }
 
 /** Ticked on the day itself; a day that is over only says so. */
@@ -179,6 +179,7 @@ export function WholeDay({ view, day, today, hidden, onEvent, onActivity, onTask
     <div className="whole-day" role="group" aria-label={`${dateName(day)}, without an hour`}>
       {events.map((event) => (
         <button key={event.id} type="button" className="planned" onClick={() => onEvent(event, day)}>
+          {event.kind === 'birthday' && <Icon name="birthday" size={18} weight={2.2} />}
           {event.title}
         </button>
       ))}

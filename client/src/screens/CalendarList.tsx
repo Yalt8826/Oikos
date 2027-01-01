@@ -33,7 +33,7 @@ export function CalendarList({ view, today, onEvent, onActivity, onTask, onPlan 
     const on = year ? dayName(item.day, today) : ''
     if ('event' in item) {
       const over = item.day < today || (item.day === today && isOver(item.event, today, now))
-      return <EventRow key={item.key} event={item.event} on={on} over={over} onOpen={() => onEvent(item.event, item.day)} />
+      return <EventRow key={item.key} event={item.event} day={item.day} on={on} over={over} onOpen={() => onEvent(item.event, item.day)} />
     }
     if ('activity' in item) {
       return <ActivityRow key={item.key} activity={item.activity} on={on} onOpen={() => onActivity(item.activity)} />

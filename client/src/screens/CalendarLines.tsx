@@ -47,6 +47,7 @@ export function Lines({ events, activities, tasks, onEvent, onActivity, dragFrom
       {events.slice(0, room).map((event) => (
         <Line key={event.id} isWhole={event.starts_at === null} onOpen={onEvent && (() => onEvent(event))}>
           {event.starts_at && <time>{event.starts_at}</time>}
+          {event.kind === 'birthday' && <Icon name="birthday" size={16} weight={2.2} />}
           <span>{event.title}</span>
         </Line>
       ))}

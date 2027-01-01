@@ -41,6 +41,15 @@ describe('an event', () => {
     expect(move(held('event', 'exam'), TODAY, 600)).toBeNull()
     expect(move(held('event', 'lecture', '2026-12-28'), '2026-12-28', 600)).toBeNull()
   })
+  test('a reminder stays a moment, also one day of many', () => {
+    const call: CalendarEvent = { ...EXAM, id: 'call', kind: 'reminder', title: 'Call', starts_at: '17:00', ends_at: '17:00', remind: 0 }
+    const pills: CalendarEvent = { ...call, id: 'pills', repeat_days: '0123456' }
+    const with_ = { ...street, events: [call, pills] }
+    expect(heldOne(with_, held('event', 'call'))).toEqual({ title: 'Call', long: 30 })
+    const put = (id: string) => moveOp(with_, held('event', id), { day: TODAY, from: 1080 }, TODAY, 'new')
+    expect(put('call')).toMatchObject({ change: { starts_at: '18:00', ends_at: '18:00' } })
+    expect(put('pills')).toMatchObject({ instead: { kind: 'reminder', starts_at: '18:00', ends_at: '18:00', repeat_days: null, remind: 0 } })
+  })
   test('after midnight it is on the next date', () => {
     expect(move(held('event', 'exam'), TODAY, 1470)).toMatchObject({ change: { day: '2026-12-24', starts_at: '00:30', ends_at: '02:00' } })
   })

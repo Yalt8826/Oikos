@@ -3,6 +3,9 @@ const SHAPES = {
   today: 'M3 21V6h16v8H8v-3.5h6',
   /** A sundial. */
   calendar: 'M4 17a8 8 0 0 1 16 0zM12 17V5.5M12 17l5-5.2M3 21h18',
+  /** A cake with one candle, and a bell. */
+  birthday: 'M4 20.500v-8h16v8zM4 16.500c2.700 2 5.300-2 8 0s5.300 2 8 0M12 12.500V8.500M12 3c1.700 2 1.700 3.500 0 3.500s-1.700-1.500 0-3.500z',
+  reminder: 'M6 17v-6a6 6 0 0 1 12 0v6M3.500 17h17M10.500 20.500h3M12 5V3',
   /** The kinds of activities: a screen, a die, a dumbbell, and a spark for all the rest. */
   watched: 'M3.5 5h17v12h-17zM10.5 8.5l4 2.500-4 2.500zM8 21h8',
   played: 'M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01',

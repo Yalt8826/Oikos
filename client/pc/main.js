@@ -1,8 +1,8 @@
 /** The app on a PC: a window with the screens inside it. docs/adr/004-pc-app.md */
-import { app, BrowserWindow, Menu, net, protocol } from 'electron'
+import { app, BrowserWindow, Menu, net, protocol, shell } from 'electron'
 import { join } from 'node:path'
 import process from 'node:process'
-import { screenAt } from './screens.js'
+import { isOutside, screenAt } from './screens.js'
 
 const SERVER = process.env.OIKOS_SERVER ?? 'https://oikos.yalt8826.com'
 const HOME = 'app://oikos'
@@ -91,7 +91,11 @@ function open() {
   window.on('closed', () => (window = undefined))
 
   const page = window.webContents
-  page.setWindowOpenHandler(() => ({ action: 'deny' }))
+  // A link in a note opens in the browser, never in a window of the app.
+  page.setWindowOpenHandler(({ url }) => {
+    if (isOutside(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
   page.on('will-navigate', (event) => {
     if (!event.url.startsWith(`${HOME}/`)) event.preventDefault()
   })

@@ -16,6 +16,9 @@ const RULES =
   "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; " +
   "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
 
+/** What a link in a note may open, in the browser: never a file or a program of this PC. */
+export const isOutside = (address) => /^https?:\/\//i.test(address)
+
 /** The built file at an address. Addresses without an ending, like /tasks, are the page's own. */
 export async function screenAt(root, pathname) {
   const name = extname(pathname) ? decodeURIComponent(pathname) : 'index.html'

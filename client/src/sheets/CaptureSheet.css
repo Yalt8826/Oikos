@@ -1,12 +1,12 @@
 .keep-as {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-top: 14px;
 }
-/* Five side by side, so the drawing is above the word. */
+/* The drawing is above the word. */
 .keep-as button {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;

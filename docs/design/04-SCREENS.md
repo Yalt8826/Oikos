@@ -154,7 +154,7 @@ the month, hours and place first.
 - **Week,** on a phone **3 days:** the days beside each other by the clock (03 §Events). The arrows turn it by as many days as it shows.
   A tap on an empty hour is a new event there. On a phone the names above the hours are too small to hit, so a tap on them opens the day.
 - **Day:** its tasks and habits in a line, then the hours (03 §Events).
-- **List:** a field that finds an event, an activity or a task by its words, place or label, then the days that have something, two
+- **List:** a field that finds an event, an activity or a task by its words, place, label or notes, then the days that have something, two
   weeks and then "Show two more weeks". Repeating tasks are left out: they would be on every day.
 **Which day a thing is on:** an event or an activity on its date, also at 01:30. A task that is done, on the day it was done; one that
 is open, on the day it is due, or on today if that is over. Sessions, meals and habits on the app's day, which ends at 04:00.
@@ -162,10 +162,12 @@ is open, on the day it is due, or on today if that is over. Sessions, meals and 
 **What was done more than two weeks ago** is fetched for the month that is shown, and a sentence says so when there is no
 connection. Events are always there.
 **A reminder** is chosen in the event's sheet, which says when it will ring. A tap on the notification opens that day here.
+**A lecture online, in one minute:** a tap on it, a tap on the link. What has notes opens to be read, and Edit is the button below.
+**A birthday** is in all views with a cake, and the word "birthday" in the list finds all of them.
 **One cancelled lecture:** a tap on that day's lecture, Delete. The line with Undo says which day it was.
 **A free hour for a problem set:** on a PC it is dragged from the row above the hours into the gap. On a phone, Edit task, From and to.
 **A task with hours that was not done** stands on the next day without them, among those that have none.
-**Not on this screen:** guests, sharing, video links, other time zones.
+**Not on this screen:** guests, sharing, making video calls, other time zones.
 
 ### 12. Closed apps (phone only)
 **Purpose:** which apps are shut while a session runs (ADR-014).

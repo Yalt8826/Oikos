@@ -112,9 +112,14 @@ export type Quote = {
   day: Day
 }
 
+/** A birthday is whole days by year. A reminder ends when it starts, and rings then. docs/adr/015 */
+export type EventKind = 'event' | 'birthday' | 'reminder'
 /** What takes place at a time. Its days and hours are those on the wall, not moments. */
 export type CalendarEvent = {
   id: string
+  /** Missing from a copy kept before there were others, as are born and notes. */
+  kind?: EventKind
+  /** Of a birthday: whose it is. */
   title: string
   /** Repeating: the first day it can fall on. */
   day: Day
@@ -135,6 +140,10 @@ export type CalendarEvent = {
   label: string
   /** Minutes before it starts, whole days counting from 09:00. Missing from a copy kept before there were any. */
   remind?: number | null
+  /** The year, for a birthday where it is known. */
+  born?: number | null
+  /** With links in it. */
+  notes?: string
   actor: string
 }
 
@@ -204,6 +213,8 @@ export type HabitChange = Partial<Pick<Habit, 'name' | 'per_week' | 'repeat_days
 export type PlanChange = Partial<Omit<PlannedMeal, 'id' | 'actor'>>
 export type PageChange = Partial<Pick<Page, 'text' | 'tags'>>
 export type EventValues = Omit<CalendarEvent, 'id' | 'actor' | 'skip'>
+/** What an event is, it stays. */
+export type EventChange = Partial<Omit<EventValues, 'kind'>>
 export type ActivityValues = Omit<Activity, 'id' | 'actor'>
 export type SessionChange = Partial<Omit<Session, 'id' | 'task_id' | 'actor'>>
 
@@ -251,7 +262,7 @@ export type Op =
   | { do: 'edit-quote'; id: string; change: Partial<Pick<Quote, 'text' | 'author'>> }
   | { do: 'delete-quote'; id: string }
   | { do: 'add-event'; event: { id: string } & EventValues }
-  | { do: 'edit-event'; id: string; change: Partial<EventValues> }
+  | { do: 'edit-event'; id: string; change: EventChange }
   | { do: 'delete-event'; id: string }
   /** To some days of a series. */
   | ({ do: 'change-days' } & DaysChange)

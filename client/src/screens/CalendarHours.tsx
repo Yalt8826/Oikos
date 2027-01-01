@@ -129,6 +129,7 @@ function Column({ view, today, day, moving, blocks, meals, plans, current, first
                 ? () => onTask(block.task)
                 : task && (() => onTask(task))
         const kind = 'event' in block ? 'event' : 'task'
+        const rings = 'event' in block && block.event.kind === 'reminder'
         const held = ('event' in block || 'task' in block) && canMove(block) ? heldName({ kind, id: key, day }) : undefined
         const end = Math.min(to, last * 60)
         const inset = isInside ? 4 : 0
@@ -150,10 +151,11 @@ function Column({ view, today, day, moving, blocks, meals, plans, current, first
               left: `calc(${(lane / lanes) * 100}% + ${inset}px)`,
               width: `calc(${100 / lanes}% - ${2 * inset}px)`,
             }}
-            aria-label={`${title}${part ? `, ${part}` : ''}, ${clockAt(from)} to ${clockAt(to)}`}
+            aria-label={`${title}${part ? `, ${part}` : ''}, ${clockAt(from)}${rings ? '' : ` to ${clockAt(to)}`}`}
             disabled={!open}
             onClick={open}
           >
+            {rings && <Icon name="reminder" size={14} weight={2.4} />}
             {!isCovered && <strong style={shared?.title}>{title}</strong>}
             {part && <em style={shared?.part}>{part}</em>}
             {!isCovered && about && (!shared || shared.hasRoom || long < TWO_LINES) && <span>{about}</span>}

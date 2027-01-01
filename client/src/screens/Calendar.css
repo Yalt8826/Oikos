@@ -260,6 +260,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The bell of a reminder. */
+.hours .block > svg {
+  align-self: center;
+}
 .hours .block[data-short] :is(strong, em, span) {
   flex: 0 1 auto;
 }

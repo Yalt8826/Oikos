@@ -40,3 +40,9 @@
 .event-row[data-over] :is(.subject, strong) {
   color: var(--text-quiet);
 }
+/* There is something to read. */
+.event-row .subject svg {
+  margin-left: 7px;
+  color: var(--text-quiet);
+  vertical-align: -2px;
+}

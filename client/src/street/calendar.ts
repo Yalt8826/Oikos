@@ -31,7 +31,7 @@ export const eventsOn = (street: Pick<Street, 'events'>, day: Day): CalendarEven
     .filter((event) => takesPlace(event, day))
     .sort((a, b) => (a.starts_at ?? '').localeCompare(b.starts_at ?? ''))
 
-/** Minutes since midnight. One that ends the next morning goes on beyond 24 hours. */
+/** Minutes since midnight. One that ends the next morning goes on beyond 24 hours, and so does a reminder. */
 export function hoursOf({ starts_at, ends_at }: Pick<CalendarEvent, 'starts_at' | 'ends_at'>) {
   if (starts_at === null || ends_at === null) return null
   const [from, to] = [minutes(starts_at), minutes(ends_at)]
@@ -188,7 +188,10 @@ type OnDay = {
 export function blocksOn({ events, activities, tasks, sessions }: OnDay, day: Day, now: Date): (Block & Lane)[] {
   const planned = events.flatMap((event): Block[] => {
     const hours = hoursOf(event)
-    return hours ? [{ ...hours, key: event.id, title: event.title, about: event.place, event }] : []
+    if (!hours) return []
+    // A reminder is a moment: as long as its name needs.
+    const to = event.kind === 'reminder' ? hours.from + SHORTEST : hours.to
+    return [{ from: hours.from, to, key: event.id, title: event.title, about: event.place, event }]
   })
   const done = activities.flatMap((activity): Block[] => {
     const hours = hoursOf(activity)
@@ -249,12 +252,15 @@ export function comingUp(street: Street, today: Day, days: number): { day: Day; 
     .filter(({ rows }) => rows.length > 0)
 }
 
-/** Every event, task, activity and planned meal with these words in it, each one once: the next first, then the last of those over. */
+/**
+ * Every event, task, activity and planned meal with these words in it, each one once: the next first, then the last
+ * of those over. 'Birthday' finds all birthdays.
+ */
 export function findIn(street: Street, words: string, today: Day): { coming: Listed[]; earlier: Listed[] } {
   const wanted = words.trim().toLowerCase()
   const has = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted))
   const events = street.events
-    .filter(({ title, place, label }) => has(title, place, label))
+    .filter(({ title, place, label, notes = '', kind }) => has(title, place, label, notes, kind === 'event' ? '' : (kind ?? '')))
     .map((event): Listed => ({ key: event.id, day: nextOn(event, today) ?? lastOn(event), event }))
   const tasks = street.tasks
     .filter(({ subject }) => has(subject))

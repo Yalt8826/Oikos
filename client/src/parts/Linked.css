@@ -1,0 +1,15 @@
+.linked {
+  font-size: 17px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* As high as a button: the lecture begins in a minute. */
+.linked a {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--own);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

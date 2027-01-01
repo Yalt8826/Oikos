@@ -1449,6 +1449,110 @@ test('what an event cannot be is said, and cannot be saved', async () => {
   expect(about.getByText('None of its days comes before it ends.')).toBeTruthy()
 })
 
+test('a birthday: the year can stay empty, and with it the calendar says how old', async () => {
+  notifications()
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button('30 December, 1 task'))
+  fireEvent.click(await button(/^New event/))
+  type(sheet('Event').getByLabelText('What is it?'), 'Ana')
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Birthday' }))
+  const about = sheet('Birthday')
+  const add = about.getByRole<HTMLButtonElement>('button', { name: 'Add birthday' })
+  expect(about.getByLabelText<HTMLInputElement>('Whose is it?').value).toBe('Ana')
+  expect(about.getByText('Next on Wednesday, 30 December.')).toBeTruthy()
+  expect(about.getByText('Rings each time, next 30 December at 09:00.')).toBeTruthy()
+
+  type(about.getByLabelText('Day'), '29')
+  type(about.getByLabelText('Month'), '02')
+  expect(about.getByText('Next on Sunday, 28 February. In other years it is on 28 February.')).toBeTruthy()
+  type(about.getByLabelText('Year'), '199')
+  expect(about.getByText('The year needs all four digits, or none.')).toBeTruthy()
+  type(about.getByLabelText('Year'), '1999')
+  expect(about.getByText('There is no such day.')).toBeTruthy()
+  type(about.getByLabelText('Year'), '2030')
+  expect(add.disabled).toBe(true)
+
+  type(about.getByLabelText('Day'), '28')
+  type(about.getByLabelText('Month'), '12')
+  expect(about.getByText('That day is still to come.')).toBeTruthy()
+  type(about.getByLabelText('Year'), '1999')
+  expect(about.getByText('Turns 27 on Monday, 28 December.')).toBeTruthy()
+  fireEvent.click(add)
+  await waitFor(() => expect(wrote).toHaveLength(1))
+  expect(wrote[0]).toMatchObject({
+    path: '/events',
+    body: { kind: 'birthday', title: 'Ana', day: '1999-12-28', last_day: '1999-12-28', repeat_days: 'year', remind: 0, born: 1999, notes: '' },
+  })
+  expect((await button('Open Ana')).textContent).toContain('Birthday. Turns 27') // its day is shown
+
+  // It is one for all years, so nothing asks which of them is meant.
+  fireEvent.click(await button('Open Ana'))
+  expect(about.queryByText('It repeats. Change')).toBeNull()
+  type(about.getByLabelText('Year'), '')
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[1]?.body).toEqual({ day: '2024-12-28', last_day: '2024-12-28', born: null }))
+})
+
+test('a reminder: an hour without an end, which is when it rings', async () => {
+  notifications()
+  history.replaceState(null, '', '/calendar')
+  await start()
+  fireEvent.click(await button(/^New event/))
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Reminder' }))
+  const about = sheet('Reminder')
+  expect(about.queryByLabelText('To')).toBeNull()
+  expect(about.queryByLabelText('Place')).toBeNull()
+  type(about.getByLabelText('Remind me to'), 'Call the bank')
+  type(about.getByLabelText('At'), '18:05')
+  expect(about.getByText('That time has passed, so it will not ring.')).toBeTruthy()
+  type(about.getByLabelText('At'), '19:30')
+  expect(about.getByText('Rings today at 19:30.')).toBeTruthy()
+  fireEvent.click(about.getByRole('button', { name: 'Every day' }))
+  fireEvent.click(about.getByRole('button', { name: 'Add reminder' }))
+  await waitFor(() => expect(wrote).toHaveLength(1))
+  expect(wrote[0]?.body).toMatchObject({
+    ...{ kind: 'reminder', title: 'Call the bank', day: WEDNESDAY, starts_at: '19:30', ends_at: '19:30' },
+    ...{ repeat_days: '0123456', remind: 0 },
+  })
+  const row = await button('Open Call the bank')
+  expect(row.textContent).toContain('Reminder. Every day')
+  expect(row.textContent).not.toContain('to 19:30')
+
+  // One day of it stays a reminder.
+  fireEvent.click(row)
+  type(about.getByLabelText('At'), '20:00')
+  fireEvent.click(about.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[1]?.body).toMatchObject({ instead: { kind: 'reminder', starts_at: '20:00', ends_at: '20:00', repeat_days: null } }))
+})
+
+test('captured as a reminder, it goes on to its hour', async () => {
+  await start()
+  fireEvent.click(await button(/^Capture\./))
+  type(sheet('Capture').getByLabelText('What is it?'), 'Renew the passport')
+  fireEvent.click(sheet('Capture').getByRole('button', { name: 'Reminder' }))
+  expect(sheet('Reminder').getByLabelText<HTMLInputElement>('Remind me to').value).toBe('Renew the passport')
+})
+
+test('an event with notes opens to be read, with its links to tap', async () => {
+  const notes = 'Bring the sheet.\nhttps://www.meet.example.com/abc-defg'
+  street = { ...street, events: [{ ...LAB, notes }, event('event-walk', { title: 'Walk' })] }
+  await start()
+  fireEvent.click(await button('Open Database lab'))
+  const read = sheet('Notes')
+  expect(read.getByText('Wednesday, 23 December, 14:00 to 16:00')).toBeTruthy()
+  const link = read.getByRole<HTMLAnchorElement>('link', { name: 'meet.example.com/abc-defg' })
+  expect([link.getAttribute('href'), link.target]).toEqual(['https://www.meet.example.com/abc-defg', '_blank'])
+  fireEvent.click(read.getByRole('button', { name: 'Edit' }))
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'All' }))
+  expect(sheet('Event').getByLabelText<HTMLTextAreaElement>('Notes and links').value).toBe(notes)
+  type(sheet('Event').getByLabelText('Notes and links'), '')
+  fireEvent.click(sheet('Event').getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(wrote[0]).toMatchObject({ path: '/events/event-lab', body: { notes: '' } }))
+  fireEvent.click(await button('Open Walk')) // nothing to read, so it is the form at once
+  expect(sheet('Event').getByRole('heading', { name: 'Edit event' })).toBeTruthy()
+})
+
 test('in the calendar a new event may turn out to be a task, with its words and its day', async () => {
   history.replaceState(null, '', '/calendar')
   await start()

@@ -84,6 +84,9 @@ in ~2–3 weekends.
 ### 5. Calendar (since `v1.3`)
 - **Events:** a name, and a time or whole days, one or several; a place; one label, like College. They repeat on chosen
   weekdays, by month or by year, until a day if wanted. Agents add and change them too.
+- **Birthdays and reminders** (ADR-015) are events of their own kind. A birthday comes every year and says how old someone gets, if
+  the year is known. A reminder is an hour at which it rings, without an end.
+- **Notes with links** can be written on all of them. What has notes opens to be read, and a tap on a link opens the browser.
 - **An event is on its date and at the hour on the wall.** 01:30 on Friday is Friday, not Thursday's evening as for a tick;
   an end before the start is the next morning.
 - **Activities** are what was done for its own sake: a film or a show, a game, the gym. A kind (watched, played, trained,
@@ -96,7 +99,7 @@ in ~2–3 weekends.
   Whole days ring at 09:00, that morning or the day before. Each device works it out from its own copy (ADR-008).
 - Month, week (three days on a phone), day and list. Events and activities have one colour, the calendar's; labels tell them apart.
 - A repeating event is one entry. A change or a delete is for only one day, from that day on, or for all (ADR-009).
-- Left out: guests, sharing, video links, booking pages, several time zones.
+- Left out: guests, sharing, making video calls, booking pages, several time zones.
 
 ### Infrastructure (v1 IN)
 - First-party login (the app asks you once; single user).
@@ -131,7 +134,7 @@ email ingest · goals/projects boards · multi-user anything.
 |---|---|
 | **Login** | once; session persists |
 | **Today** | a quote, today's tasks (one-time + recurring due), tick/subtask state, food totals, tomorrow, capture button |
-| **Calendar** | month, day by the clock, and list with a search; events, tasks, habits, sessions and meals |
+| **Calendar** | month, day by the clock, and list with a search; events, birthdays, reminders, tasks, habits, sessions and meals |
 | **Agents** | what agents changed in two weeks, with Undo |
 | **Tasks** | every task: to do, repeating, finished lately |
 | **Task page** | every past session, every note, edit/delete; subtasks, each with its own sessions and notes; New session opens its own page with the timer and note; Log a past session adds one that was not timed |
@@ -140,7 +143,7 @@ email ingest · goals/projects boards · multi-user anything.
 | **Habits** | heatmap gallery, one grid per habit, tick today, add a habit |
 | **Settings** | the quotes, sign out; on the phone, the apps that are closed during a session |
 
-Sheets: capture · log a meal · new/edit task · new/edit event · new/edit activity · new/edit session · edit note · quote · new habit · switch screens.
+Sheets: capture · log a meal · new/edit task · new/edit event, reminder or birthday · notes of an event · new/edit activity · new/edit session · edit note · quote · new habit · switch screens.
 
 ## Data model sketch
 ```
@@ -151,8 +154,10 @@ day_end(day, ended_at)                                           -- ended by han
 task(id, subject, due, repeat_days, starts_at, ends_at)         -- repeat_days: weekdays, null if one-time;
                                                                  -- hours: both or neither, before 04:00 late that night
 task_done(task_id, day, done_at)                                 -- unique(task_id, day)
-event(id, title, day, last_day, starts_at, ends_at,               -- wall clock 'HH:MM', both null: whole days
-      repeat_days, until, skip, place, label, remind)            -- repeat_days as for a task, or month, or year;
+event(id, kind[event|birthday|reminder], title, day, last_day,    -- a reminder ends when it starts
+      starts_at, ends_at,                                         -- wall clock 'HH:MM', both null: whole days
+      repeat_days, until, skip, place, label, remind,            -- repeat_days as for a task, or month, or year;
+      born, notes)                                               -- born: the year, for a birthday where it is known;
                                                                  -- skip: the days it is left out on; label: one, can be empty;
                                                                  -- remind: minutes before it starts, null for none
 activity(id, kind[watched|played|trained|other], title, day,      -- done, not planned; the hours null: only the day is known
@@ -379,6 +384,9 @@ Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and
 8. Set days for a habit (ADR-012): `feat(server): set days for a habit`, `feat(client): set days for a habit, ahead in the calendar`
 9. Planned meals (ADR-013): `feat(server): planned meals`, `feat(client): meals planned ahead, eaten with one tap`
 
+10. Birthdays, reminders, and notes with links (ADR-015), asked for on 2027-01-01: `feat(server): birthdays, reminders and notes in the calendar`,
+   `feat(client): birthdays, reminders and notes in the calendar`
+
 **Step 2 is done when** a lecture that repeats until the end of term is in every view on both devices, an event made
 without a connection is saved once, and an agent can add one when asked.
 **Step 3 is done when** a lecture rings on the locked phone 10 minutes before, and one that was deleted on the PC
@@ -392,6 +400,9 @@ games and the gym is in the calendar without having been a chore. **Step 6 is do
 at a glance. **Step 7 is done when** a problem set is put into that hour with the mouse, and the work on it is seen beside the
 plan. All four built 2026-12-26. **Step 8 is done when** the gym is seen in next week before anything else is put there. Built 2026-12-26.
 **Step 9 is done when** a week of meals was planned, and those eaten were logged with a tap. Built 2026-12-26.
+**Step 10 is done when** a reminder rings on the locked phone at its hour, and a lecture's link was opened from the calendar. Built 2027-01-01.
+In a browser at the size of the phone and of a PC every sheet and view was looked at; the PC app opened a link in the browser. Open: both on the
+Nothing phone.
 **Left out:** reading Google Calendar. Yashas does not use it (2026-12-26).
 
 ### Phase 9 — The lock (`v1.4`)

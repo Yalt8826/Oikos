@@ -98,6 +98,7 @@ record Reminder(String key, String id, LocalDate day, String title, String text)
         return wallClock(day, start - event.getInt("remind"), now);
     }
 
+    /** A reminder ends when it starts, so its hours come to a whole day: that long it can still ring late. */
     private static ZonedDateTime end(JSONObject event, LocalDate day, ZonedDateTime now) throws JSONException {
         if (event.isNull("starts_at")) {
             return wallClock(event.isNull("repeat_days") ? date(event, "last_day") : day, DAY, now);
@@ -119,12 +120,18 @@ record Reminder(String key, String id, LocalDate day, String title, String text)
         return LocalDate.parse(event.getString(name));
     }
 
-    /** "10:00 to 11:00. Hall 2", "Tomorrow, 14:30 to 16:30", "Tomorrow, until 2 January" */
+    /** "10:00 to 11:00. Hall 2", "Tomorrow, 14:30 to 16:30", "Tomorrow, until 2 January", "Birthday today, turns 28" */
     private static String text(JSONObject event, LocalDate day, LocalDate today) throws JSONException {
         List<String> when = new ArrayList<>();
+        String date = day.equals(today) ? "today" : Today.dayFrom(day, today);
+        String kind = event.optString("kind"); // missing from a copy kept before there were any
+        if (kind.equals("birthday")) {
+            int age = event.isNull("born") ? 0 : day.getYear() - event.getInt("born");
+            return "Birthday " + date + (age > 0 ? ", turns " + age : "");
+        }
         boolean whole = event.isNull("starts_at");
-        if (whole || !day.equals(today)) when.add(day.equals(today) ? "today" : Today.dayFrom(day, today));
-        if (!whole) when.add(event.getString("starts_at") + " to " + event.getString("ends_at"));
+        if (whole || !day.equals(today)) when.add(date);
+        if (!whole) when.add(event.getString("starts_at") + (kind.equals("reminder") ? "" : " to " + event.getString("ends_at")));
         LocalDate last = date(event, "last_day");
         if (event.isNull("repeat_days") && last.isAfter(day)) when.add("until " + Today.date(last));
         String all = String.join(", ", when);

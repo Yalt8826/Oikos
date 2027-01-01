@@ -1,8 +1,10 @@
 import { Choices } from './Form'
 
-export type NewKind = 'event' | 'task' | 'activity' | 'meal'
+export type NewKind = 'event' | 'reminder' | 'birthday' | 'task' | 'activity' | 'meal'
 const KINDS: { value: NewKind; label: string }[] = [
   { value: 'event', label: 'Event' },
+  { value: 'reminder', label: 'Reminder' },
+  { value: 'birthday', label: 'Birthday' },
   { value: 'task', label: 'Task' },
   { value: 'activity', label: 'Activity' },
   { value: 'meal', label: 'Meal' },
@@ -13,7 +15,7 @@ export type AsKind = (kind: NewKind, title: string, day: string, from?: string) 
 /** At the top of a new one from the calendar, which may turn out to be another kind. */
 export function WhatKind({ chosen, onChoose }: { chosen: NewKind; onChoose: (kind: NewKind) => void }) {
   return (
-    <div className="fitted">
+    <div className="what-kind">
       <Choices
         label="What kind"
         hideLabel

@@ -56,6 +56,19 @@ describe('events', () => {
     expect(nextOn(trip, '2027-01-01')).toBe('2027-01-01') // it goes on
     expect(nextOn(trip, '2027-01-03')).toBeUndefined()
   })
+  test('a reminder is as long as its name needs', () => {
+    const call = event('call', { kind: 'reminder', ...at('17:00', '17:00') })
+    const [block] = calendar.blocksOn({ events: [call], activities: [], tasks: [], sessions: [] }, TODAY, new Date())
+    expect(block).toMatchObject({ from: 1020, to: 1044 })
+  })
+  test('birthdays are found by that word, and anything by its notes', () => {
+    const ana = event('Ana', { kind: 'birthday', day: '1999-03-14', repeat_days: 'year', born: 1999 })
+    const seminar = event('Seminar', { notes: 'https://meet.google.com/abc' })
+    const found = (words: string) => calendar.findIn(with_({ events: [ana, seminar] }), words, TODAY).coming.map(({ key, day }) => [key, day])
+    expect(found('birthday')).toEqual([['Ana', '2027-03-14']])
+    expect(found('meet.google')).toEqual([['Seminar', TODAY]])
+    expect(found('event')).toEqual([])
+  })
   test('found once each: the next first, then the last of those over', () => {
     const over = event('Old lecture', { day: '2026-08-03', repeat_days: '02', until: '2026-11-26' })
     const found = calendar.findIn(with_({ events: [over, trip, { ...lecture, title: 'New lecture' }] }), ' LECTURE ', '2026-12-24')
