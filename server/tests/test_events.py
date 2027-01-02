@@ -177,7 +177,7 @@ def test_what_was_done_long_ago_is_there_when_asked_for(http: TestClient) -> Non
 
     past = http.get("/api/past?first=2026-09-28&last=2026-11-01").json()
     about = {"day": "2026-10-05", "task_id": "task-library", "subject": "Return library books"}
-    worked = {"id": "session-library", **about, "subtask": "The novel", **session}
+    worked = {"id": "session-library", "first_id": None, **about, "subtask": "The novel", **session}
     assert past == {"done": [about], "sessions": [worked]}
     http.delete("/api/subtasks/subtask-novel")  # the work on it stays, without its name
     past = http.get("/api/past?first=2026-09-28&last=2026-11-01").json()

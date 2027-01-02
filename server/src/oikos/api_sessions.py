@@ -35,6 +35,7 @@ class NewSession(Body):
     id: Id
     task_id: Id
     subtask_id: Id | None = None
+    first_id: Id | None = None  # for a round after the first: the session it goes on with
     day: date
     started_at: Moment
     ended_at: Moment | None = None
@@ -53,6 +54,7 @@ class NewNote(Body):
     id: Id
     task_id: Id
     subtask_id: Id | None = None
+    session_id: Id | None = None
     text: Note
     written_at: Moment
 
@@ -109,7 +111,7 @@ def edit_session(session_id: str, body: SessionEdit, today: Today, w: Write) -> 
 
 @router.delete("/sessions/{session_id}")
 def delete_session(session_id: str, w: Write) -> dict[str, Any]:
-    w.remove("session", session_id)
+    sessions.delete_session(w, session_id)
     return {}
 
 

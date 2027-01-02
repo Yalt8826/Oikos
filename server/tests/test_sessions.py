@@ -47,6 +47,7 @@ def test_a_timer_starts_runs_and_stops_with_its_note(http: TestClient) -> None:
         "id": "session-1",
         "task_id": "task-read",
         "subtask_id": None,
+        "first_id": None,
         "day": WEDNESDAY,
         "started_at": f"{WEDNESDAY}T11:10:00Z",
         "ended_at": f"{WEDNESDAY}T11:55:00Z",

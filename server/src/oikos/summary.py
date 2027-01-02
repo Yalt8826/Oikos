@@ -17,23 +17,20 @@ from .notes import notebook
 def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) -> dict[str, Any]:
     ended = ends(db)
     iso, today = day.isoformat(), day_of(now, zone, ended)
-    sessions = [
-        {**session, "minutes": _minutes(session, now)}
-        for session in rows(
-            db,
-            """select session.id, session.task_id, subject, subtask.name as subtask, started_at,
-                      ended_at, note, session.actor
-               from session join task on task.id = session.task_id
-               left join subtask on subtask.id = subtask_id and subtask.deleted_at is null
-               where session.deleted_at is null and task.deleted_at is null and session.day = ?
-               order by started_at, session.id""",
-            (iso,),
-        )
-    ]
+    sessions = rows(
+        db,
+        """select coalesce(first_id, session.id) as id, session.task_id, subject,
+                  subtask.name as subtask, started_at, ended_at, note, session.actor
+           from session join task on task.id = session.task_id
+           left join subtask on subtask.id = subtask_id and subtask.deleted_at is null
+           where session.deleted_at is null and task.deleted_at is null and session.day = ?
+           order by started_at, session.id""",
+        (iso,),
+    )
     notes = rows(
         db,
-        """select task_note.id, task_note.task_id, subject, subtask.name as subtask, text,
-                  written_at, task_note.actor
+        """select task_note.id, task_note.task_id, session_id, subject, subtask.name as subtask,
+                  text, written_at, task_note.actor
            from task_note join task on task.id = task_note.task_id
            left join subtask on subtask.id = subtask_id and subtask.deleted_at is null
            where task_note.deleted_at is null and task.deleted_at is null
@@ -51,7 +48,7 @@ def summary(db: sqlite3.Connection, day: date, now: datetime, zone: ZoneInfo) ->
         "activities": activities(db, iso),
         "tasks": _tasks(db, day, today),
         "habits": _habits(db, day),
-        "sessions": sessions,
+        "sessions": _joined(sessions, now),
         "meals": [meal for meal in meals(db, day) if meal["day"] == iso],
         "planned_meals": planned(db, day, day) if day >= today else [],
         "notes": [note for note in notes if of_day(note)],
@@ -71,8 +68,8 @@ def worked_on(db: sqlite3.Connection, first: date, last: date) -> dict[str, list
     )
     sessions = rows(
         db,
-        """select session.id, day, session.task_id, subject, subtask.name as subtask, started_at,
-                  ended_at
+        """select session.id, first_id, day, session.task_id, subject, subtask.name as subtask,
+                  started_at, ended_at
            from session join task on task.id = session.task_id
            left join subtask on subtask.id = subtask_id and subtask.deleted_at is null
            where session.deleted_at is null and task.deleted_at is null and day between ? and ?
@@ -133,6 +130,24 @@ def _habits(db: sqlite3.Connection, day: date) -> list[Row]:
     return [{**habit, "done": bool(habit["done"])} for habit in habits]
 
 
-def _minutes(session: Row, now: datetime) -> int:
+def _joined(parts: list[Row], now: datetime) -> list[Row]:
+    """The rounds of a pomodoro as the one session they are. Its breaks are no work."""
+    sessions: dict[str, list[Row]] = {}
+    for part in parts:
+        sessions.setdefault(part["id"], []).append(part)
+    return [
+        {
+            **rounds[0],
+            "ended_at": None if running else max(each["ended_at"] for each in rounds),
+            "note": "\n".join(each["note"] for each in rounds if each["note"]),
+            "minutes": int(sum(_seconds(each, now) for each in rounds) // 60),
+            "rounds": len(rounds),
+        }
+        for rounds in sessions.values()
+        for running in [any(each["ended_at"] is None for each in rounds)]
+    ]
+
+
+def _seconds(session: Row, now: datetime) -> float:
     end = datetime.fromisoformat(session["ended_at"]) if session["ended_at"] else now
-    return max(0, int((end - datetime.fromisoformat(session["started_at"])).total_seconds() // 60))
+    return max(0.0, (end - datetime.fromisoformat(session["started_at"])).total_seconds())

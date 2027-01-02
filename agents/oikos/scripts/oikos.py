@@ -312,8 +312,27 @@ def _box(done: bool) -> str:
 def _session_line(data: Data, row: dict, *about: str) -> str:
     end = _clock(row["ended_at"]) if row["ended_at"] else "running"
     span = f"{_clock(row['started_at'])}-{end}"
+    rounds = f"{row['rounds']} rounds" if row.get("rounds", 1) > 1 else ""
     note = f"note: {row['note']}" if row["note"] else ""
-    return _line("-", span, *about, note, _by(row), data.short(row["id"]))
+    return _line("-", span, *about, rounds, note, _by(row), data.short(row["id"]))
+
+
+def _joined(rows: list[dict]) -> list[dict]:
+    """The rounds of a pomodoro as the one session they are. The state has a row for each."""
+    sessions: dict[str, list[dict]] = {}
+    for row in rows:
+        sessions.setdefault(row["first_id"] or row["id"], []).append(row)
+    return [
+        {
+            **rounds[0],
+            "id": first,
+            "ended_at": None if running else max(each["ended_at"] for each in rounds),
+            "note": "\n".join(each["note"] for each in rounds if each["note"]),
+            "rounds": len(rounds),
+        }
+        for first, rounds in sessions.items()
+        for running in [any(each["ended_at"] is None for each in rounds)]
+    ]
 
 
 def show_day(given: argparse.Namespace) -> None:
@@ -543,7 +562,8 @@ def show_task(given: argparse.Namespace) -> None:
             about = (each["name"], day, _by(each))
             print(_line(_box(bool(each["done_on"])), *about, data.short(each["id"])))
     print("\nSessions, the last first")
-    for row in reversed([s for s in data.state["sessions"] if s["task_id"] == task["id"]]):
+    own = [row for row in data.state["sessions"] if row["task_id"] == task["id"]]
+    for row in reversed(_joined(own)):
         print(_session_line(data, row, row["day"], data.step(row)))
     print("\nNotes, the last first")
     for note in reversed([n for n in data.state["notes"] if n["task_id"] == task["id"]]):
@@ -856,12 +876,15 @@ def start(given: argparse.Namespace) -> None:
 
 
 def stop(given: argparse.Namespace) -> None:
-    running = [row for row in Data().state["sessions"] if row["ended_at"] is None]
+    sessions = Data().state["sessions"]
+    running = [row for row in sessions if row["ended_at"] is None]
     if not running:
         raise Problem("No session is running.")
     body = {"ended_at": _utc(datetime.now(UTC))}
     if given.note:
-        body["note"] = "\n".join(filter(None, (running[0]["note"], given.note)))
+        # Of a pomodoro the last round is stopped, and the note is that of all its rounds.
+        whole = next(each for each in _joined(sessions) if each["ended_at"] is None)
+        body["note"] = "\n".join(filter(None, (whole["note"], given.note)))
     change("PATCH", f"/sessions/{running[0]['id']}", body)
 
 

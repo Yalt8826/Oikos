@@ -368,6 +368,25 @@ def test_hygeia_is_started_again_when_a_meal_still_waits(
     assert rows(data, "select kcal from meal") == [{"kcal": 100}]
 
 
+def test_rounds_are_one_session(run: Run, data: sqlite3.Connection) -> None:
+    run("add-task", "Thesis")
+    task = id_of(run("tasks"), "Thesis")
+    run("start", task)
+    [first] = rows(data, "select id, task_id, day from session")
+    data.execute("update session set note = 'Intro', ended_at = started_at")
+    with write(data, "human", NOW) as w:
+        nothing = {"subtask_id": None, "ended_at": None, "note": ""}
+        later = {"id": "round-two", "first_id": first["id"], "started_at": "2026-12-23T09:31:00Z"}
+        w.insert("session", {**first, **nothing, **later})
+    assert run("today").count("| 2 rounds | note: Intro") == 1
+    run("stop", "--note", "Method")
+    assert rows(data, "select note from session order by first_id is not null") == [
+        {"note": "Intro\nMethod"},
+        {"note": ""},
+    ]
+    assert run("task", task).count("2 rounds") == 1
+
+
 def test_subtasks(run: Run) -> None:
     run("add-task", "Problem", "set", "3")
     task = id_of(run("tasks"), "Problem set 3")
