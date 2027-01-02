@@ -50,7 +50,7 @@ def everything(db: sqlite3.Connection, today: date) -> dict[str, Any]:
     listed = {task["id"] for task in tasks}
     sessions = rows(
         db,
-        """select id, task_id, subtask_id, first_id, day, started_at, ended_at, note, actor
+        """select id, task_id, subtask_id, first_id, kind, day, started_at, ended_at, note, actor
            from session where deleted_at is null order by started_at, id""",
     )
     notes = rows(

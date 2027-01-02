@@ -51,6 +51,29 @@ def test_a_failed_migration_leaves_nothing_behind(tmp_path: Path, monkeypatch) -
     db.close()
 
 
+def test_a_pomodoro_from_before_is_known_by_its_rounds(tmp_path: Path, monkeypatch) -> None:
+    real = Path(database.__file__).parent / "migrations"
+    folder = tmp_path / "oikos" / "migrations"
+    folder.mkdir(parents=True)
+    newest = "0020_session_kind.sql"
+    for file in real.glob("*.sql"):
+        if file.name < newest:
+            (folder / file.name).write_text(file.read_text())
+    monkeypatch.setattr(database.resources, "files", lambda name: tmp_path / name)
+    db = database.connect(tmp_path / "x.db")
+    migrate(db)
+    add_task(db)
+    at = {"task_id": TASK["id"], "day": "2026-12-23", "started_at": "2026-12-23T11:10:00Z"}
+    with write(db, "human", NOW) as w:
+        for row_id, first in (("normal", None), ("one", None), ("two", "one")):
+            w.insert("session", {"id": row_id, "first_id": first, "note": "", **at})
+    (folder / newest).write_text((real / newest).read_text())
+    migrate(db)
+    kinds = {row["id"]: row["kind"] for row in rows(db, "select id, kind from session")}
+    assert kinds == {"normal": None, "one": "pomodoro", "two": "pomodoro"}
+    db.close()
+
+
 def test_sending_a_new_row_twice_saves_it_once(db: sqlite3.Connection) -> None:
     add_task(db)
     with write(db, "agent:noesis", NOW) as w:

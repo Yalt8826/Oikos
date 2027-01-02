@@ -1,7 +1,7 @@
 """/api/subtasks, /api/sessions, /api/task-notes and /api/quotes."""
 
 from datetime import date, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter
 from pydantic import AwareDatetime, PlainSerializer, StringConstraints
@@ -36,6 +36,7 @@ class NewSession(Body):
     task_id: Id
     subtask_id: Id | None = None
     first_id: Id | None = None  # for a round after the first: the session it goes on with
+    kind: Literal["pomodoro"] | None = None  # null for one that runs until it is stopped
     day: date
     started_at: Moment
     ended_at: Moment | None = None

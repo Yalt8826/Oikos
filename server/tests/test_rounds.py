@@ -54,6 +54,17 @@ def test_each_round_keeps_its_times_and_says_where_it_belongs(http: TestClient) 
     assert sessions(http)["round-four"]["first_id"] == "round-one"
 
 
+def test_a_pomodoro_says_so_from_its_first_round_on(http: TestClient) -> None:
+    assert sessions(http)["round-two"]["kind"] == "pomodoro"  # also from an app that doesn't say it
+    stop(http, "round-thr", "12:20")
+    assert start(http, "only-one", "13:00", kind="pomodoro").is_success
+    stop(http, "only-one", "13:20")
+    start(http, "normal-one", "14:00")
+    kinds = {row["id"]: row["kind"] for row in sessions(http).values()}
+    assert (kinds["only-one"], kinds["normal-one"]) == ("pomodoro", None)
+    assert start(http, "what-else", "15:00", kind="nap").status_code == 422
+
+
 def test_a_day_has_it_once_with_the_breaks_left_out(http: TestClient) -> None:
     stop(http, "round-thr", "12:20", note="Chapter 5")
     [session] = http.get("/api/summary").json()["sessions"]

@@ -105,7 +105,7 @@ def _as_a_round(w: Writer, values: Row) -> Row:
     if values["note"]:
         raise NotAllowed("The note of a session is on its first round.")
     first = _first(w, values["first_id"], values["task_id"])
-    return {"first_id": first["id"], "subtask_id": first["subtask_id"]}
+    return {"first_id": first["id"], "subtask_id": first["subtask_id"], "kind": "pomodoro"}
 
 
 def _rounds(w: Writer, session: Row) -> list[str]:
