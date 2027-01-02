@@ -34,12 +34,17 @@ export type Habit = {
   actor: string
   days: readonly Day[]
 }
-/** One stretch of work on a task. Times are UTC, as 'YYYY-MM-DDTHH:MM:SSZ'. */
+/**
+ * One stretch of work on a task: a session, or one round of it. Times are UTC, as 'YYYY-MM-DDTHH:MM:SSZ'. The rounds
+ * of a pomodoro are one session, put together by joined() in sessions.ts.
+ */
 export type Session = {
   id: string
   task_id: string
   /** The step it was for; null for the task as a whole. */
   subtask_id: string | null
+  /** For a round after the first: that one. The note is there, and the step is the same on all. Missing from a copy kept before there were any. */
+  first_id?: string | null
   /** The day it was started on. */
   day: Day
   started_at: string
@@ -48,11 +53,13 @@ export type Session = {
   note: string
   actor: string
 }
-/** Written on a task outside a session. */
+/** Written on a task outside a session, or added to one by an agent. */
 export type Note = {
   id: string
   task_id: string
   subtask_id: string | null
+  /** The session it belongs to, by its first round. Missing from a copy kept before there were any. */
+  session_id?: string | null
   text: string
   written_at: string
   actor: string
@@ -219,7 +226,7 @@ export type ActivityValues = Omit<Activity, 'id' | 'actor'>
 export type SessionChange = Partial<Omit<Session, 'id' | 'task_id' | 'actor'>>
 
 /** Everything the app can change. Each one is safe to send twice. */
-type Started = Pick<Session, 'id' | 'task_id' | 'subtask_id' | 'day' | 'started_at'>
+type Started = Pick<Session, 'id' | 'task_id' | 'subtask_id' | 'first_id' | 'day' | 'started_at'>
 
 export type Op =
   | { do: 'add-task'; task: Omit<Task, 'actor'> }
@@ -239,6 +246,7 @@ export type Op =
   /** Work that was not timed. The timer runs on. */
   | { do: 'add-session'; session: Omit<Session, 'actor'> }
   | { do: 'edit-session'; id: string; change: SessionChange }
+  /** The first round takes the others along. */
   | { do: 'delete-session'; id: string }
   | { do: 'add-note'; note: Omit<Note, 'actor'> }
   | { do: 'edit-note'; id: string; text: string; subtask_id?: string | null }
@@ -439,9 +447,9 @@ export function apply(street: Street, op: Op): Street {
       if (street.sessions.some(({ id }) => id === op.session.id)) return street
       return { ...street, sessions: [...street.sessions, { ...op.session, actor: 'human' }] }
     case 'edit-session':
-      return { ...street, sessions: changed(street.sessions, op.id, op.change) }
+      return editSession(street, op.id, op.change)
     case 'delete-session':
-      return { ...street, sessions: without(street.sessions, op.id) }
+      return { ...street, sessions: street.sessions.filter(({ id, first_id }) => id !== op.id && first_id !== op.id) }
     case 'add-note':
       if (street.notes.some(({ id }) => id === op.note.id)) return street
       return { ...street, notes: [...street.notes, { ...op.note, actor: 'human' }] }
@@ -545,6 +553,24 @@ function startSession(street: Street, started: Started): Street {
     return other
   })
   return { ...street, sessions: [...sessions, session] }
+}
+
+/** The times are those of this round. The note and the step belong to the whole session, and its notes go with it. */
+function editSession(street: Street, id: string, { note, subtask_id, ...times }: SessionChange): Street {
+  const whole = (row: Session) => row.first_id ?? row.id
+  const row = street.sessions.find((session) => session.id === id)
+  if (!row) return street
+  const rounds = street.sessions.filter((other) => whole(other) === whole(row))
+  const first = rounds.find((round) => round.id === whole(row)) ?? rounds[0]
+  const step = subtask_id === undefined ? {} : { subtask_id }
+  return {
+    ...street,
+    sessions: street.sessions.map((session) => {
+      if (!rounds.includes(session)) return session
+      return { ...session, ...step, ...(session.id === id ? times : {}), ...(session === first && note !== undefined ? { note } : {}) }
+    }),
+    notes: subtask_id === undefined ? street.notes : street.notes.map((of) => (of.session_id === whole(row) ? { ...of, ...step } : of)),
+  }
 }
 
 /** Ticks a task and the habit that follows it: there is only one tick. */

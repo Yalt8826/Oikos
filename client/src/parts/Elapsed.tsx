@@ -24,12 +24,6 @@ export function useNow(ticking: boolean): number {
   return now
 }
 
-/** The digits of a running timer. */
-export function Elapsed({ since }: { since: string }) {
-  const now = useNow(true)
-  return <span role="timer">{digits(secondsOf({ started_at: since, ended_at: null }, now))}</span>
-}
-
 /** What a clock shows for this: the time so far, or in rounds the time that is left. */
 export function digitsOf({ session, pomodoro }: Work, now: number): string {
   return digits(pomodoro ? leftOf(standsAt(pomodoro, now), now) : secondsOf(session, now))

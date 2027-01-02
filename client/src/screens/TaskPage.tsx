@@ -11,9 +11,9 @@ import { TaskRow } from '../parts/TaskRow'
 import { TickBox } from '../parts/TickBox'
 import type { Day } from '../street/days'
 import { didntSave, markOf, subtaskTick, tickInQueue, waiting } from '../street/marks'
-import type { Note, Session, Subtask, Task } from '../street/ops'
+import type { Note, Subtask, Task } from '../street/ops'
 import { workOf } from '../street/pomodoro'
-import { sessionsOf, writtenOn, type Written } from '../street/sessions'
+import { sessionsOf, writtenOn, type Whole, type Written } from '../street/sessions'
 import type { View } from '../street/store'
 import { subtasksOf } from '../street/subtasks'
 import { allTasks, tasksLater, tasksToday } from '../street/views'
@@ -35,13 +35,13 @@ type Props = {
   onEdit: () => void
   onNewSubtasks: () => void
   onSubtask: (subtask: Subtask) => void
-  onSession: (session: Session) => void
+  onSession: (session: Whole) => void
   onNote: (note: Note) => void
   /** For a PC, where all lists are in view and each has its own button. */
   onNewSession: () => void
   onLogSession: () => void
   onNewNote: () => void
-  onDiscard: (session: Session) => void
+  onDiscard: (session: Whole) => void
   /** To the voyage of the session that runs. */
   onShow: () => void
 }
@@ -95,6 +95,7 @@ export function TaskPage(props: Props) {
           </Section>
           <SessionsColumn
             {...{ sessions, subtasks, today }}
+            work={going}
             busyWith={busyWith(view, task)}
             timer={
               work && (
@@ -109,7 +110,7 @@ export function TaskPage(props: Props) {
             onNew={onNewSession}
             onLog={onLogSession}
           />
-          <NotesColumn {...{ written, subtasks, today, onNote, onSession }} onNew={onNewNote} />
+          <NotesColumn {...{ written, subtasks, today, onNote, onSession }} work={going} onNew={onNewNote} />
         </Columns>
       </main>
     )
@@ -131,9 +132,9 @@ export function TaskPage(props: Props) {
         {tab === 'subtasks' ? (
           <Subtasks {...{ view, subtasks, sessions, written, today, onSubtask }} onNew={onNewSubtasks} />
         ) : tab === 'sessions' ? (
-          <Sessions {...{ sessions, subtasks, today }} busyWith={busyWith(view, task)} onOpen={onSession} onLog={onLogSession} />
+          <Sessions {...{ sessions, subtasks, today }} work={workOf(view)} busyWith={busyWith(view, task)} onOpen={onSession} onLog={onLogSession} />
         ) : (
-          <Notes {...{ written, subtasks, today, onNote, onSession }} />
+          <Notes {...{ written, subtasks, today, onNote, onSession }} work={workOf(view)} />
         )}
       </Tabs>
     </main>
@@ -192,7 +193,7 @@ function busyWith(view: View, task: Task): string | undefined {
 type SubtasksProps = {
   view: View
   subtasks: readonly Subtask[]
-  sessions: readonly Session[]
+  sessions: readonly Whole[]
   written: readonly Written[]
   today: Day
   onSubtask: (subtask: Subtask) => void

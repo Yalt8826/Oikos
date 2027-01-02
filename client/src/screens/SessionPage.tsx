@@ -7,13 +7,13 @@ import { Section } from '../parts/Section'
 import { SubtaskPicker } from '../parts/SubtaskPicker'
 import type { Day } from '../street/days'
 import { waiting } from '../street/marks'
-import type { Session, Task } from '../street/ops'
+import type { Session, Street, Task } from '../street/ops'
 import { standsAt, type Work } from '../street/pomodoro'
-import { onDay, sessionsOf, spell, totalOf } from '../street/sessions'
+import { onDay, spell, totalOf } from '../street/sessions'
 import type { View } from '../street/store'
 import { subtasksOf } from '../street/subtasks'
 import { stopTimer } from '../timer'
-import { lostLine, noteOf, roundLine, timeOf } from './words'
+import { lostLine, roundLine, timeOf } from './words'
 import './SessionPage.css'
 
 type Props = {
@@ -39,24 +39,21 @@ export function SessionPage({ view, task, work, today, onBack, onDiscard, onShow
         onBack={onBack}
         backTo="the sessions"
         action={
-          // The round before a break is saved already, and can be deleted from the list.
-          session.ended_at === null && (
-            <button type="button" className="edit" onClick={onDiscard}>
-              Discard
-            </button>
-          )
+          <button type="button" className="edit" onClick={onDiscard}>
+            Discard
+          </button>
         }
         trouble={lostSince ? lostLine(lostSince, waiting(queue)) : ''}
       />
-      <Clock work={work} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      <Clock work={work} ofToday={workedToday(street, task, today)} />
       <button type="button" className="outlined to-sea" onClick={onShow}>
         {TO_SEA}
       </button>
       <div className="for">
         <StepOf street={street} task={task} session={session} />
       </div>
-      <Section of="tasks" icon="notes" title={noteOf(work)}>
-        <SessionNote session={session} about={task.subject} label={noteOf(work)} hideLabel />
+      <Section of="tasks" icon="notes" title={NOTE}>
+        <SessionNote session={session} about={task.subject} hideLabel />
       </Section>
       <button
         type="button"
@@ -72,7 +69,10 @@ export function SessionPage({ view, task, work, today, onBack, onDiscard, onShow
   )
 }
 
+const NOTE = 'Note for this session'
 const TO_SEA = 'Back to the ships'
+/** Every stretch of it, each round too. */
+const workedToday = ({ sessions }: Street, { id }: Task, today: Day) => onDay(sessions.filter(({ task_id }) => task_id === id), today)
 const stopWords = ({ pomodoro }: Work) => (pomodoro?.resting ? 'Stop' : 'Stop and save')
 
 type TimerProps = Pick<Props, 'task' | 'work' | 'today' | 'onDiscard' | 'onShow'> & Pick<View, 'street'> & {
@@ -91,19 +91,17 @@ export function TimerBox({ street, task, work, today, onDiscard, onShow, onStep 
         stopTimer()
       }}
     >
-      <Clock work={work} ofToday={onDay(sessionsOf(street, task.id), today)} />
+      <Clock work={work} ofToday={workedToday(street, task, today)} />
       <button type="button" className="outlined to-sea" onClick={onShow}>
         {TO_SEA}
       </button>
       {!onStep && <StepOf street={street} task={task} session={session} />}
-      <SessionNote session={session} about={task.subject} label={noteOf(work)} />
+      <SessionNote session={session} about={task.subject} />
       <SheetActions
         quiet={
-          session.ended_at === null && (
-            <button type="button" onClick={onDiscard}>
-              Discard
-            </button>
-          )
+          <button type="button" onClick={onDiscard}>
+            Discard
+          </button>
         }
         main={<button type="submit">{stopWords(work)}</button>}
       />
@@ -140,13 +138,11 @@ function Clock({ work, ofToday }: { work: Work; ofToday: readonly Session[] }) {
 type NoteProps = {
   session: Session
   about: string
-  /** Which session it is for, when that is one of several rounds. */
-  label?: string | undefined
   hideLabel?: boolean
 }
 
-/** Saves itself: a second after the last letter, and when the page is left. */
-export function SessionNote({ session, about, label = 'Note for this session', hideLabel = false }: NoteProps) {
+/** Saves itself: a second after the last letter, and when the page is left. It is one for all rounds. */
+export function SessionNote({ session, about, hideLabel = false }: NoteProps) {
   const [text, setText] = useState(session.note)
   const save = () => {
     const note = text.trim()
@@ -163,7 +159,7 @@ export function SessionNote({ session, about, label = 'Note for this session', h
   useEffect(() => () => latest.current(), [])
   return (
     <Writing
-      label={label}
+      label={NOTE}
       hideLabel={hideLabel}
       placeholder="Saved as you type"
       value={text}

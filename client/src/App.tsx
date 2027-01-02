@@ -59,10 +59,11 @@ import { Switcher } from './sheets/Switcher'
 import { TaskSheet } from './sheets/TaskSheet'
 import { clockAt, eventsLine, isNight } from './street/calendar'
 import { addDays, dateName, isDay, type Day } from './street/days'
-import type { Activity, CalendarEvent, Habit, Meal, Note, Op, Page, PlannedMeal, Quote, Session, Subtask, Task } from './street/ops'
+import type { Activity, CalendarEvent, Habit, Meal, Note, Op, Page, PlannedMeal, Quote, Subtask, Task } from './street/ops'
 import { mealsLine, mealsOf } from './street/meals'
 import { heldOne, landsOn, moveOp, type Held, type Place as Spot } from './street/moving'
 import { fateOf, isHome, workOf } from './street/pomodoro'
+import type { Whole } from './street/sessions'
 import { UNDO_MS } from './street/store'
 import { subtasksOf } from './street/subtasks'
 import { habitsFor, habitsLine, tasksLine, tasksToday } from './street/views'
@@ -84,7 +85,7 @@ type Shown =
   | { sheet: 'habit'; habit?: Habit }
   | { sheet: 'new-session'; task: Task; subtask: string | null }
   /** Without a session: one that was not timed. */
-  | { sheet: 'session'; task: Task; session?: Session; subtask?: string | undefined }
+  | { sheet: 'session'; task: Task; session?: Whole; subtask?: string | undefined }
   | { sheet: 'note'; note?: Note; task: Task; subtask?: string | undefined }
   | { sheet: 'new-subtasks'; task: Task }
   | { sheet: 'subtask'; subtask: Subtask }
@@ -228,7 +229,7 @@ function Street() {
   const newSession = (of: Task) => show({ sheet: 'new-session', task: of, subtask: subtask?.id ?? null })
   const logSession = (of: Task) => show({ sheet: 'session', task: of, subtask: subtask?.id })
   const newNote = (of: Task) => show({ sheet: 'note', task: of, subtask: subtask?.id })
-  const discard = (session: Session) => {
+  const discard = (session: Whole) => {
     goTo(session.task_id, 'sessions', subtask)
     remove({ do: 'delete-session', id: session.id }, 'the session')
   }
@@ -375,9 +376,9 @@ function Street() {
     }
   }
 
-  const openSession = (session: Session) => {
+  const openSession = (session: Whole) => {
     if (!task) return
-    if (session === running?.session && session.ended_at === null) goTo(task.id, wide ? 'voyage' : 'now', subtask)
+    if (session.id === running?.session.id) goTo(task.id, wide ? 'voyage' : 'now', subtask)
     else show({ sheet: 'session', task, session })
   }
 

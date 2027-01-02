@@ -50,6 +50,11 @@
 .log .linked {
   padding-top: 11px;
 }
+/* What was studied in a session, under it. */
+.log button ~ .linked {
+  padding: 0 0 8px;
+  font-size: 16px;
+}
 .log .linked + button {
   min-height: 48px;
   padding-top: 4px;

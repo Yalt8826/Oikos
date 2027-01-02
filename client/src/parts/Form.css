@@ -295,6 +295,41 @@ ul.said li + li {
   flex: 1;
   min-width: 0;
 }
+/* The hours of a session with rounds, one line for each. */
+.rounds {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rounds li {
+  display: grid;
+  grid-template-columns: max-content 1fr 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+.rounds span {
+  min-width: 68px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.field.rounds input {
+  height: 46px;
+  min-width: 0;
+  padding: 0 10px;
+}
+.rounds button {
+  height: 44px;
+  margin-left: -6px;
+  border: 0;
+  background: none;
+  color: var(--text-quiet);
+  font: 400 24px/1 var(--body);
+}
+.rounds button:disabled {
+  visibility: hidden;
+}
 /* The month needs the most room. */
 .two-fields.born > :nth-child(1) {
   flex: 0.55;

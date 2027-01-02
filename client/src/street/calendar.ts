@@ -1,12 +1,12 @@
 import { addDays, daysFrom, minutesOn, weekdayOf, type Day } from './days'
 import type { Activity, CalendarEvent, PlannedMeal, Session, Street, Task } from './ops'
 import { lastOn, nextOn, takesPlace } from './series'
-import { secondsOf, spell } from './sessions'
+import { joined, secondsOf, spell, totalOf, type Whole } from './sessions'
 import { fallsOn, habitsFor, tasksToday, type TodayTask } from './views'
 
 type Done = { day: Day; task_id: string; subject: string }
 /** With the name of its task, which may be gone from the app's own lists. */
-export type Worked = Pick<Session, 'id' | 'day' | 'task_id' | 'started_at' | 'ended_at'> & {
+export type Worked = Pick<Session, 'id' | 'first_id' | 'day' | 'task_id' | 'started_at' | 'ended_at'> & {
   subject: string
   /** The name of the one it was for, if any. */
   subtask?: string | null | undefined
@@ -96,29 +96,30 @@ export function tasksOn(street: Street, past: Past, day: Day, today: Day): DayTa
   }))
 }
 
-export function sessionsOn(street: Street, past: Past, day: Day, today: Day): readonly Worked[] {
+export function sessionsOn(street: Street, past: Past, day: Day, today: Day): readonly Whole<Worked>[] {
   const then = day < recentFrom(today) && past.get(day)
-  if (then) return then.sessions
-  return street.sessions
+  if (then) return joined(then.sessions)
+  const rows = street.sessions
     .filter((session) => session.day === day)
     .map((session) => ({
       ...session,
       subject: street.tasks.find(({ id }) => id === session.task_id)?.subject ?? '',
       subtask: street.subtasks.find(({ id }) => id === session.subtask_id)?.name,
     }))
+  return joined(rows)
 }
 
 /** 'Under a minute' is not worth a word: '1 h 25 min', on one task or on all of them. */
-export function workedOn(sessions: readonly Worked[], taskId?: string): string {
+export function workedOn(sessions: readonly Whole<Worked>[], taskId?: string): string {
   const of = sessions.filter(({ task_id }) => taskId === undefined || task_id === taskId)
-  const seconds = of.reduce((sum, session) => sum + (session.ended_at ? secondsOf(session, 0) : 0), 0)
+  const seconds = totalOf(of.flatMap(({ rounds }) => rounds.filter(({ ended_at }) => ended_at)), 0)
   return seconds >= 60 ? spell(seconds) : ''
 }
 
 /** The same for one task, with the subtasks it went into: '1 h on Trees, Graphs', or '1 h, 25 min of it on Trees' */
-export function workedOnParts(sessions: readonly Worked[], taskId: string): string {
+export function workedOnParts(sessions: readonly Whole<Worked>[], taskId: string): string {
   const time = workedOn(sessions, taskId)
-  const parts = sessions.filter(({ task_id, subtask, ended_at }) => task_id === taskId && subtask && ended_at)
+  const parts = sessions.filter(({ task_id, subtask, rounds }) => task_id === taskId && subtask && rounds.some(({ ended_at }) => ended_at))
   const onParts = workedOn(parts)
   const names = [...new Set(parts.map(({ subtask }) => subtask))].join(', ')
   if (!onParts) return time
@@ -126,7 +127,7 @@ export function workedOnParts(sessions: readonly Worked[], taskId: string): stri
 }
 
 /** The tasks that were worked on without being among those of the day: not finished then, or not meant for it. */
-export function alsoWorkedOn(street: Street, tasks: readonly DayTask[], sessions: readonly Worked[]): DayTask[] {
+export function alsoWorkedOn(street: Street, tasks: readonly DayTask[], sessions: readonly Whole<Worked>[]): DayTask[] {
   const others = sessions.filter(({ task_id, subject }) => subject && !tasks.some(({ id }) => id === task_id))
   return [...new Map(others.map(({ task_id, subject }) => [task_id, subject]))].map(([id, subject]) => ({
     ...{ id, subject, done: false },
@@ -175,13 +176,13 @@ export type Block = Span & {
   /** Work on a planned task lies inside its plan, which then needs no name. */
   isInside?: boolean
   isCovered?: boolean
-} & ({ event: CalendarEvent } | { activity: Activity } | { task: Task; done: boolean } | { session: Worked })
+} & ({ event: CalendarEvent } | { activity: Activity } | { task: Task; done: boolean } | { session: Whole<Worked> })
 
 type OnDay = {
   events: readonly CalendarEvent[]
   activities: readonly Activity[]
   tasks: readonly DayTask[]
-  sessions: readonly Worked[]
+  sessions: readonly Whole<Worked>[]
 }
 
 /** Everything with an hour on a day: what was planned, and what was done. */
@@ -202,7 +203,9 @@ export function blocksOn({ events, activities, tasks, sessions }: OnDay, day: Da
   const worked = sessions.map((session): Block => {
     const from = minutesOn(day, new Date(session.started_at))
     const to = Math.max(from, minutesOn(day, session.ended_at ? new Date(session.ended_at) : now))
-    return { from, to, key: session.id, title: session.subject, part: session.subtask ?? undefined, about: spell((to - from) * 60), session }
+    // With breaks in it, it is longer than the work.
+    const about = spell(session.rounds.length > 1 ? secondsOf(session, now.getTime()) : (to - from) * 60)
+    return { from, to, key: session.id, title: session.subject, part: session.subtask ?? undefined, about, session }
   })
   const isInside = (session: Block, plan: Block) =>
     'session' in session && 'task' in plan && session.session.task_id === plan.task.id && session.from < plan.to && session.to > plan.from

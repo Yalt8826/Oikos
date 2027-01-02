@@ -3,8 +3,8 @@ import { dayFrom, repeats, type TodayTask } from '../street/views'
 import { dateName, dayOf, weekdayName, type Day, type DayEnd } from '../street/days'
 import { ACTIVITY_KINDS, timeIn } from '../street/activities'
 import type { Activity, CalendarEvent, Change, Habit, Page, Session, Task } from '../street/ops'
-import { endOf, isHome, type Pomodoro, type Work } from '../street/pomodoro'
-import { spell, totalOf } from '../street/sessions'
+import { endOf, isHome, type Pomodoro } from '../street/pomodoro'
+import { spell, totalOf, type Whole } from '../street/sessions'
 
 /** '17:00 to 18:30'. One that was carried over to another day has lost its hour. */
 const hoursLine = ({ repeat_days, due, starts_at, ends_at }: Task, day: Day) =>
@@ -81,7 +81,7 @@ export function pagesLine(notebook: readonly Page[], today: Day, ends: readonly 
 }
 
 /** '42 sessions, 28 h 39 min', kept on one line. The one that runs is not counted yet. */
-export function workedLine(sessions: readonly Session[]): string {
+export function workedLine(sessions: readonly Whole[]): string {
   const past = sessions.filter(({ ended_at }) => ended_at !== null)
   if (past.length === 0) return ''
   const words = `${past.length} ${past.length === 1 ? 'session' : 'sessions'}, ${spell(totalOf(past, 0))}`
@@ -97,11 +97,6 @@ export function roundLine(leg: Pomodoro): string {
 
 /** Seconds until the round or the break is over. */
 export const leftOf = (leg: Pomodoro, now: number) => Math.max(0, Math.ceil(((endOf(leg) ?? now) - now) / 1000))
-
-export const roundNote = (round: number) => `Note for round ${round}`
-
-/** 'Note for this session', 'Note for round 2' */
-export const noteOf = ({ pomodoro }: Work) => (pomodoro ? roundNote(pomodoro.round) : 'Note for this session')
 
 /** 'Done today', 'Done yesterday', 'Done 12 December' */
 export const doneOn = (day: Day, today: Day) => `Done ${day === today ? 'today' : dayFrom(day, today)}`

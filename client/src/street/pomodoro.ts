@@ -1,18 +1,18 @@
 import { dayOf } from './days'
 import { apply, type Op, type Session, type Street } from './ops'
-import { runningSession, stamp } from './sessions'
+import { runningSession, stamp, wholeOf, type Whole } from './sessions'
 import type { View } from './store'
 
 /** What was chosen: minutes, and how many rounds. */
 export type Plan = { focus: number; rest: number; rounds: number }
 
 /**
- * Rounds of work with breaks between them. Each round is a session like any other, and a break is only
- * the time between two of them. This is kept on the device it was started on: docs/adr/007-pomodoro.md
+ * Rounds of work with breaks between them, which are one session: docs/adr/016. A break is only the time between two
+ * rounds. This is kept on the device it was started on: docs/adr/007-pomodoro.md
  */
 export type Pomodoro = Plan & {
   task_id: string
-  /** The session of each round. Chosen at the start, so that saving one twice saves it once. */
+  /** One for each round, the first being that of the session. Chosen at the start, so that saving one twice saves it once. */
   ids: readonly string[]
   /** The first is 1. */
   round: number
@@ -30,7 +30,7 @@ export const lengthOf = ({ resting, rest, focus }: Pomodoro) => (resting ? rest 
 export const endOf = (pomodoro: Pomodoro): number | null =>
   isHome(pomodoro) ? null : Date.parse(pomodoro.since) + lengthOf(pomodoro) * 1000
 
-/** The session of this round, or of the round before this break. */
+/** This round, or the one before this break. */
 export const roundOf = ({ sessions }: Street, { ids, round }: Pomodoro): Session | undefined =>
   sessions.find(({ id }) => id === ids[round - 1])
 
@@ -57,13 +57,14 @@ function turn({ street, ops }: Pick<Going, 'street' | 'ops'>, to: Pomodoro): Goi
   return { pomodoro: to, street: apply(street, op), ops: [...ops, op] }
 }
 
-/** A round ends where its break begins. The next one is for the same step as the one before. */
+/** A round ends where its break begins. The next one goes on with the same session, and so with its step. */
 function opOf(to: Pomodoro, street: Street): Op {
   const id = to.ids[to.round - 1] ?? ''
   if (to.resting) return { do: 'edit-session', id, change: { ended_at: to.since } }
   const before = roundOf(street, { ...to, round: to.round - 1 })
   const day = dayOf(new Date(to.since), street.day_ends)
-  const session = { id, task_id: to.task_id, subtask_id: before?.subtask_id ?? null, day, started_at: to.since }
+  const first_id = to.ids[0] ?? null
+  const session = { id, task_id: to.task_id, subtask_id: before?.subtask_id ?? null, first_id, day, started_at: to.since }
   return { do: 'start-session', session }
 }
 
@@ -118,8 +119,8 @@ export function fateOf(pomodoro: Pomodoro, { street, queue }: Pick<View, 'street
 /** What is worked on now, or rested from. */
 export type Work = {
   task_id: string
-  /** The one that runs, or in a break the one before it. */
-  session: Session
+  /** With all its rounds so far. In a break none of them runs. */
+  session: Whole
   /** Null for a session without rounds. */
   pomodoro: Pomodoro | null
 }
@@ -127,9 +128,11 @@ export type Work = {
 export function workOf(view: Pick<View, 'street' | 'queue' | 'pomodoro'>): Work | null {
   const { street, pomodoro } = view
   if (pomodoro && !isHome(pomodoro) && fateOf(pomodoro, view) === 'goes on') {
-    const session = roundOf(street, pomodoro)
+    const round = roundOf(street, pomodoro)
+    const session = round && wholeOf(street, round)
     if (session) return { task_id: pomodoro.task_id, session, pomodoro }
   }
-  const session = runningSession(street)
+  const running = runningSession(street)
+  const session = running && wholeOf(street, running)
   return session ? { task_id: session.task_id, session, pomodoro: null } : null
 }

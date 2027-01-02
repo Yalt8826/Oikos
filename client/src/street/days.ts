@@ -36,6 +36,9 @@ export function addDays(day: Day, days: number): Day {
   return format(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate())
 }
 
+/** How many days later the second one is. */
+export const daysBetween = (from: Day, to: Day) => Math.round((utc(to).getTime() - utc(from).getTime()) / (24 * 3600_000))
+
 /** Whether an address names a day there is: not '2026-02-30'. */
 export const isDay = (text: string) => addDays(text, 0) === text
 

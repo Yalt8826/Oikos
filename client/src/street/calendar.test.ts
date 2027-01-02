@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as calendar from './calendar'
+import { joined } from './sessions'
 import { addMonths, minutesOn, monthTitle } from './days'
 import { apply, EMPTY, type CalendarEvent, type Street } from './ops'
 import { nextOn } from './series'
@@ -145,7 +146,7 @@ describe('by the clock', () => {
     })
     const sessions = [session('in time', 'set', 1025, 1120), session('at noon', 'set', 720, 750), session('else', 'read', 1030, 1060)]
     const tasks = [{ id: 'set', subject: 'Problem set', done: false, task }]
-    const blocks = calendar.blocksOn({ events: [], activities: [], tasks, sessions }, TODAY, new Date())
+    const blocks = calendar.blocksOn({ events: [], activities: [], tasks, sessions: joined(sessions) }, TODAY, new Date())
     expect(blocks.map(({ key, lane, lanes, isInside, isCovered }) => [key, `${lane + 1}/${lanes}`, isInside ?? isCovered])).toEqual([
       ['at noon', '1/1', false],
       ['set', '1/2', true],
@@ -153,6 +154,26 @@ describe('by the clock', () => {
       ['else', '2/2', false],
     ])
   })
+})
+
+test('a session with rounds is one block, as long as from the first to the last, and says how much of it was work', () => {
+  const at = (hour: number, minute: number) => new Date(2026, 11, 23, hour, minute).toISOString()
+  const row = (id: string, from: [number, number], to: [number, number] | null, first_id: string | null = 'one') => ({
+    ...{ id, first_id, task_id: 'dsa', subtask_id: null, day: TODAY, note: '', actor: 'human' },
+    ...{ started_at: at(...from), ended_at: to && at(...to) },
+  })
+  const street = with_({
+    tasks: [{ id: 'dsa', subject: 'DSA', due: TODAY, repeat_days: null, actor: 'human' }],
+    sessions: [row('one', [10, 0], [10, 25], null), row('two', [10, 30], [10, 55]), row('three', [11, 0], null)],
+  })
+  const sessions = calendar.sessionsOn(street, new Map(), TODAY, TODAY)
+  const blocks = calendar.blocksOn({ events: [], activities: [], tasks: [], sessions }, TODAY, new Date(2026, 11, 23, 11, 10))
+  expect(blocks).toMatchObject([{ key: 'one', from: 600, to: 670, about: '1 h' }])
+  expect(calendar.workedOn(sessions)).toBe('50 min') // what runs is not counted yet, but its rounds that are over are
+  // Long ago, as the server tells it.
+  const then = street.sessions.map((session) => ({ ...session, ended_at: session.ended_at ?? at(11, 25), day: '2026-10-05', subject: 'DSA' }))
+  const past = new Map([['2026-10-05', { done: [], sessions: then }]])
+  expect(calendar.sessionsOn(street, past, '2026-10-05', TODAY)).toMatchObject([{ id: 'one', rounds: [{}, {}, {}] }])
 })
 
 describe('work on a subtask', () => {

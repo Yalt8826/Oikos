@@ -132,7 +132,7 @@ html:has(.focus-page) {
   opacity: 0;
 }
 
-.round-note {
+.session-note {
   top: 0;
   width: min(640px, 100vw - 32px);
   margin: calc(8px + env(safe-area-inset-top)) auto auto;
@@ -142,17 +142,17 @@ html:has(.focus-page) {
   background: var(--ground);
   color: var(--text);
 }
-.round-note[open] {
+.session-note[open] {
   display: flex;
   align-items: flex-end;
   gap: 12px;
 }
-.round-note::backdrop {
+.session-note::backdrop {
   background: transparent;
 }
-.round-note .field {
+.session-note .field {
   flex: 1;
 }
-.round-note textarea {
+.session-note textarea {
   max-height: 30dvh;
 }

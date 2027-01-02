@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { apply, EMPTY, type Op, type Street } from './ops'
+import { joined } from './sessions'
 import { cut, endOf, fateOf, goOn, isHome, standsAt, turnNow, workOf, type Pomodoro } from './pomodoro'
 
 const DAY = '2026-12-23'
@@ -43,6 +44,8 @@ test('a night in a pocket: every round is there with its own time, and the break
     ['one', '10:00', '10:25'], ['two', '10:30', '10:55'], ['three', '11:00', '11:25'], ['four', '11:30', '11:55'],
   ])
   expect(street.sessions.map(({ subtask_id }) => subtask_id)).toEqual(Array(4).fill('step-5'))
+  expect(street.sessions.map(({ first_id }) => first_id)).toEqual([undefined, 'one', 'one', 'one'])
+  expect(joined(street.sessions)).toHaveLength(1)
   expect(isHome(pomodoro)).toBe(true)
   expect(goOn(pomodoro, street, ms('23:30')).ops).toEqual([])
 })

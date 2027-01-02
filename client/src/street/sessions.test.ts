@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { apply, EMPTY, type Op, type Street } from './ops'
-import { alsoThen, digits, runningSession, secondsOf, sessionsOf, spell, stamp, totalOf, writtenOn } from './sessions'
+import { alsoThen, digits, joined, runningSession, secondsOf, sessionsOf, spell, stamp, totalOf, wholeOf, writtenOn } from './sessions'
 import { subtasksLine } from './subtasks'
 
 const DAY = '2026-12-23'
@@ -57,6 +57,61 @@ test('a repeating task keeps its sessions; time adds up, with the running one co
   expect(sessionsOf(street, 'read').map(({ id }) => id)).toEqual(['b', 'a'])
   expect(totalOf(street.sessions, now)).toBe(60 * 60)
   expect(sessionsOf(street, 'math')).toEqual([])
+})
+
+/** Three rounds, the last one running, and another session in between. */
+const round = (id: string, time: string): Op => {
+  const op = start(id, time)
+  return op.do === 'start-session' ? { ...op, session: { ...op.session, first_id: 'one' } } : op
+}
+const inRounds = (...ops: Op[]) =>
+  after(start('one', '10:00'), stop('one', '10:25', 'Chapter 5'), round('two', '10:30'), edit('two', { ended_at: at('10:55') }), round('three', '11:00'), ...ops)
+const edit = (id: string, change: object): Op => ({ do: 'edit-session', id, change })
+
+test('rounds are one session, and the breaks between them are no work', () => {
+  const street = inRounds()
+  const [session, ...others] = sessionsOf(street, 'read')
+  expect(others).toEqual([])
+  expect(session).toMatchObject({ id: 'one', started_at: at('10:00'), ended_at: null, note: 'Chapter 5' })
+  expect(session?.rounds.map(({ id }) => id)).toEqual(['one', 'two', 'three'])
+  const now = Date.parse(at('11:10'))
+  expect(session && secondsOf(session, now)).toBe(60 * 60)
+  const over = sessionsOf(apply(street, edit('three', { ended_at: at('11:25') })), 'read')
+  expect(over).toMatchObject([{ ended_at: at('11:25') }])
+  expect(totalOf(over, now)).toBe(75 * 60)
+  for (const row of street.sessions) expect(wholeOf(street, row)?.id).toBe('one')
+})
+
+test('the note and the step are one for all rounds, the times are not', () => {
+  const study = { id: 'n', task_id: 'read', subtask_id: null, session_id: 'one', text: '2.1 Entropy', written_at: at('11:20') }
+  const street = inRounds(edit('three', { ended_at: at('11:20'), note: 'Chapter 6', subtask_id: 'ch6' }), { do: 'add-note', note: study })
+  expect(street.sessions.map(({ note, subtask_id }) => [note, subtask_id])).toEqual([['Chapter 6', 'ch6'], ['', 'ch6'], ['', 'ch6']])
+  expect(times(street).at(-1)).toEqual(['three', at('11:00'), at('11:20')])
+  expect(writtenOn(street, 'read')).toMatchObject([{ text: '2.1 Entropy', within: { id: 'one' } }, { text: 'Chapter 6', session: { id: 'one' } }])
+  expect(apply(street, edit('two', { subtask_id: null })).notes).toMatchObject([{ subtask_id: null }])
+  expect(apply(street, edit('gone', { note: 'x' }))).toBe(street)
+})
+
+test('deleted it goes with all its rounds, and a round on its own', () => {
+  expect(inRounds({ do: 'delete-session', id: 'one' }).sessions).toEqual([])
+  expect(inRounds({ do: 'delete-session', id: 'two' }).sessions.map(({ id }) => id)).toEqual(['one', 'three'])
+})
+
+test('a round whose first one is gone still shows, and can be written on', () => {
+  const left = { ...inRounds(), sessions: inRounds().sessions.slice(1) }
+  const street = apply(left, edit('three', { note: 'Kept' }))
+  expect(sessionsOf(street, 'read')).toMatchObject([{ note: 'Kept', rounds: [{ id: 'two' }, { id: 'three' }] }])
+})
+
+test('work in a break is no work twice, and its own rounds are not in the way', () => {
+  const street = inRounds(stop('three', '11:25'))
+  const then = (from: string, to: string, id?: string) => alsoThen(street, { started_at: at(from), ended_at: at(to) }, id)?.id
+  expect([then('10:25', '10:30'), then('10:25', '10:40'), then('10:25', '10:40', 'one')]).toEqual([undefined, 'two', undefined])
+})
+
+test('sessions from a copy kept before there were rounds stay as they are', () => {
+  const rows = [{ id: 'a', started_at: at('09:00'), ended_at: at('10:00') }, { id: 'b', started_at: at('11:00'), ended_at: null }]
+  expect(joined(rows).map(({ id, rounds }) => [id, rounds.length])).toEqual([['a', 1], ['b', 1]])
 })
 
 test('a clock set back never gives less than nothing', () => {

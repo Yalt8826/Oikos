@@ -4,12 +4,12 @@ import { Icon } from '../parts/Icon'
 import { Focus } from '../rounds'
 import type { Task } from '../street/ops'
 import { isHome, roundOf, standsAt, type Pomodoro } from '../street/pomodoro'
-import { digits, runningSession, secondsOf, spell, totalOf } from '../street/sessions'
+import { digits, runningSession, secondsOf, spell, wholeOf } from '../street/sessions'
 import type { View } from '../street/store'
 import { stopTimer, turnTimer } from '../timer'
 import { Voyage } from '../voyage/Voyage'
 import { SessionNote } from './SessionPage'
-import { leftOf, roundLine, roundNote, timeOf } from './words'
+import { leftOf, roundLine, timeOf } from './words'
 import './FocusPage.css'
 
 type Props = {
@@ -33,10 +33,11 @@ export function FocusPage({ view: { street }, task, pomodoro, onBack, onOver }: 
   /** A tap on the picture leaves only the time. */
   const [quiet, setQuiet] = useState(false)
   const leg = pomodoro && standsAt(pomodoro, now)
-  const session = leg ? roundOf(street, leg) : runningSession(street)
+  const round = leg ? roundOf(street, leg) : runningSession(street)
+  const session = round && wholeOf(street, round)
   const home = leg !== null && isHome(leg)
   const step = street.subtasks.find(({ id }) => id === session?.subtask_id)
-  const rounds = street.sessions.filter(({ id }) => pomodoro?.ids.includes(id))
+  const rounds = session?.rounds.length ?? 0
 
   useEffect(() => {
     void Focus.stage({ on: true })
@@ -63,7 +64,7 @@ export function FocusPage({ view: { street }, task, pomodoro, onBack, onOver }: 
         {leg && <Route leg={leg} now={now} />}
         <p>
           {home
-            ? `${rounds.length === 1 ? '1 round' : `${rounds.length} rounds`}, ${spell(totalOf(rounds, now))} of work`
+            ? `${rounds === 1 ? '1 round' : `${rounds} rounds`}, ${session ? spell(secondsOf(session, now)) : ''} of work`
             : leg
               ? roundLine(leg)
               : session && `Started ${timeOf(session.started_at)}`}
@@ -73,7 +74,7 @@ export function FocusPage({ view: { street }, task, pomodoro, onBack, onOver }: 
         <Icon name="back" size={26} />
       </button>
       <div className="keys">
-        {session && <NoteKey key={session.id} {...{ session, home }} about={task.subject} label={leg ? roundNote(leg.round) : undefined} />}
+        {session && <NoteKey key={session.id} session={session} about={task.subject} />}
         {leg && !home && (leg.resting || leg.round < leg.rounds) && (
           <button type="button" className="second" onClick={turnTimer}>
             {leg.resting ? 'Go on' : 'Break now'}
@@ -110,10 +111,10 @@ function Route({ leg, now }: { leg: Pomodoro; now: number }) {
   )
 }
 
-type NoteKeyProps = Pick<Parameters<typeof SessionNote>[0], 'session' | 'about' | 'label'>
+type NoteKeyProps = Pick<Parameters<typeof SessionNote>[0], 'session' | 'about'>
 
-/** The note of this round, at the top of the screen, where no keyboard covers it. */
-function NoteKey({ session, about, label }: NoteKeyProps) {
+/** The note of the session, at the top of the screen, where no keyboard covers it. */
+function NoteKey({ session, about }: NoteKeyProps) {
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -127,8 +128,8 @@ function NoteKey({ session, about, label }: NoteKeyProps) {
         {session.note ? 'Edit note' : 'Write a note'}
       </button>
       {open && (
-        <dialog ref={panel} className="round-note" onClose={() => setOpen(false)}>
-          <SessionNote {...{ session, about, label }} />
+        <dialog ref={panel} className="session-note" onClose={() => setOpen(false)}>
+          <SessionNote {...{ session, about }} />
           <button type="button" className="outlined" onClick={() => panel.current?.close()}>
             Close
           </button>
