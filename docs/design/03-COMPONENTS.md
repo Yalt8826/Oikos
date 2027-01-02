@@ -59,8 +59,9 @@ A habit that follows a task has one tick, shown in both places. Order is creatio
 Under a task's title: the tick ("Mark done", "Done today") and how the task repeats. Then two 48px
 tabs, Sessions and Notes, each with its count, the current one underlined in gold.
 
-A **session row**: the day and time it was started ("Today, 16:40"), when it ended, how long, its note. The one that runs now comes first: "Running
-now" and its digits in gold, and it leads to its page. The others open Edit session. A **note row**:
+A **session row**: the day and time it was started ("Today, 16:40"), when it ended, with the rounds of a pomodoro ("Ended 18:35, 4 rounds"),
+how long was worked, its note, and under it what was studied in it, with links. The one that runs now comes first: "Running
+now" and its digits in gold, in a break too ("Break 3:50"), and it leads to its page. The others open Edit session. A **note row**:
 the text, then when, or "Yesterday, 10:30. Session of 55 min". If the timer runs on another task, a line above
 the list says so: "The timer is on Read 30 pages. A new session here stops it there."
 
@@ -68,8 +69,8 @@ The **session page**: 76px digits in gold, "Started 16:40, 1 h 37 min today" (th
 second session on), Note for this session, and the Stop bar, 60px, full width, "Stop and save". The
 note saves itself a second after the last letter. Discard at the top right is for a session started by
 mistake; it can be undone like every delete.
-In a pomodoro the digits count down and the line under them says "Round 2 of 4" or "Break, then round 3 of 4"; the note
-is "Note for round 2". "Back to the ships" opens the voyage again.
+In a pomodoro the digits count down and the line under them says "Round 2 of 4" or "Break, then round 3 of 4". The note
+is one for all rounds. "Back to the ships" opens the voyage again.
 
 ## The voyage
 Fills the screen while a session runs. On the phone it is landscape, always lit, without the system's bars.
@@ -79,7 +80,7 @@ The scene is in the middle and on the right, the words stand at the top left on 
 | Words | the task or step, digits a sixth of the screen high (44 to 104px), one line: "Started 16:40", "Round 2 of 4", "Break, then round 3 of 4", "4 rounds, 1 h 40 min of work" |
 | Route | a line with a square for each round: filled = done, the line up to now drawn stronger |
 | Buttons | Write a note / Edit note · Break now / Go on, not in the last round · Stop and save, in a break Stop, at home Done |
-| Note | a panel at the top, clear of the keyboard, "Note for round 2"; saved as it is typed. In a break it is the note of the round before |
+| Note | a panel at the top, clear of the keyboard, "Note for this session"; saved as it is typed, one for all rounds |
 
 By day the words are black on the bright sky, by night ivory and gold. A tap on the picture leaves only the digits and the route,
 another brings the rest back. Back and `Esc` leave it; the timer runs on.
@@ -112,7 +113,7 @@ Every month". What has notes has the small page of Notes after its name, and a t
 An **activity row** is the same, with its kind, how long it was and the place under the name: "Watched. 2 h 45 min. PVR". Without
 hours the drawing of its kind stands in front: a screen, a die, a dumbbell, a spark for all the rest.
 **By the clock** what is planned is an outline, an event in lilac and a task in gold, and what was done is filled: an activity in lilac, a session in gold,
-from start to stop.
+from start to stop. A pomodoro is one block with its breaks in it, and says how long was worked.
 A reminder is one line high, with its bell. Without an hour a birthday is an outline with its cake.
 **A session on a subtask** has both names, the task's in bold and the subtask's under it; a long name of the task is cut off before that one
 is. Under 42 minutes they share one line. In the lists the time says it: "1 h 25 min on Chapter 6", or "1 h 55 min, 25 min of it on Parser".
@@ -185,7 +186,7 @@ colour, one filled main button and a plain Close. Close by picking, tapping outs
 | Edit subtask | Edit on a subtask's page | the name; Save and Delete |
 | New session | the action button on Sessions; `Space` on PC | Normal or Pomodoro, which adds three steppers: focus, break, rounds; For; one line of what it comes to: "1 h 40 min of work in 1 h 55 min. Home at 13:55." The last choice is kept |
 | Past session | "Log a past session" on the task page | the task; Day, From and To; For; Note; Log session. It is the hour that has just ended, or the one before the running timer. Below the hours how long it was: "45 min, late that night", "2 h, until Thursday 24 December", and if there is work in that time already: "From 16:40 to 17:20 you already worked on Thesis. That would count twice." It can be saved all the same. One still to come cannot |
-| Edit session | a session on the task page | the same; Save and Delete. For a timer that was left running, or a note that needs another word |
+| Edit session | a session on the task page | the same; Save and Delete. A pomodoro has a line for each round, from and to, with a cross to leave it out, and "1 h 40 min in 4 rounds". For a timer that was left running, or a note that needs another word |
 | Edit note | a note on the task page | the text, which subtask it is for |
 | Quote | Settings; "Add your first quote" on Today | the quote, who said it (can stay empty) |
 | New habit | "New habit" | name; How often: Times a week, 1–7, or Set days, which says "3 times a week. Done on another day, it counts too."; I tick it / A task does. With a task there are no set days, since the task has its own |

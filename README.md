@@ -17,7 +17,8 @@ app and any browser use the same home server.
   [set days for a habit](docs/adr/012-set-days-for-a-habit.md),
   [planned meals](docs/adr/013-planned-meals.md),
   [the lock](docs/adr/014-the-lock.md),
-  [birthdays, reminders and notes](docs/adr/015-birthdays-reminders-notes.md)
+  [birthdays, reminders and notes](docs/adr/015-birthdays-reminders-notes.md),
+  [one session of rounds](docs/adr/016-one-session-of-rounds.md)
 
 ## Work on it
 Needs [uv](https://docs.astral.sh/uv/), Node 24 or newer, and pnpm.

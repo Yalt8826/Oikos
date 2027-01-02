@@ -81,6 +81,7 @@ notebook, meals, and quotes. You see and change the same data as the phone. Ever
 | add or change a habit | `add-habit Gym --per-week 4`, `edit-habit ID --per-week 3` |
 | plan a habit for set days | `add-habit Gym --on mon,wed,fri`, `edit-habit ID --on tue,thu` (`--per-week 3` makes it any days again) |
 | time work | `start ID`, `stop --note "Got to question 4"` |
+| see the rounds of a pomodoro | it is one session: `today` and `task ID` say `4 rounds`, and its minutes are without the breaks |
 | add work that was not timed | `log-session ID --minutes 40 --note "…"` (`--day yesterday --at 16:40`) |
 | write a note on a task | `note ID the text` |
 | put a link with a name on a task | `note ID "[Lecture 4](https://example.com/4)"`, in quotes |
@@ -160,7 +161,7 @@ open there.
 ## Study notes from Anagnosis
 
 Anagnosis is the app Yashas reads and takes study notes in. There they tick what they studied and choose a task, and that task
-gets a note here, `by anagnosis`. It belongs to the task, or to one of its subtasks, not to a session. It looks like this:
+gets a note here, `by anagnosis`. Mostly it is for a session, and stands under it in the app. It looks like this:
 
     Information Theory
     • [2.1 Entropy](https://anagnosis.yalt8826.com/open/c1/p2)

@@ -1,6 +1,6 @@
 # ADR-007 — Pomodoro sessions, and a screen to focus on
 
-**Status:** Accepted · **Date:** 2026-12-24
+**Status:** Accepted, changed by [ADR-016](016-one-session-of-rounds.md): the rounds are one session now · **Date:** 2026-12-24
 
 ## Context
 Yashas wants to choose, when a session starts, between a normal one and a pomodoro of any length, and to have

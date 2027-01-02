@@ -33,11 +33,11 @@ in ~2–3 weekends.
 - Today screen: today's one-time tasks + today's recurring occurrences; unticked
   one-timers carry over.
 - Sessions started/stopped on the phone (timer), or logged after the fact (when, how long, note).
-- A session is **normal**, running until it is stopped, or a **pomodoro**: rounds and breaks of any length. Each round
-  is a session with its own note; breaks do not count (ADR-007). While it runs, a voyage fills the screen.
+- A session is **normal**, running until it is stopped, or a **pomodoro**: one session of several
+  rounds, with breaks of any length that do not count (ADR-007, ADR-016). While it runs, a voyage fills the screen.
   One timer runs at a time: starting another, or ticking its task, stops it. A timer that was left
   running can be corrected afterwards.
-- Notes can also be written on a task outside a session. **A repeating task keeps every session and
+- Notes can also be written on a task outside a session, and Anagnosis adds what was studied in one to it. **A repeating task keeps every session and
   every note, from all its days.**
 - Adding a task sets when it is due and whether it repeats (never, every day, or chosen weekdays).
   Editing and deleting happen on the task's own screen. Delete is undoable, never confirmed.
@@ -165,8 +165,9 @@ event(id, kind[event|birthday|reminder], title, day, last_day,    -- a reminder 
 activity(id, kind[watched|played|trained|other], title, day,      -- done, not planned; the hours null: only the day is known
       starts_at, ends_at, place, habit_id?)                        -- habit_id: the habit it ticks
 subtask(id, task_id, name, position, done_on)                    -- session and task_note have subtask_id
-session(id, task_id, day, started_at, ended_at, note)            -- ended_at null: the timer is running
-task_note(id, task_id, text, written_at)                         -- on a task, outside a session
+session(id, task_id, first_id?, day, started_at, ended_at, note) -- ended_at null: the timer is running; first_id: for a round after
+                                                                 -- the first, that one
+task_note(id, task_id, session_id?, text, written_at)            -- on a task, or on one of its sessions
 quote(id, text, author, day)                                     -- day it was added; shown from the next one
 note(id, text, written_at, tags, photo)                          -- tags: a JSON list; photo: photos/notes/ on disk
 food_entry(id, day, body, asset_path, kcal, protein, carbs, fat,
@@ -367,6 +368,8 @@ Asked for by Yashas on 2026-12-24, on top of the widgets.
 rounds are there with the right times and their own notes when the app is opened again.
 Built 2026-12-24. On an emulator in forced deep sleep every bell came on the second, also after the app had been killed,
 and the rounds were saved with the right times. Open: how it runs on the Nothing phone, and what an hour of it costs in battery.
+Since `v1.2.0` of 2027-01-02 the rounds are one session with one note (ADR-016): `feat(server): the rounds of a pomodoro are one session`,
+`feat(client): one session with rounds`.
 
 ### Phase 8 — Calendar (`v1.3`)
 Asked for by Yashas on 2026-12-24: what Google Calendar does, with the tasks and habits of the app in it.

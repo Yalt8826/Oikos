@@ -46,7 +46,8 @@ nothing else:
 - **Sessions:** every previous session, newest first, 30 and then "Show all 124" → action button,
   "New session", which asks for normal or pomodoro, starts the timer and opens the voyage (03 §The voyage).
   Above the list "Log a past session", for work that was not timed. It is there while the timer runs too, for one
-  that was started too late.
+  that was started too late. A pomodoro is one of them, "Ended 18:35, 4 rounds". What Anagnosis added to a session stands under it, with
+  its links.
 - **Notes:** every note, newest first, those of sessions and those written on their own → action
   button, "New note".
 A session or note that was for a step says so in the task's colour.
