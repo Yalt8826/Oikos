@@ -1,0 +1,12 @@
+.session-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.session-name .icon {
+  flex: none;
+  color: var(--own);
+}
+.session-name strong {
+  font-weight: 600;
+}

@@ -216,7 +216,7 @@ function Subtasks({ view, subtasks, sessions, written, today, onSubtask, onNew }
     <ul className="card">
       {subtasks.map((subtask) => {
         const own = sessions.filter(({ subtask_id }) => subtask_id === subtask.id)
-        const notes = written.filter((item) => 'note' in item && item.note.subtask_id === subtask.id).length
+        const notes = written.filter(({ note }) => note?.subtask_id === subtask.id).length
         const unsent = subtaskTick(view.queue, subtask.id)
         const mark = markOf(subtask.done_on !== null, unsent, view)
         const stuck = mark === 'stuck' && unsent

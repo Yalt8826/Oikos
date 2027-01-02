@@ -665,7 +665,7 @@ test('a new session: its own page, seen on Today, and on top of the list once st
   expect(location.pathname).toBe('/task/task-read/now')
 
   fireEvent.click(await button('Back to the sessions'))
-  expect(await button(/^Running now/)).toBeTruthy()
+  expect(await button(/^Session \d.*Running since/)).toBeTruthy()
   fireEvent.click(await button('Back to Today'))
   vi.setSystemTime(new Date(2026, 11, 23, 18, 52, 17))
   document.dispatchEvent(new Event('visibilitychange'))
@@ -678,9 +678,8 @@ test('a new session: its own page, seen on Today, and on top of the list once st
   })
   fireEvent.click(await button('Stop and save'))
   expect(location.pathname).toBe('/task/task-read/sessions')
-  expect(await screen.findByText('Today, 18:10')).toBeTruthy()
-  expect(screen.getByText('Ended 18:52')).toBeTruthy()
-  expect(await screen.findByText('Chapter 5')).toBeTruthy()
+  expect(await button(/^Session 1(?!, pomodoro).*Today, 18:10 to 18:52.*42 min$/)).toBeTruthy()
+  expect(screen.queryByText('Chapter 5')).toBeNull() // that is under Notes
   await waitFor(() =>
     expect(street.sessions).toMatchObject([{ task_id: 'task-read', day: WEDNESDAY, note: 'Chapter 5' }]),
   )
@@ -697,7 +696,7 @@ test('a session started by mistake can be discarded, and that undone', async () 
   fireEvent.click(await button('Discard'))
   expect(await screen.findByText(/^No sessions yet/)).toBeTruthy()
   fireEvent.click(await button('Undo'))
-  expect(await button(/^Running now/)).toBeTruthy()
+  expect(await button(/^Session \d.*Running since/)).toBeTruthy()
   fireEvent.click(await button(/^Open the running session/))
   expect(await button('Stop and save')).toBeTruthy()
 })
@@ -748,11 +747,11 @@ test('a pomodoro: its rounds are one session with one note, and the break counts
   expect(screen.getByRole('timer').textContent).toBe('Home')
   fireEvent.click(await button('Done'))
   expect(await screen.findByText('1 h 40 min in all')).toBeTruthy()
-  expect(await button(/^Today, 18:10.*Ended 19:52, 2 rounds.*1 h 40 min.*Chapter 5 and 6$/)).toBeTruthy()
+  expect(await button(/^Session 1, pomodoro.*Today, 18:10 to 19:52.*2 rounds.*1 h 40 min$/)).toBeTruthy()
   expect(screen.getByRole('tab', { name: /^Sessions/ }).textContent).toBe('Sessions 1')
   await waitFor(() =>
     expect(street.sessions).toMatchObject([
-      { started_at: '2026-12-23T12:40:00Z', ended_at: '2026-12-23T13:30:00Z', note: 'Chapter 5 and 6' },
+      { started_at: '2026-12-23T12:40:00Z', ended_at: '2026-12-23T13:30:00Z', note: 'Chapter 5 and 6', kind: 'pomodoro' },
       { started_at: '2026-12-23T13:32:00Z', ended_at: '2026-12-23T14:22:00Z', note: '', first_id: street.sessions[0]?.id },
     ]),
   )
@@ -773,7 +772,7 @@ test('in a break: the session goes on everywhere, and finishing the task means n
   expect(await screen.findByText(/^Break, then round 2 of 4/)).toBeTruthy()
   expect(await button('Stop')).toBeTruthy()
   fireEvent.click(await button('Back to the sessions'))
-  fireEvent.click(await button(/^Running now.*Started 18:10.*Break 5:00$/)) // not one of those before
+  fireEvent.click(await button(/^Session 1, pomodoro.*Running since 18:10.*Break 5:00$/)) // not one of those before
   expect(await button('Stop')).toBeTruthy()
   fireEvent.click(await button('Back to the sessions'))
   fireEvent.click(await button('Back to Today'))
@@ -797,7 +796,7 @@ test('discarded in its second round, all of it goes, and comes back', async () =
   fireEvent.click(await button('Discard'))
   expect(await screen.findByText(/^No sessions yet/)).toBeTruthy()
   fireEvent.click(await button('Undo'))
-  expect(await button(/^Running now.*Started 18:10, 2 rounds/)).toBeTruthy()
+  expect(await button(/^Session 1, pomodoro.*Running since 18:10.*2 rounds/)).toBeTruthy()
 })
 
 test('on a PC the note that is being written is not among those from before, in a break either', async () => {
@@ -817,6 +816,8 @@ test('on a PC the note that is being written is not among those from before, in 
   const notes = within(await screen.findByRole('region', { name: 'Notes' }))
   expect(notes.getByText('From before')).toBeTruthy()
   expect(notes.queryByText('Chapter 5')).toBeNull()
+  expect(notes.getByText('Session 1')).toBeTruthy()
+  expect(screen.getByText('Session 2').closest('form')?.className).toBe('timer-box')
   expect(within(screen.getByRole('region', { name: 'Sessions' })).getByText('30 min in all')).toBeTruthy()
   // All of it is sent, or it would reach the next test.
   await waitFor(() => expect(street.sessions.at(-1)).toMatchObject({ note: 'Chapter 5', ended_at: sent(23, 18, 35) }))
@@ -833,7 +834,7 @@ test('the hours of each round can be corrected, and one left out', async () => {
   street = { ...LIVED_IN, sessions: inRounds() }
   history.replaceState(null, '', '/task/task-read')
   await start()
-  fireEvent.click(await button(/^Yesterday, 10:00.*3 rounds.*1 h 15 min/))
+  fireEvent.click(await button(/^Session 1, pomodoro.*Yesterday, 10:00 to 11:25.*3 rounds.*1 h 15 min$/))
   const about = sheet('Session')
   const save = about.getByRole<HTMLButtonElement>('button', { name: 'Save' })
   expect(about.getByText('1 h 15 min in 3 rounds')).toBeTruthy()
@@ -852,31 +853,50 @@ test('the hours of each round can be corrected, and one left out', async () => {
     { method: 'PATCH', path: '/sessions/round-2', body: { started_at: sent(22, 11, 0), ended_at: sent(22, 11, 25) } },
     { method: 'DELETE', path: '/sessions/round-3' },
   ])
-  expect(await button(/^Yesterday, 10:35.*Ended 11:25, 2 rounds.*45 min.*Chapter 6$/)).toBeTruthy()
+  expect(await button(/^Session 1, pomodoro.*Yesterday, 10:35 to 11:25.*2 rounds.*45 min$/)).toBeTruthy()
 })
 
 test('moved to another day, all rounds go along', async () => {
   street = { ...LIVED_IN, sessions: inRounds() }
   history.replaceState(null, '', '/task/task-read')
   await start()
-  fireEvent.click(await button(/^Yesterday, 10:00/))
+  fireEvent.click(await button(/Yesterday, 10:00/))
   type(sheet('Session').getByLabelText('Day'), '2026-12-21')
   fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(wrote).toHaveLength(3))
   expect(street.sessions.map(({ day, started_at }) => [day, started_at])).toEqual([0, 30, 60].map((after) => ['2026-12-21', sent(21, 10, after)]))
 })
 
-test('what was studied in a session stands under it, with links to tap, and under Notes', async () => {
+test('what was written and studied in a session stands under Notes, with its number, and not under Sessions', async () => {
   const href = 'https://anagnosis.yalt8826.com/open/c1/p2'
   const note = { id: 'n-1', task_id: 'task-read', subtask_id: null, session_id: 'round-1', text: `Information Theory\n• [2.1 Entropy](${href})` }
-  street = { ...LIVED_IN, sessions: inRounds(), notes: [{ ...note, written_at: sent(22, 11, 40), actor: 'agent:anagnosis' }] }
+  const own = { id: 'n-2', task_id: 'task-read', subtask_id: null, text: 'Library copy', written_at: sent(22, 8, 0), actor: 'human' }
+  const before = { ...session('s-1', sent(21, 9, 0), sent(21, 9, 30)), day: '2026-12-21' }
+  street = { ...LIVED_IN, sessions: [...inRounds(), before], notes: [{ ...note, written_at: sent(22, 11, 40), actor: 'agent:anagnosis' }, own] }
   history.replaceState(null, '', '/task/task-read')
   await start()
+  expect(await button(/^Session 2, pomodoro.*Yesterday, 10:00 to 11:25.*3 rounds.*1 h 15 min$/)).toBeTruthy()
+  expect(await button(/^Session 1(?!, pomodoro).*Monday, 09:00 to 09:30.*30 min$/)).toBeTruthy()
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.queryByText('Chapter 5')).toBeNull()
+
+  fireEvent.click(await screen.findByRole('tab', { name: /^Notes/ }))
   const link = await screen.findByRole('link', { name: '2.1 Entropy' })
   expect(link.getAttribute('href')).toBe(href)
-  expect(link.closest('li')?.textContent).toContain('3 rounds')
-  fireEvent.click(await screen.findByRole('tab', { name: /^Notes/ }))
-  expect(await button(/Yesterday, 11:40\. For the session of 10:00/)).toBeTruthy()
+  expect(link.closest('li')?.textContent).toMatch(/^Session 2, pomodoro.*Yesterday, 11:40\. Added by Anagnosis$/s)
+  expect(await button(/^Session 2, pomodoro.*Chapter 5.*Yesterday, 10:00\. 1 h 15 min$/)).toBeTruthy()
+  expect(await button(/^Library copy.*Yesterday, 08:00$/)).toBeTruthy()
+})
+
+test('a pomodoro stopped in its first round still shows as one, a normal session does not', async () => {
+  await start()
+  await openReading()
+  fireEvent.click((await chooseRounds('25', '5', '4')).getByRole('button', { name: 'Start' }))
+  later(12)
+  fireEvent.click(await button('Back, the timer runs on'))
+  fireEvent.click(await button('Stop and save'))
+  expect(await button(/^Session 1, pomodoro.*Today, 18:10 to 18:22.*12 min$/)).toBeTruthy()
+  await waitFor(() => expect(street.sessions).toMatchObject([{ kind: 'pomodoro', ended_at: sent(23, 18, 22) }]))
 })
 
 const STEPS = ['Chapter 5', 'Chapter 6'].map((name, n) => ({
@@ -972,7 +992,7 @@ test('a repeating task shows every session; one left running can be corrected', 
   await start()
   expect(await screen.findByText('40 h in all')).toBeTruthy()
   fireEvent.click(await button('Show all 40'))
-  fireEvent.click(await button(/^10 November/))
+  fireEvent.click(await button(/10 November, /))
   const sheet = within(screen.getByRole('dialog', { name: 'Session' }))
   type(sheet.getByLabelText('To'), `${new Date('2026-11-10T05:45:00Z')}`.slice(16, 21))
   expect(sheet.getByText('45 min')).toBeTruthy()
@@ -1005,7 +1025,7 @@ test('work that was not timed is logged for a step, and corrected later', async 
   expect(about.getByText('1 h 30 min')).toBeTruthy()
   type(about.getByLabelText('Note'), ' In the library ')
   fireEvent.click(log)
-  expect(await button(/^Yesterday, 16:40.*Ended 18:10.*1 h 30 min.*In the library$/)).toBeTruthy()
+  expect(await button(/^Session 1(?!, pomodoro).*Yesterday, 16:40 to 18:10.*1 h 30 min$/)).toBeTruthy()
   await waitFor(() => expect(wrote).toHaveLength(1))
   expect(wrote[0]).toMatchObject({
     ...{ method: 'POST', path: '/sessions' },
@@ -1013,14 +1033,14 @@ test('work that was not timed is logged for a step, and corrected later', async 
   })
 
   // After midnight it was still that day.
-  fireEvent.click(await button(/^Yesterday, 16:40/))
+  fireEvent.click(await button(/Yesterday, 16:40/))
   type(field('Session', 'From'), '00:30')
   type(field('Session', 'To'), '01:15')
   expect(sheet('Session').getByText('45 min, late that night')).toBeTruthy()
   fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(wrote[1]?.body).toEqual({ started_at: sent(23, 0, 30), ended_at: sent(23, 1, 15) }))
-  expect(await button(/^Yesterday, 00:30/)).toBeTruthy()
-  fireEvent.click(await button(/^Yesterday, 00:30/))
+  expect(await button(/Yesterday, 00:30/)).toBeTruthy()
+  fireEvent.click(await button(/Yesterday, 00:30/))
   fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
   await new Promise((done) => setTimeout(done, 20))
   expect(wrote).toHaveLength(2) // nothing changed is nothing sent
@@ -1037,8 +1057,8 @@ test('a timer started too late: the hour before it is added, and it runs on', as
   expect(sheet('Session').getByText('Since 17:50 the timer runs on Read 30 pages. That would count twice.')).toBeTruthy()
   type(field('Session', 'To'), '17:50')
   fireEvent.click(sheet('Session').getByRole('button', { name: 'Log session' }))
-  expect(await button(/^Today, 16:50.*1 h$/)).toBeTruthy()
-  expect(await button(/^Running now/)).toBeTruthy()
+  expect(await button(/Today, 16:50 to 17:50.*1 h$/)).toBeTruthy()
+  expect(await button(/^Session \d.*Running since/)).toBeTruthy()
   await waitFor(() => expect(street.sessions.map(({ ended_at }) => ended_at)).toEqual([null, sent(23, 17, 50)]))
 })
 
@@ -1046,12 +1066,12 @@ test('a timer that ran for more than a day keeps its times when only the note is
   street = { ...LIVED_IN, sessions: [{ ...session('long', sent(21, 9, 0, 12), sent(22, 15, 0, 40)), day: '2026-12-21' }] }
   history.replaceState(null, '', '/task/task-read/sessions')
   await start()
-  fireEvent.click(await button(/^Monday, 09:00/))
+  fireEvent.click(await button(/Monday, 09:00/))
   expect(sheet('Session').getByText('30 h, until Tuesday 22 December')).toBeTruthy()
   type(field('Session', 'Note'), 'Fell asleep')
   fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(wrote[0]?.body).toEqual({ note: 'Fell asleep' }))
-  fireEvent.click(await button(/^Monday, 09:00/))
+  fireEvent.click(await button(/Monday, 09:00/))
   type(field('Session', 'To'), '10:30')
   fireEvent.click(sheet('Session').getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(wrote[1]?.body).toEqual({ ended_at: sent(21, 10, 30) }))
@@ -1098,7 +1118,7 @@ test('Notes: written ones and those of sessions, in one list', async () => {
   await start()
   await openReading()
   fireEvent.click(await screen.findByRole('tab', { name: /^Notes/ }))
-  expect(await screen.findByText('Yesterday, 10:30. Session of 55 min')).toBeTruthy()
+  expect(await button(/^Session 1.*Half of it.*Yesterday, 10:30\. 55 min$/)).toBeTruthy()
   fireEvent.click(await button(/^New note/))
   const sheet = within(screen.getByRole('dialog', { name: 'Note' }))
   fireEvent.change(sheet.getByLabelText('Note'), { target: { value: 'Library copy ' } })
@@ -1119,7 +1139,7 @@ test('Notes: a link in one can be tapped, and the note still opens', async () =>
   const link = await screen.findByRole('link', { name: '2.1 Entropy' })
   expect(link.getAttribute('href')).toBe(href)
   expect(link.closest('button')).toBeNull()
-  fireEvent.click(await button(/Session of 55 min/))
+  fireEvent.click(await button(/Yesterday, 10:30\. 55 min/))
   expect(screen.getByRole('dialog', { name: 'Session' }).closest('.sheet')?.getAttribute('data-open')).toBe('true')
 })
 
@@ -1255,7 +1275,7 @@ test('on a PC a task has all its lists in view, with the timer above its session
   type(sessions.getByLabelText('Note for this session'), 'Half of it')
   fireEvent.click(sessions.getByRole('button', { name: 'Stop and save' }))
   expect(sessions.queryByRole('timer')).toBeNull()
-  expect(sessions.getByRole('button', { name: /^Today, 18:10.*Chapter 6Half of it$/ })).toBeTruthy()
+  expect(sessions.getByRole('button', { name: /^Session 1.*Today, 18:10.*Chapter 6$/ })).toBeTruthy()
   expect(await within(screen.getByRole('region', { name: 'Notes' })).findByText('Half of it')).toBeTruthy()
   await waitFor(() => expect(street.sessions).toMatchObject([{ subtask_id: 'step-6', note: 'Half of it' }]))
 })

@@ -12,9 +12,9 @@ export function startTimer(task: Task, today: Day, subtask: string | null, plan:
   stopRounds()
   const since = stamp(new Date())
   const session = { id: crypto.randomUUID(), task_id: task.id, subtask_id: subtask, day: today, started_at: since }
-  const op: Op = { do: 'start-session', session }
-  if (!plan) return void store.change(op, task.subject)
+  if (!plan) return void store.change({ do: 'start-session', session }, task.subject)
   const ids = [session.id, ...Array.from({ length: plan.rounds - 1 }, () => crypto.randomUUID())]
+  const op: Op = { do: 'start-session', session: { ...session, kind: 'pomodoro' } }
   void store.turn({ ...plan, task_id: task.id, ids, round: 1, resting: false, since }, [op], task.subject)
 }
 

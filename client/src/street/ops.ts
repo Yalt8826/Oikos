@@ -45,6 +45,8 @@ export type Session = {
   subtask_id: string | null
   /** For a round after the first: that one. The note is there, and the step is the same on all. Missing from a copy kept before there were any. */
   first_id?: string | null
+  /** Null for one that runs until it is stopped. Missing from a copy kept before it was known: see isPomodoro(). */
+  kind?: 'pomodoro' | null
   /** The day it was started on. */
   day: Day
   started_at: string
@@ -226,7 +228,7 @@ export type ActivityValues = Omit<Activity, 'id' | 'actor'>
 export type SessionChange = Partial<Omit<Session, 'id' | 'task_id' | 'actor'>>
 
 /** Everything the app can change. Each one is safe to send twice. */
-type Started = Pick<Session, 'id' | 'task_id' | 'subtask_id' | 'first_id' | 'day' | 'started_at'>
+type Started = Pick<Session, 'id' | 'task_id' | 'subtask_id' | 'first_id' | 'kind' | 'day' | 'started_at'>
 
 export type Op =
   | { do: 'add-task'; task: Omit<Task, 'actor'> }

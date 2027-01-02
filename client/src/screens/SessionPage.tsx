@@ -4,12 +4,13 @@ import { digitsOf, useNow } from '../parts/Elapsed'
 import { SheetActions, Writing } from '../parts/Form'
 import { Header } from '../parts/Header'
 import { Section } from '../parts/Section'
+import { SessionName } from '../parts/SessionName'
 import { SubtaskPicker } from '../parts/SubtaskPicker'
 import type { Day } from '../street/days'
 import { waiting } from '../street/marks'
 import type { Session, Street, Task } from '../street/ops'
 import { standsAt, type Work } from '../street/pomodoro'
-import { onDay, spell, totalOf } from '../street/sessions'
+import { onDay, sessionsOf, spell, totalOf } from '../street/sessions'
 import type { View } from '../street/store'
 import { subtasksOf } from '../street/subtasks'
 import { stopTimer } from '../timer'
@@ -83,6 +84,7 @@ type TimerProps = Pick<Props, 'task' | 'work' | 'today' | 'onDiscard' | 'onShow'
 /** The running session on a PC, above the ones before it. */
 export function TimerBox({ street, task, work, today, onDiscard, onShow, onStep = false }: TimerProps) {
   const { session } = work
+  const numbered = sessionsOf(street, task.id).find(({ id }) => id === session.id)
   return (
     <form
       className="timer-box"
@@ -91,6 +93,7 @@ export function TimerBox({ street, task, work, today, onDiscard, onShow, onStep 
         stopTimer()
       }}
     >
+      {numbered && <SessionName session={numbered} />}
       <Clock work={work} ofToday={workedToday(street, task, today)} />
       <button type="button" className="outlined to-sea" onClick={onShow}>
         {TO_SEA}

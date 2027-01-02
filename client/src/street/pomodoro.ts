@@ -65,7 +65,7 @@ function opOf(to: Pomodoro, street: Street): Op {
   const day = dayOf(new Date(to.since), street.day_ends)
   const first_id = to.ids[0] ?? null
   const session = { id, task_id: to.task_id, subtask_id: before?.subtask_id ?? null, first_id, day, started_at: to.since }
-  return { do: 'start-session', session }
+  return { do: 'start-session', session: { ...session, kind: 'pomodoro' } }
 }
 
 /** Catches up with the clock: the app may have slept through several rounds. */

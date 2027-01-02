@@ -57,8 +57,11 @@
 .timer-box + .dashed {
   margin-top: 20px;
 }
+.timer-box .session-name {
+  padding-top: 14px;
+}
 .timer-box .clock {
-  padding: 22px 0 6px;
+  padding: 8px 0 6px;
 }
 .timer-box .clock strong {
   font-size: 64px;

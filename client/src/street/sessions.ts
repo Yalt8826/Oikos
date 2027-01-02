@@ -49,9 +49,19 @@ export const totalOf = (sessions: readonly Timed[], now: number): number =>
 /** '4 rounds', nothing for a session without any. */
 export const roundsLine = ({ rounds }: { rounds: readonly unknown[] }) => (rounds.length > 1 ? `${rounds.length} rounds` : '')
 
+/** One that was started before the kind was kept, or by an app that was not updated yet, is known by its rounds. */
+export const isPomodoro = ({ kind, rounds }: Whole): boolean => kind === 'pomodoro' || rounds.length > 1
+
+/** Which one of its task it is, the oldest being 1. On the page of a step it has the same number. */
+export type Numbered = Whole & { number: number }
+
 /** The sessions of a task, or only those for one of its subtasks, newest first. */
-export const sessionsOf = (street: Street, taskId: string, subtaskId?: string): Whole[] =>
-  joined(street.sessions.filter((session) => isOf(session, taskId, subtaskId))).sort((a, b) => b.started_at.localeCompare(a.started_at))
+export const sessionsOf = (street: Street, taskId: string, subtaskId?: string): Numbered[] =>
+  joined(street.sessions.filter((session) => isOf(session, taskId)))
+    .sort((a, b) => a.started_at.localeCompare(b.started_at))
+    .map((session, before) => ({ ...session, number: before + 1 }))
+    .filter((session) => isOf(session, taskId, subtaskId))
+    .reverse()
 
 const isOf = (row: Session | Note, taskId: string, subtaskId?: string) =>
   row.task_id === taskId && (subtaskId === undefined || row.subtask_id === subtaskId)
@@ -71,15 +81,15 @@ export function alsoThen(street: Street, times: Times, id?: string): Session | u
 
 export const onDay = (sessions: readonly Session[], day: Day) => sessions.filter((session) => session.day === day)
 
-/** Within: the session that a note belongs to. */
-export type Written = { at: string; text: string } & ({ note: Note; within?: Whole | undefined } | { session: Whole })
+/** The session it was written in or belongs to, if any. Without a note it is what was typed in the session itself. */
+export type Written = { at: string; text: string; note?: Note; session?: Numbered | undefined }
 
 /** Everything written on a task or one of its subtasks, in a session or outside one, newest first. */
 export function writtenOn(street: Street, taskId: string, subtaskId?: string): Written[] {
   const sessions = sessionsOf(street, taskId)
   const notes = street.notes
     .filter((note) => isOf(note, taskId, subtaskId))
-    .map((note): Written => ({ at: note.written_at, text: note.text, note, within: sessions.find(({ id }) => id === note.session_id) }))
+    .map((note): Written => ({ at: note.written_at, text: note.text, note, session: sessions.find(({ id }) => id === note.session_id) }))
   const inSessions = sessions
     .filter((session) => isOf(session, taskId, subtaskId))
     .filter(({ note }) => note !== '')

@@ -87,7 +87,10 @@ test('the note and the step are one for all rounds, the times are not', () => {
   const street = inRounds(edit('three', { ended_at: at('11:20'), note: 'Chapter 6', subtask_id: 'ch6' }), { do: 'add-note', note: study })
   expect(street.sessions.map(({ note, subtask_id }) => [note, subtask_id])).toEqual([['Chapter 6', 'ch6'], ['', 'ch6'], ['', 'ch6']])
   expect(times(street).at(-1)).toEqual(['three', at('11:00'), at('11:20')])
-  expect(writtenOn(street, 'read')).toMatchObject([{ text: '2.1 Entropy', within: { id: 'one' } }, { text: 'Chapter 6', session: { id: 'one' } }])
+  expect(writtenOn(street, 'read')).toMatchObject([
+    { text: '2.1 Entropy', note: { id: 'n' }, session: { id: 'one', number: 1 } },
+    { text: 'Chapter 6', session: { id: 'one', number: 1 } },
+  ])
   expect(apply(street, edit('two', { subtask_id: null })).notes).toMatchObject([{ subtask_id: null }])
   expect(apply(street, edit('gone', { note: 'x' }))).toBe(street)
 })
@@ -160,6 +163,10 @@ test('a step has its own sessions and notes; deleted, it leaves them with the ta
   const texts = (from: Street, step?: string) => writtenOn(from, 'read', step).map(({ text }) => text)
   expect(sessionsOf(street, 'read', 'ch5').map(({ id }) => id)).toEqual(['a'])
   expect(texts(street, 'ch5')).toEqual(['Half of it'])
+  // The same number on the page of the step as on that of the task.
+  const later = apply(street, { do: 'edit-session', id: 'b', change: { subtask_id: 'ch6' } })
+  expect(sessionsOf(later, 'read').map(({ id, number }) => [id, number])).toEqual([['b', 2], ['a', 1]])
+  expect(sessionsOf(later, 'read', 'ch6')).toMatchObject([{ id: 'b', number: 2 }])
   const linked = apply(street, { do: 'edit-note', id: 'n', text: 'Library copy', subtask_id: 'ch5' })
   expect(texts(linked, 'ch5')).toEqual(['Library copy', 'Half of it'])
   expect(texts(apply(linked, { do: 'edit-note', id: 'n', text: 'Mine' }), 'ch5')).toEqual(['Mine', 'Half of it'])

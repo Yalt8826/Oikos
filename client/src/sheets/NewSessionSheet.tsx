@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNow } from '../parts/Elapsed'
 import { SheetActions, Stepper } from '../parts/Form'
+import { Icon } from '../parts/Icon'
 import { SubtaskPicker } from '../parts/SubtaskPicker'
 import { Focus } from '../rounds'
 import { timeOf } from '../screens/words'
@@ -64,9 +65,11 @@ export function NewSessionSheet({ task, subtasks, subtask, onStart, onClose }: P
       <p className="hint">{task.subject}</p>
       <div className="kinds" role="group" aria-label="Kind of session">
         <button type="button" aria-pressed={!inRounds} onClick={() => set({ inRounds: false })}>
+          <Icon name="session" />
           Normal <small>Runs until you stop it</small>
         </button>
         <button type="button" aria-pressed={inRounds} onClick={() => set({ inRounds: true })}>
+          <Icon name="pomodoro" />
           Pomodoro <small>Rounds with breaks</small>
         </button>
       </div>

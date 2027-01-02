@@ -6,18 +6,19 @@ import { Icon } from '../parts/Icon'
 import { Linked } from '../parts/Linked'
 import '../parts/Log.css'
 import { Section } from '../parts/Section'
+import { SessionName } from '../parts/SessionName'
 import { dayOf, type Day } from '../street/days'
 import { partsOf } from '../street/links'
 import type { Note, Session, Subtask } from '../street/ops'
 import type { Work } from '../street/pomodoro'
-import { roundsLine, secondsOf, spell, totalOf, type Whole, type Written } from '../street/sessions'
+import { roundsLine, secondsOf, spell, totalOf, type Numbered, type Whole, type Written } from '../street/sessions'
 import { agentName, dayTitle, startOf, timeOf } from './words'
 
 const FIRST_SHOWN = 30
 
 /** Which step of the task a row was for. Left out where the page says it already. */
-function Step({ of, subtasks = [] }: { of: Session | Note; subtasks?: readonly Subtask[] | undefined }) {
-  const step = subtasks.find(({ id }) => id === of.subtask_id)
+function Step({ of, subtasks = [] }: { of: Session | Note | undefined; subtasks?: readonly Subtask[] | undefined }) {
+  const step = subtasks.find(({ id }) => id === of?.subtask_id)
   return (
     step && (
       <span className="step">
@@ -29,7 +30,7 @@ function Step({ of, subtasks = [] }: { of: Session | Note; subtasks?: readonly S
 }
 
 type SessionRowsProps = {
-  sessions: readonly Whole[]
+  sessions: readonly Numbered[]
   today: Day
   /** What goes on, here or elsewhere. In a break none of its rounds runs, and it goes on all the same. */
   work: Work | null
@@ -40,7 +41,6 @@ type SessionRowsProps = {
 
 function SessionRows({ sessions, today, work, subtasks, onOpen }: SessionRowsProps) {
   const [all, setAll] = useState(false)
-  const { notes } = useView().street
   const shown = all ? sessions : sessions.slice(0, FIRST_SHOWN)
   return (
     <>
@@ -48,8 +48,6 @@ function SessionRows({ sessions, today, work, subtasks, onOpen }: SessionRowsPro
         {shown.map((session) => (
           <li key={session.id}>
             <SessionRow {...{ session, today, subtasks }} work={isOn(work, session) ? work : null} onOpen={() => onOpen(session)} />
-            {/* Their links could not be tapped inside the button. */}
-            {notes.filter(({ session_id }) => session_id === session.id).map(({ id, text }) => <Linked key={id} text={text} />)}
           </li>
         ))}
       </ul>
@@ -62,7 +60,7 @@ function SessionRows({ sessions, today, work, subtasks, onOpen }: SessionRowsPro
   )
 }
 
-const NO_SESSIONS = <p className="card nothing">No sessions yet. Each one is kept here with its time and its note.</p>
+const NO_SESSIONS = <p className="card nothing">No sessions yet. Each one is kept here with its time, and what you write in it under Notes.</p>
 /** It goes on: one of its rounds runs, or it is in a break. */
 const isOn = (work: Work | null, { id }: Whole) => work?.session.id === id
 const pastOf = ({ sessions, work }: SessionRowsProps) => sessions.filter((session) => session.ended_at !== null && !isOn(work, session))
@@ -123,27 +121,25 @@ export function SessionsColumn({ busyWith, onNew, onLog, timer, ...rows }: Sessi
 }
 
 /** The running one is the first row, and leads to its page. */
-type RowProps = { session: Whole; onOpen: () => void } & Pick<SessionRowsProps, 'today' | 'subtasks' | 'work'>
+type RowProps = { session: Numbered; onOpen: () => void } & Pick<SessionRowsProps, 'today' | 'subtasks' | 'work'>
 
 function SessionRow({ session, today, work, subtasks, onOpen }: RowProps) {
   const running = work !== null
-  const span = running || session.ended_at === null ? `Started ${timeOf(session.started_at)}` : `Ended ${timeOf(session.ended_at)}`
+  const began = startOf(session, today)
+  const span = running || session.ended_at === null ? `Running since ${timeOf(session.started_at)}` : `${began} to ${timeOf(session.ended_at)}`
   return (
     <button type="button" onClick={onOpen} data-running={running}>
       <span className="when">
-        <strong>{running ? 'Running now' : startOf(session, today)}</strong>
+        <SessionName session={session} />
         <span className="meta">
-          <By
-            name={agentName(session.actor)}
-            after={[span, roundsLine(session)].filter(Boolean).join(', ')}
-          />
+          <By name={agentName(session.actor)} after={span} />
         </span>
+        {roundsLine(session) && <span className="meta">{roundsLine(session)}</span>}
       </span>
       <span className="long" data-running={running}>
         {running ? <WorkTime work={work} /> : spell(secondsOf(session, 0))}
       </span>
       <Step of={session} subtasks={subtasks} />
-      {session.note && <span className="text">{session.note}</span>}
     </button>
   )
 }
@@ -163,26 +159,25 @@ export function Notes({ written, today, work, subtasks, onNote, onSession }: Not
   return (
     <ul className="card log notes">
       {written.map((item) => {
-        const session = 'session' in item ? item.session : null
+        const { note, session } = item
         const running = session && isOn(work, session)
         // A link can't be tapped inside a button, so such a note stands above its own.
         const links = partsOf(item.text).some(({ href }) => href)
         return (
-          <li key={session?.id ?? ('note' in item ? item.note.id : '')}>
+          <li key={note?.id ?? session?.id}>
+            {links && session && <SessionName session={session} />}
             {links && <Linked text={item.text} />}
-            <button
-              type="button"
-              onClick={() => ('note' in item ? onNote(item.note) : onSession(item.session))}
-            >
+            <button type="button" onClick={() => (note ? onNote(note) : session && onSession(session))}>
+              {!links && session && <SessionName session={session} />}
               {!links && <span className="text">{item.text}</span>}
-              <Step of={'note' in item ? item.note : item.session} subtasks={subtasks} />
+              <Step of={note ?? session} subtasks={subtasks} />
               <span className="meta">
                 <By
-                  name={'note' in item ? agentName(item.note.actor) : ''}
+                  name={note ? agentName(note.actor) : ''}
                   after={
-                    session
-                      ? `${startOf(session, today)}. ${running ? 'This session' : `Session of ${spell(secondsOf(session, 0))}`}`
-                      : `${dayTitle(dayOf(new Date(item.at), day_ends), today)}, ${timeOf(item.at)}${'within' in item && item.within ? `. For the session of ${timeOf(item.within.started_at)}` : ''}`
+                    session && !note
+                      ? `${startOf(session, today)}. ${running ? 'Running now' : spell(secondsOf(session, 0))}`
+                      : `${dayTitle(dayOf(new Date(item.at), day_ends), today)}, ${timeOf(item.at)}`
                   }
                 />
               </span>
@@ -196,7 +191,7 @@ export function Notes({ written, today, work, subtasks, onNote, onSession }: Not
 
 /** The same on a PC. What is being written in the running session stands beside it already. */
 export function NotesColumn({ written, onNew, ...rest }: NotesProps & { onNew: () => void }) {
-  const past = written.filter((item) => 'note' in item || !isOn(rest.work, item.session))
+  const past = written.filter(({ note, session }) => note || !session || !isOn(rest.work, session))
   return (
     <Section of="tasks" icon="notes" title="Notes" note={past.length > 0 ? String(past.length) : ''}>
       <button type="button" className="dashed" onClick={onNew}>

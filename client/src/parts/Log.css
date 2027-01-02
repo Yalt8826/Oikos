@@ -15,9 +15,13 @@
   line-height: 1.35;
   text-align: left;
 }
-.log .when > * {
+.log .when {
+  flex: 1;
+  min-width: 0;
+}
+.log .when .meta {
   display: block;
-  font-weight: 600;
+  margin-top: 2px;
 }
 .log button .meta {
   font: 400 13px/1.4 var(--figures);
@@ -50,10 +54,15 @@
 .log .linked {
   padding-top: 11px;
 }
-/* What was studied in a session, under it. */
-.log button ~ .linked {
-  padding: 0 0 8px;
-  font-size: 16px;
+/* The session that a note is from, above it. */
+.notes .session-name {
+  flex: 1 1 100%;
+}
+.notes li > .session-name {
+  padding-top: 13px;
+}
+.notes .session-name + .linked {
+  padding-top: 2px;
 }
 .log .linked + button {
   min-height: 48px;
