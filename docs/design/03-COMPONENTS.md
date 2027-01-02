@@ -59,10 +59,11 @@ A habit that follows a task has one tick, shown in both places. Order is creatio
 Under a task's title: the tick ("Mark done", "Done today") and how the task repeats. Then two 48px
 tabs, Sessions and Notes, each with its count, the current one underlined in gold.
 
-A **session row**: the day and time it was started ("Today, 16:40"), when it ended, with the rounds of a pomodoro ("Ended 18:35, 4 rounds"),
-how long was worked, its note, and under it what was studied in it, with links. The one that runs now comes first: "Running
-now" and its digits in gold, in a break too ("Break 3:50"), and it leads to its page. The others open Edit session. A **note row**:
-the text, then when, or "Yesterday, 10:30. Session of 55 min". If the timer runs on another task, a line above
+A **session row**: an hourglass for a normal session or a tomato for a pomodoro, which session of the task it is ("Session 4", the oldest is 1),
+when it was ("Today, 16:40 to 18:35"), the rounds of a pomodoro and how long was worked. Nothing that was written in it: that is under Notes.
+The one that runs now comes first, its name and digits in gold, "Running since 16:40", in a break too ("Break 3:50"), and it leads to its page.
+The others open Edit session. A **note row**: for one from a session its icon and "Session 4", then the text, then when, or
+"Yesterday, 10:30. 55 min". On the page of a step a session has the same number. If the timer runs on another task, a line above
 the list says so: "The timer is on Read 30 pages. A new session here stops it there."
 
 The **session page**: 76px digits in gold, "Started 16:40, 1 h 37 min today" (the total from the

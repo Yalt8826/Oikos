@@ -16,9 +16,14 @@ on that one session. Until now it could only write on the task.
   changes them for the session: the server sees to it, and `street/ops.ts` does the same.
 - **Discard and Delete take all of it,** and Undo brings all of it back. Discard is there in a break too, as the session goes on.
 - **The hours of each round can be corrected** in one sheet, and a round can be left out there.
-- **A note can belong to a session** (`session_id`). It stands under the session and among the notes of the task. It follows the session to another
+- **A note can belong to a session** (`session_id`). It stands among the notes of the task, with the number of the session. It follows the session to another
   subtask, and stays with the task if the session is deleted. What Yashas types in a session is not touched by it.
 - **In the calendar it is one block,** from the first round to the last, with the time of the work in it.
+
+**Later the same day,** at Yashas' wish: what is written in a session no longer stands in the list of sessions, only under Notes, where it says
+"Session 4". The number is worked out from the order they began in, the oldest being 1, so it changes if an earlier one is logged or deleted.
+A session has a `kind`, as a pomodoro stopped in its first round looked like any other. Of those from before only the ones with several rounds
+are known to be pomodoros.
 
 ## Alternatives rejected
 - **One row with a list of its rounds** — every rule about times would be written anew in three places, and an app that was not updated yet would

@@ -41,6 +41,8 @@ they are hidden from screen readers. The set is in `client/src/parts/Icon.tsx`.
 | Olive leaf | habits; a laurel sprig beside each one |
 | Cup | food |
 | Tablet | notes |
+| Hourglass | a normal session |
+| Tomato | a pomodoro |
 
 **The band.** One line of Greek key under every title and on top of every sheet, 11px high, in the
 page's colour. On home, the sheet for switching screens and Login it is all five, a fifth each,
